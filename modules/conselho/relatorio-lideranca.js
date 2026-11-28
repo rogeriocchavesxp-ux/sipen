@@ -42,6 +42,13 @@
     membro:        'Equipe',
   };
 
+  const NIVEL_PRIORITY = ['supervisor','presidente','vice_presidente','coordenador','conselheiro','tesoureiro','secretario','lider_area'];
+  function _nivelPrio(r) {
+    const n = r.nivel || r.funcao_lider || _inferirNivel(r);
+    const i = NIVEL_PRIORITY.indexOf(n);
+    return i === -1 ? 99 : i;
+  }
+
   /* ── Helpers ──────────────────────────────────────────────── */
 
   function _el(id)       { return document.getElementById(id); }
@@ -269,8 +276,9 @@
           const rows = subsMap[subNome];
           const isRoot = subNome === '';
 
-          // Separa líderes de equipe
-          const lideres = rows.filter(r => ['supervisor','coordenador','conselheiro','presidente','vice_presidente','secretario','tesoureiro'].includes(r.nivel || r.funcao_lider || _inferirNivel(r)));
+          // Separa líderes de equipe, ordena do maior para o menor nível
+          const lideres = rows.filter(r => ['supervisor','coordenador','conselheiro','presidente','vice_presidente','secretario','tesoureiro'].includes(r.nivel || r.funcao_lider || _inferirNivel(r)))
+            .sort((a, b) => _nivelPrio(a) - _nivelPrio(b));
           const membros = rows.filter(r => !lideres.includes(r));
 
           const liderRows = lideres.map(r => {
@@ -660,7 +668,8 @@
           const subsMap = byTipo[tipo][orgNome];
           const subHtmls = Object.keys(subsMap).sort().map(sub => {
             const rows   = subsMap[sub];
-            const lideres = rows.filter(r => _inferirNivel(r) !== 'membro');
+            const lideres = rows.filter(r => _inferirNivel(r) !== 'membro')
+              .sort((a, b) => _nivelPrio(a) - _nivelPrio(b));
             const membros = rows.filter(r => _inferirNivel(r) === 'membro');
             const lRows = lideres.map(r => `<div class="lider-row">
               <span class="lider-cargo">${CARGO_LABEL[_inferirNivel(r)] || (r.cargo || '')}</span>
