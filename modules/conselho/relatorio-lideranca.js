@@ -705,7 +705,7 @@
         ops.push(fetch(`${api}/rest/v1/oficiais?id=eq.${id}`, {
           method:  'PATCH',
           headers: { ...hdrs, Prefer: 'return=minimal' },
-          body:    JSON.stringify({ status: 'inativo', deleted_at: now }),
+          body:    JSON.stringify({ deleted_at: now }),
         }));
       }
 
