@@ -800,7 +800,16 @@
       <meta charset="UTF-8">
       <title>Relatório de Liderança ${_anoAtivo} — IPPenha</title>
       <style>
-        @page { size: A4; margin: 18mm 20mm 18mm 20mm; }
+        @page {
+          size: A4;
+          margin: 16mm 18mm 20mm 18mm;
+          @bottom-right {
+            content: "Pág. " counter(page) " de " counter(pages);
+            font-family: Arial, sans-serif;
+            font-size: 7pt;
+            color: #999;
+          }
+        }
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
@@ -811,197 +820,202 @@
           line-height: 1.5;
         }
 
-        /* ── Cabeçalho ── */
+        /* ══ Cabeçalho ════════════════════════════════════════ */
         .cabecalho {
-          text-align: center;
-          padding-bottom: 14px;
-          border-bottom: 2px solid #0f2240;
-          margin-bottom: 20px;
+          border-top: 4px solid #0d1f3c;
+          border-bottom: 1px solid #0d1f3c;
+          padding: 12px 0 10px;
+          margin-bottom: 22px;
+          display: grid;
+          grid-template-columns: 1fr auto;
+          align-items: center;
+          gap: 12px;
+        }
+        .cab-esq { text-align: left; }
+        .cab-dir {
+          text-align: right;
+          font-family: Arial, sans-serif;
+          font-size: 7.5pt;
+          color: #666;
+          line-height: 1.6;
         }
         .cab-ident {
-          font-size: 7.5pt;
-          letter-spacing: .18em;
+          font-family: Arial, sans-serif;
+          font-size: 7pt;
+          letter-spacing: .2em;
           text-transform: uppercase;
-          color: #555;
-          margin-bottom: 4px;
+          color: #0d1f3c;
+          margin-bottom: 3px;
         }
         .cab-titulo {
-          font-size: 17pt;
+          font-size: 20pt;
           font-weight: 700;
-          color: #0f2240;
-          letter-spacing: -.01em;
+          color: #0d1f3c;
+          letter-spacing: -.02em;
+          line-height: 1.1;
           margin-bottom: 2px;
         }
         .cab-sub {
-          font-size: 8.5pt;
-          color: #666;
+          font-size: 9pt;
+          color: #555;
           font-style: italic;
         }
-        .cab-linha {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          gap: 10px;
-          margin-top: 10px;
-          font-size: 8pt;
-          color: #888;
-          letter-spacing: .04em;
-        }
-        .cab-linha::before,
-        .cab-linha::after {
-          content: '';
-          flex: 1;
-          max-width: 60px;
-          height: 1px;
-          background: #bbb;
-        }
 
-        /* ── Rodapé ── */
-        @page { @bottom-center { content: counter(page) " / " counter(pages); font-family: 'Georgia', serif; font-size: 8pt; color: #999; } }
+        /* ══ Divisor de seção ════════════════════════════════ */
+        .secao { margin-bottom: 24px; }
 
-        /* ── Seção ── */
-        .secao {
-          margin-bottom: 22px;
-          break-inside: avoid-column;
-        }
         .secao-hdr {
+          background: #0d1f3c;
+          color: #fff;
+          padding: 5px 10px;
+          margin-bottom: 12px;
           display: flex;
-          align-items: center;
+          align-items: baseline;
           gap: 10px;
-          margin-bottom: 10px;
-          padding-bottom: 5px;
-          border-bottom: 1.5px solid #0f2240;
         }
         .secao-ttl {
-          font-size: 9pt;
+          font-family: Arial, sans-serif;
+          font-size: 8pt;
           font-weight: 700;
           text-transform: uppercase;
-          letter-spacing: .1em;
-          color: #0f2240;
+          letter-spacing: .14em;
         }
         .secao-cnt {
-          font-size: 7.5pt;
-          color: #888;
+          font-family: Arial, sans-serif;
+          font-size: 7pt;
+          color: #a8bbd4;
           margin-left: auto;
           font-style: italic;
-          font-weight: 400;
-          font-family: system-ui, sans-serif;
         }
 
-        /* ── Ordenados ── */
+        /* ══ Ordenados ════════════════════════════════════════ */
         .grid3 {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          gap: 0 20px;
+          gap: 0 2px;
+          border: 1px solid #c8d4e0;
         }
         .cargo-blk {
           break-inside: avoid;
+          padding: 0;
+        }
+        .cargo-blk + .cargo-blk {
+          border-left: 1px solid #c8d4e0;
         }
         .cargo-ttl {
+          font-family: Arial, sans-serif;
           font-size: 7.5pt;
           font-weight: 700;
           text-transform: uppercase;
           letter-spacing: .1em;
-          color: #0f2240;
-          border-bottom: 1px solid #d0d8e4;
-          padding-bottom: 3px;
-          margin-bottom: 5px;
+          background: #e8eef5;
+          color: #0d1f3c;
+          padding: 5px 10px;
+          border-bottom: 1px solid #c8d4e0;
         }
+        .cargo-items { padding: 4px 0; }
         .cargo-item {
-          font-size: 12pt;
-          padding: 2px 0;
-          border-bottom: 1px dotted #e8ecf0;
+          font-size: 11pt;
+          padding: 3px 10px;
+          border-bottom: 1px solid #eef1f5;
           color: #1a1a1a;
+          line-height: 1.4;
         }
         .cargo-item:last-child { border-bottom: none; }
 
-        /* ── Grid de ministérios ── */
+        /* ══ Grid de ministérios ═════════════════════════════ */
         .min-grid {
           display: grid;
           grid-template-columns: repeat(2, 1fr);
-          gap: 10px 18px;
+          gap: 8px 10px;
         }
         .min-blk {
           break-inside: avoid;
-          border: 1px solid #d8dfe8;
-          border-top: 2.5px solid #0f2240;
-          border-radius: 3px;
-          padding: 7px 10px 8px;
-          background: #fafbfc;
+          border: 1px solid #c8d4e0;
+          border-radius: 2px;
+          overflow: hidden;
         }
         .min-nome {
-          font-size: 9.5pt;
-          font-weight: 700;
-          color: #0f2240;
-          margin-bottom: 5px;
-          padding-bottom: 4px;
-          border-bottom: 1px solid #dde3ea;
-        }
-        .lider-row {
-          display: grid;
-          grid-template-columns: 100px 1fr;
-          gap: 4px;
-          font-size: 9pt;
-          padding: 2.5px 0;
-          border-bottom: 1px solid #eef0f3;
-        }
-        .lider-row:last-of-type { border-bottom: none; }
-        .lider-cargo {
-          font-size: 7.5pt;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: .05em;
-          color: #5a6e82;
-          padding-top: 2px;
-          font-family: system-ui, sans-serif;
-        }
-        .lider-nome {
-          font-size: 12pt;
-          font-weight: 600;
-          color: #111;
-        }
-        .sub-blk {
-          margin-top: 6px;
-          padding-top: 5px;
-          border-top: 1px dashed #c8d4df;
-        }
-        .sub-nome {
-          font-size: 7pt;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: .08em;
-          color: #7a8fa0;
-          margin-bottom: 3px;
-          font-family: system-ui, sans-serif;
-        }
-        .membros-label {
-          font-size: 7.5pt;
+          font-family: Arial, sans-serif;
+          font-size: 8pt;
           font-weight: 700;
           text-transform: uppercase;
           letter-spacing: .06em;
-          color: #9aabb8;
-          font-family: system-ui, sans-serif;
+          color: #fff;
+          background: #1e3a5f;
+          padding: 4px 9px;
+        }
+        .min-corpo { padding: 6px 9px 7px; }
+        .lider-row {
+          display: grid;
+          grid-template-columns: 95px 1fr;
+          gap: 4px;
+          padding: 3px 0;
+          border-bottom: 1px solid #eef1f5;
+        }
+        .lider-row:last-of-type { border-bottom: none; }
+        .lider-cargo {
+          font-family: Arial, sans-serif;
+          font-size: 7pt;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: .04em;
+          color: #5a7a9a;
+          padding-top: 2px;
+        }
+        .lider-nome {
+          font-size: 11pt;
+          font-weight: 600;
+          color: #0d1f3c;
+        }
+        .sub-blk {
+          margin-top: 5px;
+          padding-top: 4px;
+          border-top: 1px dashed #c0cdd8;
+        }
+        .sub-nome {
+          font-family: Arial, sans-serif;
+          font-size: 6.5pt;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: .08em;
+          color: #8a9fb5;
+          margin-bottom: 2px;
+        }
+        .membros-label {
+          font-family: Arial, sans-serif;
+          font-size: 6.5pt;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: .06em;
+          color: #8a9fb5;
           margin-top: 5px;
           margin-bottom: 2px;
         }
         .membros {
-          font-size: 12pt;
-          color: #444;
-          line-height: 1.6;
+          font-size: 11pt;
+          color: #333;
+          line-height: 1.55;
         }
-        .m-sep { color: #bbb; margin: 0 2px; }
+        .m-sep { color: #c0cdd8; margin: 0 3px; }
 
         @media print {
+          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .min-blk { background: #fff; }
           a { text-decoration: none; color: inherit; }
         }
       </style>
     </head><body>
       <div class="cabecalho">
-        <div class="cab-ident">Igreja Presbiteriana da Penha</div>
-        <div class="cab-titulo">Relatório de Liderança ${_anoAtivo}</div>
-        <div class="cab-sub">Nomeações aprovadas em sessão do Conselho</div>
-        <div class="cab-linha">IPPenha</div>
+        <div class="cab-esq">
+          <div class="cab-ident">Igreja Presbiteriana da Penha</div>
+          <div class="cab-titulo">Relatório de Liderança ${_anoAtivo}</div>
+          <div class="cab-sub">Nomeações aprovadas em sessão do Conselho</div>
+        </div>
+        <div class="cab-dir">
+          IPPenha<br>
+          Emitido em ${new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'})}
+        </div>
       </div>
       ${_gerarHtmlImpressao()}
     </body></html>`);
@@ -1040,8 +1054,8 @@
             const ps = grupos[c];
             if (!ps.length) return '';
             const lab = c === 'pastor' ? 'Pastores' : c === 'presbitero' ? 'Presbíteros' : 'Diáconos';
-            return `<div class="cargo-blk"><div class="cargo-ttl">${lab} (${ps.length})</div>
-              ${ps.map(r => `<div class="cargo-item">${_nomePessoa(r)}</div>`).join('')}</div>`;
+            return `<div class="cargo-blk"><div class="cargo-ttl">${lab} — ${ps.length}</div>
+              <div class="cargo-items">${ps.map(r => `<div class="cargo-item">${_nomePessoa(r)}</div>`).join('')}</div></div>`;
           }).join('')}
         </div>
       </div>`);
@@ -1091,7 +1105,7 @@
               : '';
             return (sub ? `<div class="sub-blk"><div class="sub-nome">${sub}</div>${lRows}${mTxt}</div>` : lRows + mTxt);
           }).join('');
-          return `<div class="min-blk"><div class="min-nome">${orgNome}</div>${subHtmls}</div>`;
+          return `<div class="min-blk"><div class="min-nome">${orgNome}</div><div class="min-corpo">${subHtmls}</div></div>`;
         }).join('');
 
         const totalBloco = Object.values(byTipo[tipo]).reduce((acc, subsMap) =>
