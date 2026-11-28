@@ -273,7 +273,17 @@
         const subHtmls = [];
 
         for (const subNome of Object.keys(subsMap).sort()) {
-          const rows = subsMap[subNome];
+          // Deduplica dentro do bloco por ID ou nome normalizado
+          const vistoBloco = new Set();
+          const rows = subsMap[subNome].filter(r => {
+            const pid  = r.pessoa_id || r.pessoas?.id;
+            const nome = _nomePessoa(r);
+            if (pid && vistoBloco.has(`id:${pid}`)) return false;
+            if (vistoBloco.has(`nome:${nome}`)) return false;
+            if (pid) vistoBloco.add(`id:${pid}`);
+            vistoBloco.add(`nome:${nome}`);
+            return true;
+          });
           const isRoot = subNome === '';
 
           // Separa líderes de equipe, ordena do maior para o menor nível
@@ -630,7 +640,18 @@
     const ofc = _oficiais.filter(r => !_busca || _matchBusca(_nomePessoa(r)));
     if (ofc.length && _filtroTipo !== 'nomeados') {
       const grupos = { pastor: [], presbitero: [], diacono: [] };
-      ofc.forEach(r => { if (grupos[r.cargo]) grupos[r.cargo].push(r); });
+      const vistoOfc = { pastor: new Set(), presbitero: new Set(), diacono: new Set() };
+      for (const r of ofc) {
+        const c = r.cargo;
+        if (!grupos[c]) continue;
+        const pid  = r.pessoa_id || r.pessoas?.id;
+        const nome = _nomePessoa(r);
+        if (pid && vistoOfc[c].has(`id:${pid}`)) continue;
+        if (vistoOfc[c].has(`nome:${nome}`)) continue;
+        if (pid) vistoOfc[c].add(`id:${pid}`);
+        vistoOfc[c].add(`nome:${nome}`);
+        grupos[c].push(r);
+      }
       partes.push(`<div class="secao">
         <div class="secao-ttl">Ordenados</div>
         <div class="grid3">
@@ -667,7 +688,16 @@
         const blocos = Object.keys(byTipo[tipo]).sort().map(orgNome => {
           const subsMap = byTipo[tipo][orgNome];
           const subHtmls = Object.keys(subsMap).sort().map(sub => {
-            const rows   = subsMap[sub];
+            const vistoSub = new Set();
+            const rows = subsMap[sub].filter(r => {
+              const pid  = r.pessoa_id || r.pessoas?.id;
+              const nome = _nomePessoa(r);
+              if (pid && vistoSub.has(`id:${pid}`)) return false;
+              if (vistoSub.has(`nome:${nome}`)) return false;
+              if (pid) vistoSub.add(`id:${pid}`);
+              vistoSub.add(`nome:${nome}`);
+              return true;
+            });
             const lideres = rows.filter(r => _inferirNivel(r) !== 'membro')
               .sort((a, b) => _nivelPrio(a) - _nivelPrio(b));
             const membros = rows.filter(r => _inferirNivel(r) === 'membro');
