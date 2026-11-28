@@ -633,7 +633,7 @@
 
     _ofcEditState[cargo] = { cargo, deleted: new Set(), added: [] };
 
-    const entries = deduped.map(r =>
+    const entries = ps.map(r =>
       `<div class="rel-edit-entry" data-id="${r.id}">
         <span class="rel-edit-nome">${_nomePessoa(r)}</span>
         <button class="rel-edit-del" onclick="relLidRemoverOfc(this)" title="Remover">×</button>
@@ -686,25 +686,8 @@
     if (!panel) return;
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Salvando…'; }
 
-    const visibleDeletedIds = [...panel.querySelectorAll('.rel-edit-entry.rel-edit-riscado[data-id]')]
+    const deletedIds = [...panel.querySelectorAll('.rel-edit-entry.rel-edit-riscado[data-id]')]
       .map(el => el.dataset.id).filter(Boolean);
-
-    // Expand: include hidden duplicates (same cargo + pessoa_id or normalized name)
-    const allDeletedIds = new Set(visibleDeletedIds);
-    for (const id of visibleDeletedIds) {
-      const rec = _oficiais.find(r => r.id === id);
-      if (!rec) continue;
-      const pid = rec.pessoa_id || rec.pessoas?.id;
-      const key = _dedupeKey(rec);
-      _oficiais.forEach(r => {
-        if (r.cargo !== cargo) return;
-        if (!['ativo','especial'].includes(r.status)) return;
-        const rpid = r.pessoa_id || r.pessoas?.id;
-        if (pid && rpid && pid === rpid) allDeletedIds.add(r.id);
-        else if (_dedupeKey(r) === key) allDeletedIds.add(r.id);
-      });
-    }
-    const deletedIds = [...allDeletedIds];
 
     const api  = _api();
     const hdrs = _hdrs();
