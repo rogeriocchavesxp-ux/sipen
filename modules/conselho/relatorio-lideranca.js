@@ -8,8 +8,9 @@
 
   /* ── Estado ───────────────────────────────────────────────── */
 
-  let _oficiais   = [];
-  let _nomeados   = [];
+  let _oficiais    = [];
+  let _nomeados    = [];
+  let _ministerios = [];
   let _anoAtivo   = new Date().getFullYear();
   let _filtroTipo   = 'todos';   // todos | ordenados | nomeados
   let _filtroOrg    = '';
@@ -112,16 +113,18 @@
       const api  = _api();
       const hdrs = _hdrs();
 
-      const [resOfc, resNom] = await Promise.all([
+      const [resOfc, resNom, resMin] = await Promise.all([
         fetch(`${api}/rest/v1/oficiais?deleted_at=is.null&status=in.(ativo,especial)&select=id,cargo,status,posse,fim_mandato,area,obs,pessoa_id,pessoas!pessoa_id(nome)&order=cargo.asc`, { headers: hdrs }),
         fetch(`${api}/rest/v1/nomeados?deleted_at=is.null&status=in.(ativo,indicado)&ano=eq.${_anoAtivo}&select=id,orgao_tipo,orgao,suborgao,cargo,nivel,nome,pessoa_id,tipo_nomeacao,funcao_lider,ano,pessoas!pessoa_id(id,nome)&order=orgao_tipo.asc,orgao.asc,suborgao.asc,cargo.asc`, { headers: hdrs }),
+        fetch(`${api}/rest/v1/ministerios?ativo=eq.true&select=id,nome,tipo&order=nome.asc`, { headers: hdrs }),
       ]);
 
       if (!resOfc.ok) throw new Error(`Oficiais: HTTP ${resOfc.status}`);
       if (!resNom.ok) throw new Error(`Nomeados: HTTP ${resNom.status}`);
 
-      _oficiais = await resOfc.json();
-      _nomeados = await resNom.json();
+      _oficiais    = await resOfc.json();
+      _nomeados    = await resNom.json();
+      _ministerios = resMin.ok ? await resMin.json() : [];
 
       _popularFiltroAnos();
       _popularFiltroOrgs();
@@ -256,10 +259,18 @@
     let lista = _nomeados;
     if (_filtroOrg) lista = lista.filter(r => r.orgao === _filtroOrg);
     if (_busca)     lista = lista.filter(r => _matchBusca(_nomePessoa(r)) || _matchBusca(r.orgao) || _matchBusca(r.suborgao));
-    if (!lista.length) return '';
-
     // Agrupa por orgao_tipo → orgao → suborgao
     const byTipo = {};
+
+    // Pré-popula com todos os ministérios ativos (mesmo sem nomeações)
+    for (const m of _ministerios) {
+      const tipo = m.tipo || 'ministerio';
+      const org  = m.nome || '—';
+      if (!byTipo[tipo]) byTipo[tipo] = {};
+      if (!byTipo[tipo][org]) byTipo[tipo][org] = { '': [] };
+    }
+
+    // Sobrepõe com dados reais de nomeados
     for (const r of lista) {
       const tipo = r.orgao_tipo || 'ministerio';
       const org  = r.orgao || '—';
@@ -269,6 +280,8 @@
       if (!byTipo[tipo][org][sub]) byTipo[tipo][org][sub] = [];
       byTipo[tipo][org][sub].push(r);
     }
+
+    if (!Object.keys(byTipo).length) return '';
 
     const secoes = [];
     for (const tipo of TIPO_ORDER) {
@@ -331,15 +344,17 @@
         const totalNoBlocoOrg = Object.values(subsMap).flat().length;
         const _cid  = _cardSlug(orgNome);
         const _open = !!_cardExpanded[_cid];
+        const bodyContent = subHtmls.join('') ||
+          `<div class="rel-vazio">Sem nomeações</div>`;
         blocos.push(`
           <div class="rel-min-card${_open ? ' rel-min-open' : ''}" id="${_cid}" data-orgao="${orgNome.replace(/"/g,'&quot;')}" data-tipo="${tipo}">
             <div class="rel-min-hdr" onclick="relLidToggleCard('${_ea(_cid)}')">
               <span class="rel-min-nome">${orgNome}</span>
-              <span class="rel-min-count">${totalNoBlocoOrg}</span>
+              <span class="rel-min-count">${totalNoBlocoOrg || ''}</span>
               <button class="rel-min-edit-btn" onclick="event.stopPropagation();relLidEditCard('${_ea(_cid)}')" title="Editar">✎</button>
               <span class="rel-min-chevron">›</span>
             </div>
-            <div class="rel-min-body"${_open ? '' : ' hidden'}>${subHtmls.join('')}</div>
+            <div class="rel-min-body"${_open ? '' : ' hidden'}>${bodyContent}</div>
             <div class="rel-min-edit-panel" hidden></div>
           </div>`);
       }
