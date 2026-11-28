@@ -911,9 +911,9 @@
         }
 
         /* ══ Ordenados ════════════════════════════════════════ */
-        .grid3 {
+        .grid2 {
           display: grid;
-          grid-template-columns: repeat(3, 1fr);
+          grid-template-columns: repeat(2, 1fr);
           gap: 0 2px;
           border: 1px solid #c8d4e0;
         }
@@ -923,6 +923,11 @@
         }
         .cargo-blk + .cargo-blk {
           border-left: 1px solid #c8d4e0;
+        }
+        .cargo-blk-full {
+          break-inside: avoid;
+          border: 1px solid #c8d4e0;
+          border-top: none;
         }
         .cargo-ttl {
           font-family: Arial, sans-serif;
@@ -936,6 +941,11 @@
           border-bottom: 1px solid #c8d4e0;
         }
         .cargo-items { padding: 4px 0; }
+        .cargo-items-2col {
+          padding: 4px 0;
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+        }
         .cargo-item {
           font-size: 11pt;
           padding: 3px 10px;
@@ -1071,15 +1081,19 @@
           <span class="secao-ttl">Ordenados da Palavra</span>
           <span class="secao-cnt">${totalOfc} oficial${totalOfc !== 1 ? 'is' : ''}</span>
         </div>
-        <div class="grid3">
-          ${['pastor','presbitero','diacono'].map(c => {
+        <div class="grid2">
+          ${['pastor','presbitero'].map(c => {
             const ps = grupos[c];
             if (!ps.length) return '';
-            const lab = c === 'pastor' ? 'Pastores' : c === 'presbitero' ? 'Presbíteros' : 'Diáconos';
+            const lab = c === 'pastor' ? 'Pastores' : 'Presbíteros';
             return `<div class="cargo-blk"><div class="cargo-ttl">${lab} — ${ps.length}</div>
               <div class="cargo-items">${ps.map(r => `<div class="cargo-item">${_nomePessoa(r)}</div>`).join('')}</div></div>`;
           }).join('')}
         </div>
+        ${grupos.diacono.length ? `<div class="cargo-blk-full">
+          <div class="cargo-ttl">Diáconos — ${grupos.diacono.length}</div>
+          <div class="cargo-items-2col">${grupos.diacono.map(r => `<div class="cargo-item">${_nomePessoa(r)}</div>`).join('')}</div>
+        </div>` : ''}
       </div>`);
     }
 
