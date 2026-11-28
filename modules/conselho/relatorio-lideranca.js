@@ -263,11 +263,11 @@
     const byTipo = {};
 
     // Pré-popula com todos os ministérios ativos (mesmo sem nomeações)
+    // ministerios.tipo é o tipo de conteúdo (MUSICA, JOVENS…); todos vão para a seção 'ministerio'
     for (const m of _ministerios) {
-      const tipo = m.tipo || 'ministerio';
-      const org  = m.nome || '—';
-      if (!byTipo[tipo]) byTipo[tipo] = {};
-      if (!byTipo[tipo][org]) byTipo[tipo][org] = { '': [] };
+      const org = m.nome || '—';
+      if (!byTipo['ministerio']) byTipo['ministerio'] = {};
+      if (!byTipo['ministerio'][org]) byTipo['ministerio'][org] = { '': [] };
     }
 
     // Sobrepõe com dados reais de nomeados
