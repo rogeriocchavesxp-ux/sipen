@@ -2853,9 +2853,6 @@ async function nomEnviar() {
   const allKeys = [...new Set(rows.flatMap(r => Object.keys(r)))];
   rows.forEach(r => { allKeys.forEach(k => { if (!(k in r)) r[k] = null; }); });
 
-  // Limpa pessoa_id vazio
-  rows.forEach(r => { if (!r.pessoa_id) delete r.pessoa_id; });
-
   const btn = document.getElementById("nom-btn");
   btn.disabled    = true;
   btn.textContent = "Salvando…";
