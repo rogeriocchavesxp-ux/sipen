@@ -74,6 +74,12 @@
     return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
   }
 
+  function _dedupeKey(r) {
+    return _nomePessoa(r)
+      .normalize('NFD').replace(/\p{Diacritic}/gu, '')
+      .replace(/[.\-,'"]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
   function _ea(s) { return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
   function _cardSlug(n) { return 'rlc-' + n.replace(/[^a-z0-9]/gi,'_'); }
 
@@ -192,12 +198,12 @@
     for (const r of lista) {
       const cargo = r.cargo;
       if (!grupos[cargo]) continue;
-      const pid  = r.pessoa_id || r.pessoas?.id;
-      const nome = _nomePessoa(r);
+      const pid = r.pessoa_id || r.pessoas?.id;
+      const key = _dedupeKey(r);
       if (pid && visto[cargo].has(`id:${pid}`)) continue;
-      if (visto[cargo].has(`nome:${nome}`)) continue;
+      if (visto[cargo].has(`nome:${key}`)) continue;
       if (pid) visto[cargo].add(`id:${pid}`);
-      visto[cargo].add(`nome:${nome}`);
+      visto[cargo].add(`nome:${key}`);
       grupos[cargo].push(r);
     }
 
@@ -276,12 +282,12 @@
           // Deduplica dentro do bloco por ID ou nome normalizado
           const vistoBloco = new Set();
           const rows = subsMap[subNome].filter(r => {
-            const pid  = r.pessoa_id || r.pessoas?.id;
-            const nome = _nomePessoa(r);
+            const pid = r.pessoa_id || r.pessoas?.id;
+            const key = _dedupeKey(r);
             if (pid && vistoBloco.has(`id:${pid}`)) return false;
-            if (vistoBloco.has(`nome:${nome}`)) return false;
+            if (vistoBloco.has(`nome:${key}`)) return false;
             if (pid) vistoBloco.add(`id:${pid}`);
-            vistoBloco.add(`nome:${nome}`);
+            vistoBloco.add(`nome:${key}`);
             return true;
           });
           const isRoot = subNome === '';
@@ -826,12 +832,12 @@
       for (const r of ofc) {
         const c = r.cargo;
         if (!grupos[c]) continue;
-        const pid  = r.pessoa_id || r.pessoas?.id;
-        const nome = _nomePessoa(r);
+        const pid = r.pessoa_id || r.pessoas?.id;
+        const key = _dedupeKey(r);
         if (pid && vistoOfc[c].has(`id:${pid}`)) continue;
-        if (vistoOfc[c].has(`nome:${nome}`)) continue;
+        if (vistoOfc[c].has(`nome:${key}`)) continue;
         if (pid) vistoOfc[c].add(`id:${pid}`);
-        vistoOfc[c].add(`nome:${nome}`);
+        vistoOfc[c].add(`nome:${key}`);
         grupos[c].push(r);
       }
       const totalOfc = grupos.pastor.length + grupos.presbitero.length + grupos.diacono.length;
@@ -876,12 +882,12 @@
           const subHtmls = Object.keys(subsMap).sort().map(sub => {
             const vistoSub = new Set();
             const rows = subsMap[sub].filter(r => {
-              const pid  = r.pessoa_id || r.pessoas?.id;
-              const nome = _nomePessoa(r);
+              const pid = r.pessoa_id || r.pessoas?.id;
+              const key = _dedupeKey(r);
               if (pid && vistoSub.has(`id:${pid}`)) return false;
-              if (vistoSub.has(`nome:${nome}`)) return false;
+              if (vistoSub.has(`nome:${key}`)) return false;
               if (pid) vistoSub.add(`id:${pid}`);
-              vistoSub.add(`nome:${nome}`);
+              vistoSub.add(`nome:${key}`);
               return true;
             });
             const lideres = rows.filter(r => _inferirNivel(r) !== 'membro')
