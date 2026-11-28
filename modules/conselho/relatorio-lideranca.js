@@ -645,10 +645,10 @@
         <div class="rel-edit-lbl">Nomes</div>
         <div class="rel-edit-entries" id="rlofee-${cargo}">${entries || '<p class="rel-edit-vazio">Nenhum cadastrado.</p>'}</div>
         <div class="rel-edit-add-wrap">
-          <input class="rel-edit-add-inp" type="text" placeholder="Adicionar pessoa…" autocomplete="off"
+          <input class="rel-edit-add-inp" type="text" placeholder="Buscar e selecionar pessoa…" autocomplete="off"
             id="rlofei-${cargo}"
             oninput="relLidSugerirOfc(this,'${cargo}')"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();relLidAddManualOfc('${cargo}',this)}">
+            onkeydown="if(event.key==='Escape'){this.value='';_el('rlofes-${cargo}').hidden=true}">
           <div class="rel-edit-sugestoes" id="rlofes-${cargo}" hidden></div>
         </div>
       </div>
@@ -709,9 +709,9 @@
         }));
       }
 
-      for (const { nome, pessoaId } of added) {
-        const payload = { cargo, status: 'ativo', nome };
-        if (pessoaId) payload.pessoa_id = pessoaId;
+      for (const { pessoaId } of added) {
+        if (!pessoaId) continue; // requer pessoa vinculada
+        const payload = { cargo, status: 'ativo', pessoa_id: pessoaId };
         ops.push(fetch(`${api}/rest/v1/oficiais`, {
           method:  'POST',
           headers: { ...hdrs, Prefer: 'return=minimal' },
