@@ -687,7 +687,7 @@
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Salvando…'; }
 
     const visibleDeletedIds = [...panel.querySelectorAll('.rel-edit-entry.rel-edit-riscado[data-id]')]
-      .map(el => parseInt(el.dataset.id, 10)).filter(n => !isNaN(n));
+      .map(el => el.dataset.id).filter(Boolean);
 
     // Expand: include hidden duplicates (same cargo + pessoa_id or normalized name)
     const allDeletedIds = new Set(visibleDeletedIds);
