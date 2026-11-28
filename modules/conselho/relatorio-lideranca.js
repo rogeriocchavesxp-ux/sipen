@@ -634,9 +634,9 @@
     _ofcEditState[cargo] = { cargo, deleted: new Set(), added: [] };
 
     const entries = deduped.map(r =>
-      `<div class="rel-edit-entry" id="rlofe-${r.id}">
+      `<div class="rel-edit-entry" data-id="${r.id}">
         <span class="rel-edit-nome">${_nomePessoa(r)}</span>
-        <button class="rel-edit-del" onclick="relLidRemoverOfc('${cargo}',${r.id})" title="Remover">×</button>
+        <button class="rel-edit-del" onclick="relLidRemoverOfc(this)" title="Remover">×</button>
       </div>`
     ).join('');
 
@@ -674,20 +674,20 @@
     if (blk)   blk.classList.remove('rel-cargo-editing');
   }
 
-  function relLidRemoverOfc(cargo, id) {
-    const st = _ofcEditState[cargo];
-    if (!st) return;
-    st.deleted.add(id);
-    const el = _el(`rlofe-${id}`);
-    if (el) el.classList.add('rel-edit-riscado');
+  function relLidRemoverOfc(btn) {
+    const entry = btn.closest('.rel-edit-entry');
+    if (entry) entry.classList.add('rel-edit-riscado');
   }
 
   async function relLidSalvarCargo(cargo) {
-    const st = _ofcEditState[cargo];
-    if (!st) return;
-    const bid    = `rel-ofc-${cargo}`;
+    const bid     = `rel-ofc-${cargo}`;
+    const panel   = _el(`${bid}-panel`);
     const saveBtn = _el(bid)?.querySelector('.rel-edit-save');
+    if (!panel) return;
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Salvando…'; }
+
+    const deletedIds = [...panel.querySelectorAll('.rel-edit-entry.rel-edit-riscado[data-id]')]
+      .map(el => parseInt(el.dataset.id, 10)).filter(n => !isNaN(n));
 
     const api  = _api();
     const hdrs = _hdrs();
@@ -695,8 +695,13 @@
 
     try {
       const ops = [];
+      const allAdded = (_ofcEditState[cargo] || {}).added || [];
+      const added = allAdded.filter((_, idx) => {
+        const el = panel.querySelector(`.rel-edit-entry-new[data-new-idx="${idx}"]`);
+        return el && !el.classList.contains('rel-edit-riscado');
+      });
 
-      for (const id of st.deleted) {
+      for (const id of deletedIds) {
         ops.push(fetch(`${api}/rest/v1/oficiais?id=eq.${id}`, {
           method:  'PATCH',
           headers: { ...hdrs, Prefer: 'return=minimal' },
@@ -704,7 +709,7 @@
         }));
       }
 
-      for (const { nome, pessoaId } of st.added) {
+      for (const { nome, pessoaId } of added) {
         const payload = { cargo, status: 'ativo', nome };
         if (pessoaId) payload.pessoa_id = pessoaId;
         ops.push(fetch(`${api}/rest/v1/oficiais`, {
@@ -770,16 +775,16 @@
   function _relAddOfc(cargo, nome, pessoaId) {
     const st = _ofcEditState[cargo];
     if (!st) return;
-    st.added.push({ nome, pessoaId });
+    const idx = st.added.length;
+    st.added.push({ nome, pessoaId, _removed: false });
 
     const entriesEl = _el(`rlofee-${cargo}`);
     if (entriesEl) {
-      const idx = st.added.length - 1;
       const div = document.createElement('div');
       div.className = 'rel-edit-entry rel-edit-entry-new';
+      div.dataset.newIdx = idx;
       div.innerHTML = `<span class="rel-edit-nome">${_toTitleCase(nome)}</span>
-        <button class="rel-edit-del" title="Remover"
-          onclick="this.closest('.rel-edit-entry').remove();_ofcEditState['${cargo}'].added.splice(${idx},1)">×</button>`;
+        <button class="rel-edit-del" title="Remover" onclick="relLidRemoverOfc(this)">×</button>`;
       entriesEl.appendChild(div);
     }
 
