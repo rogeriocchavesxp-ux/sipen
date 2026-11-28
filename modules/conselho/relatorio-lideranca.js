@@ -216,20 +216,22 @@
     if (!totalUnicos) return '';
 
     const _cardCargo = (cargo, label) => {
-      const ps = grupos[cargo];
-      if (!ps.length) return '';
+      const ps  = grupos[cargo];
+      const bid = `rel-ofc-${cargo}`;
       const items = ps.map(r =>
-        `<div class="rel-pessoa">
+        `<div class="rel-pessoa" id="relp-${r.id}">
           <span class="rel-pessoa-dot"></span>
-          ${_nomePessoa(r)}
+          <span class="rel-pessoa-nome">${_nomePessoa(r)}</span>
         </div>`
       ).join('');
-      return `<div class="rel-cargo-blk" data-cargo="${cargo}">
+      return `<div class="rel-cargo-blk" data-cargo="${cargo}" id="${bid}">
         <div class="rel-cargo-hdr">
           <span class="rel-cargo-label">${label}</span>
           <span class="rel-cargo-num">${ps.length}</span>
+          <button class="rel-cargo-edit-btn" onclick="relLidEditCargo('${cargo}')" title="Editar">✎</button>
         </div>
-        <div class="rel-cargo-list">${items}</div>
+        <div class="rel-cargo-list" id="${bid}-list">${items || '<div class="rel-pessoa rel-pessoa-vazio">Nenhum cadastrado</div>'}</div>
+        <div class="rel-cargo-edit-panel" id="${bid}-panel" hidden></div>
       </div>`;
     };
 
@@ -600,6 +602,193 @@
     }
   });
 
+  /* ── Edição de Ordenados ──────────────────────────────────── */
+
+  let _ofcEditState = {};
+
+  function relLidEditCargo(cargo) {
+    const bid   = `rel-ofc-${cargo}`;
+    const blk   = _el(bid);
+    const list  = _el(`${bid}-list`);
+    const panel = _el(`${bid}-panel`);
+    if (!blk || !panel) return;
+
+    const ps = _oficiais.filter(r => {
+      if (r.cargo !== cargo) return false;
+      if (!['ativo','especial'].includes(r.status)) return false;
+      return true;
+    });
+
+    // dedup visual (mesma lógica do render)
+    const visto = new Set();
+    const deduped = ps.filter(r => {
+      const pid = r.pessoa_id || r.pessoas?.id;
+      const key = _dedupeKey(r);
+      if (pid && visto.has(`id:${pid}`)) return false;
+      if (visto.has(`nome:${key}`)) return false;
+      if (pid) visto.add(`id:${pid}`);
+      visto.add(`nome:${key}`);
+      return true;
+    });
+
+    _ofcEditState[cargo] = { cargo, deleted: new Set(), added: [] };
+
+    const entries = deduped.map(r =>
+      `<div class="rel-edit-entry" id="rlofe-${r.id}">
+        <span class="rel-edit-nome">${_nomePessoa(r)}</span>
+        <button class="rel-edit-del" onclick="relLidRemoverOfc('${cargo}',${r.id})" title="Remover">×</button>
+      </div>`
+    ).join('');
+
+    panel.innerHTML = `<div class="rel-edit-inner">
+      <div class="rel-edit-section">
+        <div class="rel-edit-lbl">Nomes</div>
+        <div class="rel-edit-entries" id="rlofee-${cargo}">${entries || '<p class="rel-edit-vazio">Nenhum cadastrado.</p>'}</div>
+        <div class="rel-edit-add-wrap">
+          <input class="rel-edit-add-inp" type="text" placeholder="Adicionar pessoa…" autocomplete="off"
+            id="rlofei-${cargo}"
+            oninput="relLidSugerirOfc(this,'${cargo}')"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();relLidAddManualOfc('${cargo}',this)}">
+          <div class="rel-edit-sugestoes" id="rlofes-${cargo}" hidden></div>
+        </div>
+      </div>
+      <div class="rel-edit-actions">
+        <button class="rel-edit-save" onclick="relLidSalvarCargo('${cargo}')">Salvar</button>
+        <button class="rel-edit-cancel" onclick="relLidCancelarCargo('${cargo}')">Cancelar</button>
+      </div>
+    </div>`;
+
+    if (list)  list.hidden  = true;
+    panel.hidden = false;
+    blk.classList.add('rel-cargo-editing');
+  }
+
+  function relLidCancelarCargo(cargo) {
+    delete _ofcEditState[cargo];
+    const bid   = `rel-ofc-${cargo}`;
+    const list  = _el(`${bid}-list`);
+    const panel = _el(`${bid}-panel`);
+    const blk   = _el(bid);
+    if (panel) { panel.hidden = true; panel.innerHTML = ''; }
+    if (list)  list.hidden = false;
+    if (blk)   blk.classList.remove('rel-cargo-editing');
+  }
+
+  function relLidRemoverOfc(cargo, id) {
+    const st = _ofcEditState[cargo];
+    if (!st) return;
+    st.deleted.add(id);
+    const el = _el(`rlofe-${id}`);
+    if (el) el.classList.add('rel-edit-riscado');
+  }
+
+  async function relLidSalvarCargo(cargo) {
+    const st = _ofcEditState[cargo];
+    if (!st) return;
+    const bid    = `rel-ofc-${cargo}`;
+    const saveBtn = _el(bid)?.querySelector('.rel-edit-save');
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Salvando…'; }
+
+    const api  = _api();
+    const hdrs = _hdrs();
+    const now  = new Date().toISOString();
+
+    try {
+      const ops = [];
+
+      for (const id of st.deleted) {
+        ops.push(fetch(`${api}/rest/v1/oficiais?id=eq.${id}`, {
+          method:  'PATCH',
+          headers: { ...hdrs, Prefer: 'return=minimal' },
+          body:    JSON.stringify({ status: 'inativo', deleted_at: now }),
+        }));
+      }
+
+      for (const { nome, pessoaId } of st.added) {
+        const payload = { cargo, status: 'ativo', nome };
+        if (pessoaId) payload.pessoa_id = pessoaId;
+        ops.push(fetch(`${api}/rest/v1/oficiais`, {
+          method:  'POST',
+          headers: { ...hdrs, Prefer: 'return=minimal' },
+          body:    JSON.stringify(payload),
+        }));
+      }
+
+      await Promise.all(ops);
+      delete _ofcEditState[cargo];
+      await carregarRelatorioLideranca();
+    } catch(e) {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Salvar'; }
+      alert('Erro ao salvar: ' + (e.message || 'Tente novamente.'));
+    }
+  }
+
+  async function relLidSugerirOfc(input, cargo) {
+    const val   = input.value.trim();
+    const sugEl = _el(`rlofes-${cargo}`);
+    if (!sugEl) return;
+    clearTimeout(_sugTimer);
+    if (val.length < 2) { sugEl.hidden = true; return; }
+
+    _sugTimer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `${_api()}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(val)}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
+          { headers: _hdrs() }
+        );
+        const list = await res.json();
+        if (!list.length) { sugEl.hidden = true; return; }
+        sugEl.innerHTML = list.map(p =>
+          `<div class="rel-edit-sug-item"
+            data-pid="${p.id}" data-nome="${p.nome.replace(/"/g,'&quot;')}"
+            data-cargo="${cargo}"
+            onclick="relLidSelecionarSugOfc(this)">
+            ${_toTitleCase(p.nome)}
+          </div>`
+        ).join('');
+        sugEl.hidden = false;
+      } catch(e) { sugEl.hidden = true; }
+    }, 280);
+  }
+
+  function relLidSelecionarSugOfc(el) {
+    const cargo = el.dataset.cargo;
+    const pid   = parseInt(el.dataset.pid, 10);
+    const nome  = el.dataset.nome;
+    _relAddOfc(cargo, nome, pid);
+  }
+
+  function relLidAddManualOfc(cargo, input) {
+    const nome = input.value.trim();
+    if (!nome) return;
+    _relAddOfc(cargo, nome, null);
+    input.value = '';
+    const sug = _el(`rlofes-${cargo}`);
+    if (sug) sug.hidden = true;
+  }
+
+  function _relAddOfc(cargo, nome, pessoaId) {
+    const st = _ofcEditState[cargo];
+    if (!st) return;
+    st.added.push({ nome, pessoaId });
+
+    const entriesEl = _el(`rlofee-${cargo}`);
+    if (entriesEl) {
+      const idx = st.added.length - 1;
+      const div = document.createElement('div');
+      div.className = 'rel-edit-entry rel-edit-entry-new';
+      div.innerHTML = `<span class="rel-edit-nome">${_toTitleCase(nome)}</span>
+        <button class="rel-edit-del" title="Remover"
+          onclick="this.closest('.rel-edit-entry').remove();_ofcEditState['${cargo}'].added.splice(${idx},1)">×</button>`;
+      entriesEl.appendChild(div);
+    }
+
+    const inp = _el(`rlofei-${cargo}`);
+    const sug = _el(`rlofes-${cargo}`);
+    if (inp) inp.value = '';
+    if (sug) sug.hidden = true;
+  }
+
   /* ── Impressão ────────────────────────────────────────────── */
 
   function relLidImprimir() {
@@ -965,5 +1154,12 @@
   window.relLidSugerir              = relLidSugerir;
   window.relLidSelecionarSug        = relLidSelecionarSug;
   window.relLidAddManual            = relLidAddManual;
+  window.relLidEditCargo            = relLidEditCargo;
+  window.relLidCancelarCargo        = relLidCancelarCargo;
+  window.relLidRemoverOfc           = relLidRemoverOfc;
+  window.relLidSalvarCargo          = relLidSalvarCargo;
+  window.relLidSugerirOfc           = relLidSugerirOfc;
+  window.relLidSelecionarSugOfc     = relLidSelecionarSugOfc;
+  window.relLidAddManualOfc         = relLidAddManualOfc;
 
 })();
