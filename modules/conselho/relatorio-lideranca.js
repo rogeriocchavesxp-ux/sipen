@@ -736,12 +736,21 @@
         }));
       }
 
-      await Promise.all(ops);
+      const resps = await Promise.all(ops);
+      const erros = [];
+      for (const res of resps) {
+        if (!res.ok) {
+          const txt = await res.text().catch(() => `HTTP ${res.status}`);
+          erros.push(txt || `HTTP ${res.status}`);
+        }
+      }
+      if (erros.length) throw new Error(erros.join('\n'));
+
       delete _ofcEditState[cargo];
       await carregarRelatorioLideranca();
     } catch(e) {
       if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Salvar'; }
-      alert('Erro ao salvar: ' + (e.message || 'Tente novamente.'));
+      alert('Erro ao salvar:\n' + (e.message || 'Tente novamente.'));
     }
   }
 
