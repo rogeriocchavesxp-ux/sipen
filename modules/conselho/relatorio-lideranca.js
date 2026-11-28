@@ -803,7 +803,7 @@
     const w = window.open('', '_blank');
     w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head>
       <meta charset="UTF-8">
-      <title>Relatório de Liderança ${_anoAtivo} — IPPenha</title>
+      <title>Nomeações ${_anoAtivo} — IPPenha</title>
       <style>
         @page {
           size: A4;
@@ -1014,7 +1014,7 @@
       <div class="cabecalho">
         <div class="cab-esq">
           <div class="cab-ident">Igreja Presbiteriana da Penha</div>
-          <div class="cab-titulo">Relatório de Liderança ${_anoAtivo}</div>
+          <div class="cab-titulo">Nomeações ${_anoAtivo}</div>
           <div class="cab-sub">Nomeações aprovadas em sessão do Conselho</div>
         </div>
         <div class="cab-dir">
