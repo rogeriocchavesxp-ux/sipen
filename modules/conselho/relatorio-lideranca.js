@@ -113,7 +113,7 @@
       const hdrs = _hdrs();
 
       const [resOfc, resNom] = await Promise.all([
-        fetch(`${api}/rest/v1/oficiais?deleted_at=is.null&status=in.(ativo,especial)&select=id,cargo,status,posse,fim_mandato,area,obs,pessoa_id,pessoas!pessoa_id(id,nome)&order=cargo.asc`, { headers: hdrs }),
+        fetch(`${api}/rest/v1/oficiais?deleted_at=is.null&status=in.(ativo,especial)&select=id,cargo,status,posse,fim_mandato,area,obs,pessoa_id,pessoas!pessoa_id(nome)&order=cargo.asc`, { headers: hdrs }),
         fetch(`${api}/rest/v1/nomeados?deleted_at=is.null&status=in.(ativo,indicado)&ano=eq.${_anoAtivo}&select=id,orgao_tipo,orgao,suborgao,cargo,nivel,nome,pessoa_id,tipo_nomeacao,funcao_lider,ano,pessoas!pessoa_id(id,nome)&order=orgao_tipo.asc,orgao.asc,suborgao.asc,cargo.asc`, { headers: hdrs }),
       ]);
 
@@ -198,7 +198,7 @@
     for (const r of lista) {
       const cargo = r.cargo;
       if (!grupos[cargo]) continue;
-      const pid = r.pessoa_id || r.pessoas?.id;
+      const pid = r.pessoa_id;
       const key = _dedupeKey(r);
       if (pid && visto[cargo].has(`id:${pid}`)) continue;
       if (visto[cargo].has(`nome:${key}`)) continue;
@@ -284,7 +284,7 @@
           // Deduplica dentro do bloco por ID ou nome normalizado
           const vistoBloco = new Set();
           const rows = subsMap[subNome].filter(r => {
-            const pid = r.pessoa_id || r.pessoas?.id;
+            const pid = r.pessoa_id;
             const key = _dedupeKey(r);
             if (pid && vistoBloco.has(`id:${pid}`)) return false;
             if (vistoBloco.has(`nome:${key}`)) return false;
@@ -622,7 +622,7 @@
     // dedup visual (mesma lógica do render)
     const visto = new Set();
     const deduped = ps.filter(r => {
-      const pid = r.pessoa_id || r.pessoas?.id;
+      const pid = r.pessoa_id;
       const key = _dedupeKey(r);
       if (pid && visto.has(`id:${pid}`)) return false;
       if (visto.has(`nome:${key}`)) return false;
@@ -1061,7 +1061,7 @@
       for (const r of ofc) {
         const c = r.cargo;
         if (!grupos[c]) continue;
-        const pid = r.pessoa_id || r.pessoas?.id;
+        const pid = r.pessoa_id;
         const key = _dedupeKey(r);
         if (pid && vistoOfc[c].has(`id:${pid}`)) continue;
         if (vistoOfc[c].has(`nome:${key}`)) continue;
@@ -1115,7 +1115,7 @@
           const subHtmls = Object.keys(subsMap).sort().map(sub => {
             const vistoSub = new Set();
             const rows = subsMap[sub].filter(r => {
-              const pid = r.pessoa_id || r.pessoas?.id;
+              const pid = r.pessoa_id;
               const key = _dedupeKey(r);
               if (pid && vistoSub.has(`id:${pid}`)) return false;
               if (vistoSub.has(`nome:${key}`)) return false;
