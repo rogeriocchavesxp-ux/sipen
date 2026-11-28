@@ -2913,6 +2913,168 @@ body.modo-mobile .mob-bnav {
   border-color: var(--sky);
 }
 
+/* ── Relatório — colapso de cards ──────────────────────── */
+.rel-min-hdr {
+  cursor: pointer;
+  user-select: none;
+}
+
+.rel-min-card:not(.rel-min-open) .rel-min-hdr {
+  border-bottom: none;
+}
+
+.rel-min-chevron {
+  font-size: 13px;
+  color: var(--tx3);
+  transition: transform .2s;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.rel-min-open .rel-min-chevron,
+.rel-min-chevron-open {
+  transform: rotate(90deg);
+}
+
+.rel-min-edit-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--tx3);
+  font-size: 14px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity .15s, color .15s, background .15s;
+}
+
+.rel-min-card:hover .rel-min-edit-btn { opacity: 1; }
+.rel-min-edit-btn:hover { background: var(--bg); color: var(--sky); }
+
+/* ── Relatório — painel de edição ──────────────────────── */
+.rel-min-edit-panel {
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--bd1);
+}
+
+.rel-edit-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rel-edit-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rel-edit-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--tx3);
+}
+
+.rel-edit-entries { display: flex; flex-direction: column; gap: 2px; }
+
+.rel-edit-entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--bd1);
+}
+
+.rel-edit-entry-new  { border-color: var(--sky); background: rgba(14,165,233,.06); }
+.rel-edit-riscado    { opacity: .4; text-decoration: line-through; pointer-events: none; }
+
+.rel-edit-nome {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--tx1);
+  flex: 1;
+}
+
+.rel-edit-del {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--tx3);
+  padding: 0 2px;
+  border-radius: 3px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.rel-edit-del:hover { color: var(--rose, #ef4444); background: rgba(239,68,68,.08); }
+
+.rel-edit-add-wrap { position: relative; }
+
+.rel-edit-add-inp {
+  width: 100%;
+  font-size: 12px;
+  padding: 5px 10px;
+  border: 1px dashed var(--bd1);
+  border-radius: 6px;
+  background: var(--inp, var(--bg));
+  color: var(--tx1);
+  outline: none;
+}
+
+.rel-edit-add-inp:focus { border-color: var(--sky); border-style: solid; }
+
+.rel-edit-sugestoes {
+  position: absolute;
+  left: 0; right: 0;
+  top: calc(100% + 2px);
+  background: var(--card);
+  border: 1px solid var(--bd1);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.1);
+  z-index: 200;
+  overflow: hidden;
+}
+
+.rel-edit-sug-item {
+  padding: 7px 12px;
+  font-size: 12px;
+  color: var(--tx1);
+  cursor: pointer;
+  border-bottom: 1px solid var(--bd1);
+}
+
+.rel-edit-sug-item:last-child { border-bottom: none; }
+.rel-edit-sug-item:hover { background: var(--bg); color: var(--sky); }
+
+.rel-edit-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bd1);
+}
+
+.rel-edit-save, .rel-edit-cancel {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: none;
+}
+
+.rel-edit-save   { background: var(--sky); color: #fff; }
+.rel-edit-save:disabled { opacity: .6; cursor: not-allowed; }
+.rel-edit-cancel { background: var(--bg); color: var(--tx2); border: 1px solid var(--bd1); }
+.rel-edit-cancel:hover { background: var(--bd1); }
+.rel-edit-vazio  { font-size: 12px; color: var(--tx3); }
+
 /* Kebab menu nos cards de ministério */
 .min-kebab-wrap {
   position: relative;
