@@ -686,8 +686,25 @@
     if (!panel) return;
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Salvando…'; }
 
-    const deletedIds = [...panel.querySelectorAll('.rel-edit-entry.rel-edit-riscado[data-id]')]
+    const visibleDeletedIds = [...panel.querySelectorAll('.rel-edit-entry.rel-edit-riscado[data-id]')]
       .map(el => parseInt(el.dataset.id, 10)).filter(n => !isNaN(n));
+
+    // Expand: include hidden duplicates (same cargo + pessoa_id or normalized name)
+    const allDeletedIds = new Set(visibleDeletedIds);
+    for (const id of visibleDeletedIds) {
+      const rec = _oficiais.find(r => r.id === id);
+      if (!rec) continue;
+      const pid = rec.pessoa_id || rec.pessoas?.id;
+      const key = _dedupeKey(rec);
+      _oficiais.forEach(r => {
+        if (r.cargo !== cargo) return;
+        if (!['ativo','especial'].includes(r.status)) return;
+        const rpid = r.pessoa_id || r.pessoas?.id;
+        if (pid && rpid && pid === rpid) allDeletedIds.add(r.id);
+        else if (_dedupeKey(r) === key) allDeletedIds.add(r.id);
+      });
+    }
+    const deletedIds = [...allDeletedIds];
 
     const api  = _api();
     const hdrs = _hdrs();
