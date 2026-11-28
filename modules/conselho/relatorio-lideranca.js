@@ -853,7 +853,7 @@
           margin-bottom: 3px;
         }
         .cab-titulo {
-          font-size: 20pt;
+          font-size: 15pt;
           font-weight: 700;
           color: #0d1f3c;
           letter-spacing: -.02em;
