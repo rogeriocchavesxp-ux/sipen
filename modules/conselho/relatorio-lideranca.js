@@ -889,10 +889,10 @@
         }
         .secao-ttl {
           font-family: Arial, sans-serif;
-          font-size: 8pt;
+          font-size: 11pt;
           font-weight: 700;
           text-transform: uppercase;
-          letter-spacing: .14em;
+          letter-spacing: .10em;
         }
         .secao-cnt {
           font-family: Arial, sans-serif;
