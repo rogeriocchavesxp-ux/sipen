@@ -886,6 +886,8 @@
           display: flex;
           align-items: baseline;
           gap: 10px;
+          break-after: avoid;
+          break-inside: avoid;
         }
         .secao-ttl {
           font-family: Arial, sans-serif;
