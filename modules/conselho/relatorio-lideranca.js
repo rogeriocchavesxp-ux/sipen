@@ -185,9 +185,12 @@
     for (const r of lista) {
       const cargo = r.cargo;
       if (!grupos[cargo]) continue;
-      const key = r.pessoa_id || r.pessoas?.id || _nomePessoa(r);
-      if (visto[cargo].has(key)) continue;
-      visto[cargo].add(key);
+      const pid  = r.pessoa_id || r.pessoas?.id;
+      const nome = _nomePessoa(r);
+      if (pid && visto[cargo].has(`id:${pid}`)) continue;
+      if (visto[cargo].has(`nome:${nome}`)) continue;
+      if (pid) visto[cargo].add(`id:${pid}`);
+      visto[cargo].add(`nome:${nome}`);
       grupos[cargo].push(r);
     }
 
@@ -199,18 +202,18 @@
     const totalUnicos = grupos.pastor.length + grupos.presbitero.length + grupos.diacono.length;
     if (!totalUnicos) return '';
 
-    const _cardCargo = (cargo, label, cor) => {
+    const _cardCargo = (cargo, label) => {
       const ps = grupos[cargo];
       if (!ps.length) return '';
       const items = ps.map(r =>
         `<div class="rel-pessoa">
-          <span class="rel-pessoa-dot" style="background:${cor}"></span>
+          <span class="rel-pessoa-dot"></span>
           ${_nomePessoa(r)}
         </div>`
       ).join('');
-      return `<div class="rel-cargo-blk" style="border-top:3px solid ${cor}">
+      return `<div class="rel-cargo-blk" data-cargo="${cargo}">
         <div class="rel-cargo-hdr">
-          <span class="rel-cargo-label" style="color:${cor}">${label}</span>
+          <span class="rel-cargo-label">${label}</span>
           <span class="rel-cargo-num">${ps.length}</span>
         </div>
         <div class="rel-cargo-list">${items}</div>
@@ -225,9 +228,9 @@
           <span class="rel-secao-cnt">${totalUnicos} oficial${totalUnicos !== 1 ? 'is' : ''}</span>
         </div>
         <div class="rel-ordenados-grid">
-          ${_cardCargo('pastor',     'Pastores',    'var(--sky)')}
-          ${_cardCargo('presbitero', 'Presbíteros', 'var(--teal)')}
-          ${_cardCargo('diacono',    'Diáconos',    'var(--violet)')}
+          ${_cardCargo('pastor',     'Pastores')}
+          ${_cardCargo('presbitero', 'Presbíteros')}
+          ${_cardCargo('diacono',    'Diáconos')}
         </div>
       </div>`;
   }

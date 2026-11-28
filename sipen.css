@@ -2684,48 +2684,51 @@ body.modo-mobile .mob-bnav {
 
 /* ════ Relatório de Liderança ════════════════════════════════ */
 
+/* ── Relatório de Liderança ─────────────────────────────── */
 .rel-secao {
-  margin-bottom: 32px;
+  margin-bottom: 36px;
 }
 
 .rel-secao-hdr {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  padding-bottom: 10px;
-  border-bottom: 2px solid var(--bd1);
+  gap: 12px;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--bd2);
 }
 
 .rel-secao-ic {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 15px;
   flex-shrink: 0;
 }
 
 .rel-secao-ttl {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--tx1);
-  letter-spacing: .01em;
+  letter-spacing: -.01em;
 }
 
 .rel-secao-cnt {
   margin-left: auto;
   font-size: 11px;
-  color: var(--tx3);
-  background: var(--bg-surface, var(--bg));
-  border: 1px solid var(--bd1);
+  font-weight: 600;
+  color: var(--sky);
+  background: var(--skybg);
+  border: 1px solid rgba(100,210,255,.2);
   border-radius: 20px;
-  padding: 2px 10px;
+  padding: 3px 12px;
+  letter-spacing: .02em;
 }
 
-/* Ordenados */
+/* ── Ordenados ──────────────────────────────────────────── */
 .rel-ordenados-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2737,51 +2740,71 @@ body.modo-mobile .mob-bnav {
 }
 
 .rel-cargo-blk {
-  background: var(--card);
-  border-radius: 10px;
+  background: var(--bg-card);
+  border-radius: 12px;
   border: 1px solid var(--bd1);
   overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,.12);
 }
+
+/* colored top accent per cargo */
+.rel-cargo-blk[data-cargo="pastor"]    { border-top: 3px solid var(--violet); }
+.rel-cargo-blk[data-cargo="presbitero"]{ border-top: 3px solid var(--sky); }
+.rel-cargo-blk[data-cargo="diacono"]   { border-top: 3px solid var(--teal); }
 
 .rel-cargo-hdr {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
+  padding: 12px 16px 10px;
   border-bottom: 1px solid var(--bd1);
+  background: var(--bg-surface);
 }
 
 .rel-cargo-label {
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: .07em;
+  letter-spacing: .08em;
+  color: var(--tx2);
 }
+
+.rel-cargo-blk[data-cargo="pastor"]     .rel-cargo-label { color: var(--violet); }
+.rel-cargo-blk[data-cargo="presbitero"] .rel-cargo-label { color: var(--sky); }
+.rel-cargo-blk[data-cargo="diacono"]    .rel-cargo-label { color: var(--teal); }
 
 .rel-cargo-num {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--tx3);
-  background: var(--bg-surface, var(--bg));
+  background: var(--bg-hover);
   border: 1px solid var(--bd1);
   border-radius: 20px;
-  padding: 1px 8px;
+  padding: 2px 9px;
 }
 
 .rel-cargo-list {
-  padding: 2px 0;
+  padding: 4px 0;
+  max-height: 420px;
+  overflow-y: auto;
 }
+
+.rel-cargo-list::-webkit-scrollbar { width: 3px; }
+.rel-cargo-list::-webkit-scrollbar-track { background: transparent; }
+.rel-cargo-list::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 2px; }
 
 .rel-pessoa {
   font-size: 12.5px;
   color: var(--tx1);
-  padding: 6px 14px;
+  padding: 7px 16px;
   border-bottom: 1px solid var(--bd1);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+  transition: background .12s;
 }
 
+.rel-pessoa:hover { background: var(--bg-hover); }
 .rel-pessoa:last-child { border-bottom: none; }
 
 .rel-pessoa-dot {
@@ -2789,36 +2812,58 @@ body.modo-mobile .mob-bnav {
   height: 5px;
   border-radius: 50%;
   flex-shrink: 0;
-  opacity: 0.45;
+  opacity: 0.5;
 }
 
-/* Nomeados */
+.rel-cargo-blk[data-cargo="pastor"]     .rel-pessoa-dot { background: var(--violet); }
+.rel-cargo-blk[data-cargo="presbitero"] .rel-pessoa-dot { background: var(--sky); }
+.rel-cargo-blk[data-cargo="diacono"]    .rel-pessoa-dot { background: var(--teal); }
+
+/* ── Nomeados (ministérios) ─────────────────────────────── */
 .rel-min-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 14px;
 }
 
 .rel-min-card {
-  background: var(--card);
+  background: var(--bg-card);
   border: 1px solid var(--bd1);
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  box-shadow: 0 1px 3px rgba(0,0,0,.1);
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.rel-min-card:hover {
+  border-color: var(--bd2);
+  box-shadow: 0 3px 10px rgba(0,0,0,.18);
 }
 
 .rel-min-hdr {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 11px 14px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--bd1);
+  background: var(--bg-surface);
+  cursor: pointer;
+  user-select: none;
+  transition: background .12s;
+}
+
+.rel-min-hdr:hover { background: var(--bg-hover); }
+
+.rel-min-card:not(.rel-min-open) .rel-min-hdr {
+  border-bottom: none;
+  border-radius: 11px;
 }
 
 .rel-min-nome {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--tx1);
   flex: 1;
   min-width: 0;
@@ -2829,102 +2874,17 @@ body.modo-mobile .mob-bnav {
 
 .rel-min-count {
   font-size: 10px;
-  font-weight: 600;
-  color: var(--tx3);
-  background: var(--bg-surface, var(--bg));
-  border: 1px solid var(--bd1);
+  font-weight: 700;
+  color: var(--sky);
+  background: var(--skybg);
+  border: 1px solid rgba(100,210,255,.18);
   border-radius: 20px;
-  padding: 1px 7px;
+  padding: 2px 8px;
   flex-shrink: 0;
 }
 
-.rel-min-body {
-  padding: 10px 14px;
-  flex: 1;
-}
-
-.rel-lideranca-blk {
-  margin-bottom: 6px;
-}
-
-.rel-lider-row {
-  display: grid;
-  grid-template-columns: 96px 1fr;
-  gap: 6px;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--bd1);
-  font-size: 12px;
-}
-
-.rel-lider-row:last-child { border-bottom: none; }
-
-.rel-lider-cargo {
-  color: var(--tx3);
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  padding-top: 1px;
-}
-
-.rel-lider-nome {
-  color: var(--tx1);
-  font-weight: 500;
-  font-size: 12.5px;
-  line-height: 1.3;
-}
-
-.rel-sub-blk {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--bd1);
-}
-
-.rel-sub-nome {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--sky);
-  text-transform: uppercase;
-  letter-spacing: .05em;
-  margin-bottom: 4px;
-}
-
-.rel-membros-wrap {
-  margin-top: 8px;
-  padding-top: 7px;
-  border-top: 1px solid var(--bd1);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.rel-membro-chip {
-  font-size: 10.5px;
-  background: var(--bg-surface, var(--bg));
-  border: 1px solid var(--bd1);
-  border-radius: 20px;
-  padding: 2px 8px;
-  color: var(--tx2);
-}
-
-.rel-tipo-btn.on {
-  background: var(--sky);
-  color: #fff;
-  border-color: var(--sky);
-}
-
-/* ── Relatório — colapso de cards ──────────────────────── */
-.rel-min-hdr {
-  cursor: pointer;
-  user-select: none;
-}
-
-.rel-min-card:not(.rel-min-open) .rel-min-hdr {
-  border-bottom: none;
-}
-
 .rel-min-chevron {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--tx3);
   transition: transform .2s;
   display: inline-block;
@@ -2942,7 +2902,7 @@ body.modo-mobile .mob-bnav {
   cursor: pointer;
   color: var(--tx3);
   font-size: 14px;
-  padding: 2px 5px;
+  padding: 3px 6px;
   border-radius: 5px;
   flex-shrink: 0;
   line-height: 1;
@@ -2951,24 +2911,103 @@ body.modo-mobile .mob-bnav {
 }
 
 .rel-min-card:hover .rel-min-edit-btn { opacity: 1; }
-.rel-min-edit-btn:hover { background: var(--bg); color: var(--sky); }
+.rel-min-edit-btn:hover { background: var(--bg-hover); color: var(--sky); }
 
-/* ── Relatório — painel de edição ──────────────────────── */
-.rel-min-edit-panel {
-  padding: 10px 14px 14px;
+.rel-min-body {
+  padding: 12px 14px;
+  flex: 1;
+}
+
+/* ── Liderança dentro dos cards ─────────────────────────── */
+.rel-lideranca-blk {
+  margin-bottom: 8px;
+}
+
+.rel-lider-row {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--bd1);
+}
+
+.rel-lider-row:last-child { border-bottom: none; }
+
+.rel-lider-cargo {
+  color: var(--tx3);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  padding-top: 2px;
+}
+
+.rel-lider-nome {
+  color: var(--tx1);
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.rel-sub-blk {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--bd2);
+}
+
+.rel-sub-nome {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--sky);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: 5px;
+}
+
+.rel-membros-wrap {
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid var(--bd1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.rel-membro-chip {
+  font-size: 11px;
+  background: var(--bg-surface);
+  border: 1px solid var(--bd1);
+  border-radius: 20px;
+  padding: 3px 10px;
+  color: var(--tx2);
+  transition: background .12s, color .12s;
+}
+
+.rel-membro-chip:hover { background: var(--bg-hover); color: var(--tx1); }
+
+.rel-tipo-btn.on {
+  background: var(--sky);
+  color: #fff;
+  border-color: var(--sky);
+}
+
+/* ── Painel de edição ───────────────────────────────────── */
+.rel-min-edit-panel {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--bd1);
+  background: var(--bg-surface);
 }
 
 .rel-edit-inner {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .rel-edit-section {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .rel-edit-lbl {
@@ -2979,19 +3018,19 @@ body.modo-mobile .mob-bnav {
   color: var(--tx3);
 }
 
-.rel-edit-entries { display: flex; flex-direction: column; gap: 2px; }
+.rel-edit-entries { display: flex; flex-direction: column; gap: 3px; }
 
 .rel-edit-entry {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: var(--bg);
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--bg-card);
   border: 1px solid var(--bd1);
 }
 
-.rel-edit-entry-new  { border-color: var(--sky); background: rgba(14,165,233,.06); }
+.rel-edit-entry-new  { border-color: var(--sky); background: rgba(100,210,255,.06); }
 .rel-edit-riscado    { opacity: .4; text-decoration: line-through; pointer-events: none; }
 
 .rel-edit-nome {
@@ -3007,25 +3046,28 @@ body.modo-mobile .mob-bnav {
   cursor: pointer;
   font-size: 15px;
   color: var(--tx3);
-  padding: 0 2px;
-  border-radius: 3px;
+  padding: 0 3px;
+  border-radius: 4px;
   line-height: 1;
   flex-shrink: 0;
+  transition: color .12s, background .12s;
 }
 
-.rel-edit-del:hover { color: var(--rose, #ef4444); background: rgba(239,68,68,.08); }
+.rel-edit-del:hover { color: var(--rose, #ff453a); background: rgba(255,69,58,.1); }
 
 .rel-edit-add-wrap { position: relative; }
 
 .rel-edit-add-inp {
   width: 100%;
   font-size: 12px;
-  padding: 5px 10px;
-  border: 1px dashed var(--bd1);
-  border-radius: 6px;
-  background: var(--inp, var(--bg));
+  padding: 6px 11px;
+  border: 1px dashed var(--bd2);
+  border-radius: 7px;
+  background: var(--bg-card);
   color: var(--tx1);
   outline: none;
+  box-sizing: border-box;
+  transition: border-color .15s;
 }
 
 .rel-edit-add-inp:focus { border-color: var(--sky); border-style: solid; }
@@ -3033,25 +3075,26 @@ body.modo-mobile .mob-bnav {
 .rel-edit-sugestoes {
   position: absolute;
   left: 0; right: 0;
-  top: calc(100% + 2px);
-  background: var(--card);
-  border: 1px solid var(--bd1);
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0,0,0,.1);
+  top: calc(100% + 3px);
+  background: var(--bg-card);
+  border: 1px solid var(--bd2);
+  border-radius: 9px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18);
   z-index: 200;
   overflow: hidden;
 }
 
 .rel-edit-sug-item {
-  padding: 7px 12px;
+  padding: 8px 12px;
   font-size: 12px;
   color: var(--tx1);
   cursor: pointer;
   border-bottom: 1px solid var(--bd1);
+  transition: background .1s;
 }
 
 .rel-edit-sug-item:last-child { border-bottom: none; }
-.rel-edit-sug-item:hover { background: var(--bg); color: var(--sky); }
+.rel-edit-sug-item:hover { background: var(--bg-hover); color: var(--sky); }
 
 .rel-edit-actions {
   display: flex;
@@ -3063,17 +3106,18 @@ body.modo-mobile .mob-bnav {
 .rel-edit-save, .rel-edit-cancel {
   font-size: 12px;
   font-weight: 600;
-  padding: 6px 14px;
-  border-radius: 6px;
+  padding: 7px 16px;
+  border-radius: 7px;
   cursor: pointer;
   border: none;
+  transition: opacity .15s, background .15s;
 }
 
 .rel-edit-save   { background: var(--sky); color: #fff; }
-.rel-edit-save:disabled { opacity: .6; cursor: not-allowed; }
-.rel-edit-cancel { background: var(--bg); color: var(--tx2); border: 1px solid var(--bd1); }
-.rel-edit-cancel:hover { background: var(--bd1); }
-.rel-edit-vazio  { font-size: 12px; color: var(--tx3); }
+.rel-edit-save:disabled { opacity: .5; cursor: not-allowed; }
+.rel-edit-cancel { background: var(--bg-hover); color: var(--tx2); border: 1px solid var(--bd1); }
+.rel-edit-cancel:hover { background: var(--bd2); }
+.rel-edit-vazio  { font-size: 12px; color: var(--tx3); font-style: italic; }
 
 /* Kebab menu nos cards de ministério */
 .min-kebab-wrap {
