@@ -1072,7 +1072,7 @@
       const totalOfc = grupos.pastor.length + grupos.presbitero.length + grupos.diacono.length;
       partes.push(`<div class="secao">
         <div class="secao-hdr">
-          <span class="secao-ttl">Ordenados da Palavra</span>
+          <span class="secao-ttl">Ordenados</span>
           <span class="secao-cnt">${totalOfc} oficial${totalOfc !== 1 ? 'is' : ''}</span>
         </div>
         <div class="grid2">
