@@ -336,8 +336,8 @@ function renderLista() {
 
   ct.innerHTML = html || `<div style="padding:32px;text-align:center;color:#9ca3af;font-size:13px">Nenhum ministério encontrado.</div>`;
 
-  // Event delegation — evita problemas de escaping/tipo no onclick inline
-  ct.querySelectorAll('.min-card[data-id]').forEach(el => {
+  // Event delegation — só abre cards que não estão bloqueados
+  ct.querySelectorAll('.min-card[data-id]:not(.min-card-lock)').forEach(el => {
     el.addEventListener('click', () => abrirForm(el.dataset.id));
   });
 }
@@ -363,10 +363,9 @@ function _cardMin(m) {
 
   const icon  = preenchido ? '✓' : '⚑';
   const icCls = preenchido ? 'min-card-ic-lock' : 'min-card-ic-open';
-  const click  = preenchido ? '' : `onclick="abrirForm(${m.id})"`;
 
   return `
-    <div class="min-card ${preenchido ? 'min-card-lock' : ''}" ${click}>
+    <div class="min-card ${preenchido ? 'min-card-lock' : ''}" data-id="${m.id}">
       <div class="min-card-ic ${icCls}">${icon}</div>
       <div class="min-card-body">
         <div class="min-card-nome">${m.nome}</div>
@@ -378,7 +377,7 @@ function _cardMin(m) {
 
 /* ── Abrir formulário ──────────────────────────────────────── */
 function abrirForm(id) {
-  _minSel = _mins.find(m => m.id === id);
+  _minSel = _mins.find(m => String(m.id) === String(id));
   if (!_minSel) return;
 
   const { data, preenchido } = _dadosMin(_minSel);
