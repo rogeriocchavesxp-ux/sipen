@@ -111,7 +111,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 <div class="header">
   <img src="/icons/logo-ippenha.svg" class="header-logo" alt="IPPenha" onerror="this.style.display='none'">
   <div class="header-title">Indicação de Nomeações 2027</div>
-  <div class="header-sub">Igreja Presbiteriana da Penha — IPPenha</div>
 </div>
 
 <!-- ═══ TELA 1: lista de ministérios ═══ -->
@@ -284,15 +283,11 @@ function _titulo(s) {
   return s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, pre, c) => pre + c.toUpperCase());
 }
 
-// Ministérios que usam estrutura de governo (Presidente, Vice, Secretários, Tesoureiro)
-// Conselho Presbiterial NÃO usa — só Conselho IPPenha, Junta Diaconal e Sociedades
+// Sociedades e Junta Diaconal usam governo (Presidente, Vice, Secretários, Tesoureiro)
 function _isGoverno(m) {
   if (m._tipo === 'sociedade') return true;
-  const dbTipo = _norm(m._db_tipo || '');
-  const orgao  = _norm(m._orgao  || '');
-  if (orgao.includes('presbiterial')) return false;
-  if (dbTipo === 'conselho' || dbTipo.includes('junta')) return true;
-  if (orgao.includes('conselho') || orgao.includes('junta diaconal')) return true;
+  const orgao = _norm(m._orgao || '');
+  if (orgao.includes('junta diaconal')) return true;
   return false;
 }
 
