@@ -4077,21 +4077,15 @@
   }
 
   async function _socRemoverNomeado(id, tipo) {
-    console.log('[SIPEN] remover nomeado id=', id, 'tipo=', tipo);
     try {
       const resp = await fetch(`${SUPABASE_URL}/rest/v1/nomeados?id=eq.${id}&deleted_at=is.null`, {
-        method: 'DELETE',
-        headers: Object.assign({}, _hdr(), { 'Prefer': 'return=representation' }),
+        method: 'PATCH',
+        headers: Object.assign({}, _hdrJson(), { 'Prefer': 'return=minimal' }),
+        body: JSON.stringify({ deleted_at: new Date().toISOString() }),
       });
-      const body = await resp.text().catch(() => '');
-      console.log('[SIPEN] DELETE status=', resp.status, 'body=', body);
       if (!resp.ok) {
+        const body = await resp.text().catch(() => '');
         _socToast(`Erro ${resp.status}: ${body}`, false);
-        return;
-      }
-      const deleted = JSON.parse(body || '[]');
-      if (!deleted.length) {
-        _socToast('Sem permissão. Verifique a policy nomeados_del no Supabase.', false);
         return;
       }
       _socRows = _socRows.filter(r => r.id !== id);
