@@ -1383,6 +1383,51 @@
     carregarNomeados();
   }
 
+  /* ── Duplicar orgão específico entre anos ─────────────────── */
+
+  async function nomDuplicarOrgao(orgaoNome, anoOrigem, anoDestino) {
+    if (!orgaoNome || !anoOrigem || !anoDestino) {
+      T('Parâmetros inválidos', 'Informe: orgaoNome, anoOrigem, anoDestino.'); return;
+    }
+    T('Aguarde', `Buscando "${orgaoNome}" em ${anoOrigem}…`);
+
+    const encoded = encodeURIComponent(`*${orgaoNome}*`);
+    const url = `${apiBaseUrl()}/rest/v1/nomeados?orgao=ilike.${encoded}&ano=eq.${anoOrigem}&deleted_at=is.null&limit=2000`;
+
+    const res = await fetch(url, { headers: apiHeaders() });
+    if (!res.ok) { T('Erro', `HTTP ${res.status}`); return; }
+    const originais = await res.json();
+
+    if (!originais.length) { T('Nenhum registro', `Nenhum nomeado de "${orgaoNome}" em ${anoOrigem}.`); return; }
+
+    const copies = originais.map(r => {
+      const c = Object.assign({}, r);
+      delete c.id;
+      delete c.criado_em;
+      delete c.atualizado_em;
+      c.ano = anoDestino;
+      return c;
+    });
+
+    const BATCH = 50;
+    let inseridos = 0;
+    for (let i = 0; i < copies.length; i += BATCH) {
+      const lote = copies.slice(i, i + BATCH);
+      const r = await fetch(`${apiBaseUrl()}/rest/v1/nomeados`, {
+        method:  'POST',
+        headers: { ...apiHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+        body:    JSON.stringify(lote),
+      });
+      if (r.ok || r.status === 201) inseridos += lote.length;
+    }
+
+    T('Concluído', `${inseridos} registros de "${orgaoNome}" copiados para ${anoDestino}.`);
+    _anoAtivo = anoDestino;
+    const sel = document.getElementById('nom-ano-sel');
+    if (sel) sel.value = anoDestino;
+    carregarNomeados();
+  }
+
   /* ── Dashboard do Conselho — KPIs reais ──────────────────── */
 
   async function conselhoKpiLoad() {
@@ -1625,6 +1670,7 @@
   window.nomDuplicarAno      = nomDuplicarAno;
   window.nomDupMarcarTodos   = nomDupMarcarTodos;
   window.nomConfirmarDuplicacao = nomConfirmarDuplicacao;
+  window.nomDuplicarOrgao    = nomDuplicarOrgao;
   window._el                 = window._el || ((id) => document.getElementById(id));
 
   window.oficialNovoRegistro     = oficialNovoRegistro;
