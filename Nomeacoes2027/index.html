@@ -281,7 +281,7 @@ function _norm(s) {
 
 function _titulo(s) {
   if (!s) return '';
-  return s.toLowerCase().replace(/(?:^|\s|-)(\p{L})/gu, (_, c) => c.toUpperCase());
+  return s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, pre, c) => pre + c.toUpperCase());
 }
 
 // Ministérios que usam estrutura de governo (Presidente, Vice, Secretários, Tesoureiro)
