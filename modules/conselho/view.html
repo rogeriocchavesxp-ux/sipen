@@ -640,10 +640,7 @@
         <div class="hero-ttl">Relatório de Liderança</div>
         <div class="hero-dsc">Visão consolidada de ordenados e nomeados — ordenados, nomeados e estrutura ministerial por ano</div>
       </div>
-      <div class="hero-act" style="display:flex;gap:8px">
-        <select id="rel-lid-ano" onchange="relLidFiltrarAno(this.value)" style="background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:12px;padding:5px 10px;cursor:pointer;outline:none">
-          <option>2026</option>
-        </select>
+      <div class="hero-act">
         <button class="tbt" onclick="relLidImprimir()">⎙ Imprimir</button>
       </div>
     </div>
@@ -655,8 +652,11 @@
           <button id="rel-tipo-ordenados" class="rel-tipo-btn tbt"         onclick="relLidFiltrarTipo('ordenados')">Ordenados</button>
           <button id="rel-tipo-nomeados"  class="rel-tipo-btn tbt"         onclick="relLidFiltrarTipo('nomeados')">Nomeados</button>
         </div>
+        <select id="rel-lid-ano" onchange="relLidFiltrarAno(this.value)" title="Ano de nomeação (afeta só a seção Nomeados)" style="background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:12px;padding:5px 10px;cursor:pointer;outline:none">
+          <option>2026</option>
+        </select>
         <select id="rel-lid-org" onchange="relLidFiltrarOrg(this.value)" style="background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:12px;padding:5px 10px;cursor:pointer;outline:none;max-width:260px">
-          <option value="">Todos os ministérios</option>
+          <option value="">Todos os órgãos</option>
         </select>
         <input type="search" placeholder="Buscar por nome…" oninput="relLidBuscar(this.value)"
           style="background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:12px;padding:5px 10px;outline:none;flex:1;min-width:160px;max-width:280px">

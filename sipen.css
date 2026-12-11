@@ -2733,6 +2733,7 @@ body.modo-mobile .mob-bnav {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
+  align-items: start;
 }
 
 @media (max-width: 700px) {
@@ -2826,7 +2827,8 @@ body.modo-mobile .mob-bnav {
   border: none;
   cursor: pointer;
   color: var(--tx3);
-  font-size: 14px;
+  font-size: 11px;
+  font-weight: 600;
   padding: 2px 6px;
   border-radius: 5px;
   flex-shrink: 0;
@@ -2927,7 +2929,8 @@ body.modo-mobile .mob-bnav {
   border: none;
   cursor: pointer;
   color: var(--tx3);
-  font-size: 14px;
+  font-size: 11px;
+  font-weight: 600;
   padding: 3px 6px;
   border-radius: 5px;
   flex-shrink: 0;
@@ -3151,6 +3154,44 @@ body.modo-mobile .mob-bnav {
 .rel-edit-cancel { background: var(--bg-hover); color: var(--tx2); border: 1px solid var(--bd1); }
 .rel-edit-cancel:hover { background: var(--bd2); }
 .rel-edit-vazio  { font-size: 12px; color: var(--tx3); font-style: italic; }
+
+.rel-edit-err {
+  font-size: 12px;
+  color: var(--rose, #ff453a);
+  background: rgba(255,69,58,.08);
+  border: 1px solid rgba(255,69,58,.25);
+  border-radius: 7px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.rel-edit-new-role {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--bd2);
+}
+
+.rel-edit-new-role-row {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 6px;
+}
+
+.rel-edit-nivel-sel {
+  background: var(--bg-input, var(--bg-card));
+  border: 1px dashed var(--bd2);
+  border-radius: 7px;
+  color: var(--tx1);
+  font-size: 11.5px;
+  padding: 6px 8px;
+  cursor: pointer;
+  outline: none;
+  flex-shrink: 0;
+  max-width: 130px;
+}
+
+.rel-edit-nivel-sel:focus { border-color: var(--sky); border-style: solid; }
 
 /* Kebab menu nos cards de ministério */
 .min-kebab-wrap {

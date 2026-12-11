@@ -156,7 +156,7 @@
     const sel = _el('rel-lid-org');
     if (!sel) return;
     const orgs = [...new Set(_nomeados.map(r => r.orgao).filter(Boolean))].sort();
-    sel.innerHTML = `<option value="">Todos os ministérios</option>` +
+    sel.innerHTML = `<option value="">Todos os órgãos</option>` +
       orgs.map(o => `<option value="${o}" ${o === _filtroOrg ? 'selected' : ''}>${o}</option>`).join('');
   }
 
@@ -231,7 +231,7 @@
         <div class="rel-cargo-hdr">
           <span class="rel-cargo-label">${label}</span>
           <span class="rel-cargo-num">${ps.length}</span>
-          <button class="rel-cargo-edit-btn" onclick="relLidEditCargo('${cargo}')" title="Editar">✎</button>
+          <button class="rel-cargo-edit-btn" onclick="relLidEditCargo('${cargo}')" title="Editar">Editar</button>
         </div>
         <div class="rel-cargo-list" id="${bid}-list">${items || '<div class="rel-pessoa rel-pessoa-vazio">Nenhum cadastrado</div>'}</div>
         <div class="rel-cargo-edit-panel" id="${bid}-panel" hidden></div>
@@ -288,10 +288,12 @@
       if (!byTipo[tipo]) continue;
       const ministerios = byTipo[tipo];
       const blocos = [];
+      let totalSecaoDedup = 0;
 
       for (const orgNome of Object.keys(ministerios).sort()) {
         const subsMap = ministerios[orgNome];
         const subHtmls = [];
+        let totalDedup = 0;
 
         for (const subNome of Object.keys(subsMap).sort()) {
           // Deduplica dentro do bloco por ID ou nome normalizado
@@ -305,6 +307,7 @@
             vistoBloco.add(`nome:${key}`);
             return true;
           });
+          totalDedup += rows.length;
           const isRoot = subNome === '';
 
           // Separa líderes de equipe, ordena do maior para o menor nível
@@ -341,22 +344,22 @@
           }
         }
 
-        const totalNoBlocoOrg = Object.values(subsMap).flat().length;
         const _cid  = _cardSlug(orgNome);
-        const _open = !!_cardExpanded[_cid];
+        const _open = _busca ? totalDedup > 0 : (_cardExpanded[_cid] !== false);
         const bodyContent = subHtmls.join('') ||
           `<div class="rel-vazio">Sem nomeações</div>`;
         blocos.push(`
           <div class="rel-min-card${_open ? ' rel-min-open' : ''}" id="${_cid}" data-orgao="${orgNome.replace(/"/g,'&quot;')}" data-tipo="${tipo}">
             <div class="rel-min-hdr" onclick="relLidToggleCard('${_ea(_cid)}')">
               <span class="rel-min-nome">${orgNome}</span>
-              <span class="rel-min-count">${totalNoBlocoOrg || ''}</span>
-              <button class="rel-min-edit-btn" onclick="event.stopPropagation();relLidEditCard('${_ea(_cid)}')" title="Editar">✎</button>
+              <span class="rel-min-count">${totalDedup || ''}</span>
+              <button class="rel-min-edit-btn" onclick="event.stopPropagation();relLidEditCard('${_ea(_cid)}')" title="Editar">Editar</button>
               <span class="rel-min-chevron">›</span>
             </div>
             <div class="rel-min-body"${_open ? '' : ' hidden'}>${bodyContent}</div>
             <div class="rel-min-edit-panel" hidden></div>
           </div>`);
+        totalSecaoDedup += totalDedup;
       }
 
       secoes.push(`
@@ -364,7 +367,7 @@
           <div class="rel-secao-hdr">
             <span class="rel-secao-ic" style="background:var(--skybg);color:var(--sky)">◎</span>
             <span class="rel-secao-ttl">${TIPO_LABEL[tipo] || tipo}</span>
-            <span class="rel-secao-cnt">${Object.keys(ministerios).length}</span>
+            <span class="rel-secao-cnt">${Object.keys(ministerios).length} · ${totalSecaoDedup} nomeados</span>
           </div>
           <div class="rel-min-grid">${blocos.join('')}</div>
         </div>`);
@@ -451,8 +454,27 @@
       </div>`;
     }).join('');
 
+    const nivelOptions = ['supervisor','coordenador','conselheiro','presidente','vice_presidente','secretario','tesoureiro','lider_area','membro']
+      .map(n => `<option value="${n}">${CARGO_LABEL[n] || n}</option>`).join('');
+
     panel.innerHTML = `<div class="rel-edit-inner">
+      <div class="rel-edit-err" hidden></div>
       ${sectionsHtml || '<p class="rel-edit-vazio">Sem nomeados. Use o campo abaixo para adicionar.</p>'}
+      <div class="rel-edit-new-role">
+        <div class="rel-edit-lbl">Adicionar em cargo não listado</div>
+        <div class="rel-edit-new-role-row">
+          <select class="rel-edit-nivel-sel" id="rleni-${_ea(cid)}">
+            ${nivelOptions}
+          </select>
+          <div class="rel-edit-add-wrap" style="flex:1">
+            <input class="rel-edit-add-inp" type="text" placeholder="Nome da pessoa…" autocomplete="off"
+              id="rlenp-${_ea(cid)}"
+              oninput="relLidSugerirNivel(this,'${_ea(cid)}')"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();relLidAddManualNivel('${_ea(cid)}',this)}">
+            <div class="rel-edit-sugestoes" id="rlens-${_ea(cid)}" hidden></div>
+          </div>
+        </div>
+      </div>
       <div class="rel-edit-actions">
         <button class="rel-edit-save" onclick="relLidSalvarCard('${_ea(cid)}')">Salvar</button>
         <button class="rel-edit-cancel" onclick="relLidCancelarCard('${_ea(cid)}')">Cancelar</button>
@@ -537,7 +559,7 @@
       await carregarRelatorioLideranca();
     } catch(e) {
       if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Salvar'; }
-      alert('Erro ao salvar: ' + (e.message || 'Tente novamente.'));
+      _relErr(cid, e.message || 'Tente novamente.');
     }
   }
 
@@ -656,6 +678,7 @@
     ).join('');
 
     panel.innerHTML = `<div class="rel-edit-inner">
+      <div class="rel-edit-err" hidden></div>
       <div class="rel-edit-section">
         <div class="rel-edit-lbl">Nomes</div>
         <div class="rel-edit-entries" id="rlofee-${cargo}">${entries || '<p class="rel-edit-vazio">Nenhum cadastrado.</p>'}</div>
@@ -748,7 +771,7 @@
       await carregarRelatorioLideranca();
     } catch(e) {
       if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Salvar'; }
-      alert('Erro ao salvar:\n' + (e.message || 'Tente novamente.'));
+      _relErrCargo(cargo, e.message || 'Tente novamente.');
     }
   }
 
@@ -816,6 +839,115 @@
     const sug = _el(`rlofes-${cargo}`);
     if (inp) inp.value = '';
     if (sug) sug.hidden = true;
+  }
+
+  /* ── Helpers de erro inline ───────────────────────────────── */
+
+  function _relErr(cid, msg) {
+    const card = _el(cid);
+    if (!card) return;
+    const el = card.querySelector('.rel-edit-err');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
+  function _relErrCargo(cargo, msg) {
+    const panel = _el(`rel-ofc-${cargo}-panel`);
+    if (!panel) return;
+    const el = panel.querySelector('.rel-edit-err');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
+  /* ── Autocomplete para "cargo não listado" ────────────────── */
+
+  async function relLidSugerirNivel(input, cid) {
+    const val   = input.value.trim();
+    const sugEl = _el(`rlens-${cid}`);
+    if (!sugEl) return;
+    clearTimeout(_sugTimer);
+    if (val.length < 2) { sugEl.hidden = true; return; }
+
+    _sugTimer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `${_api()}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(val)}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
+          { headers: _hdrs() }
+        );
+        const list = await res.json();
+        if (!list.length) { sugEl.hidden = true; return; }
+        sugEl.innerHTML = list.map(p =>
+          `<div class="rel-edit-sug-item"
+            data-pid="${p.id}" data-nome="${p.nome.replace(/"/g,'&quot;')}"
+            data-cid="${_ea(cid)}"
+            onclick="relLidSelecionarSugNivel(this)">
+            ${_toTitleCase(p.nome)}
+          </div>`
+        ).join('');
+        sugEl.hidden = false;
+      } catch(e) { sugEl.hidden = true; }
+    }, 280);
+  }
+
+  function relLidSelecionarSugNivel(el) {
+    const cid  = el.dataset.cid;
+    const pid  = parseInt(el.dataset.pid, 10);
+    const nome = el.dataset.nome;
+    const sel  = _el(`rleni-${cid}`);
+    const inp  = _el(`rlenp-${cid}`);
+    const sug  = _el(`rlens-${cid}`);
+    const nivel = sel ? sel.value : 'membro';
+    if (inp) inp.value = '';
+    if (sug) sug.hidden = true;
+    _relAddEntradaNivel(cid, nivel, nome, pid);
+  }
+
+  function relLidAddManualNivel(cid, input) {
+    const nome  = input.value.trim();
+    const sel   = _el(`rleni-${cid}`);
+    const nivel = sel ? sel.value : 'membro';
+    if (!nome) return;
+    _relAddEntradaNivel(cid, nivel, nome, null);
+    input.value = '';
+    const sug = _el(`rlens-${cid}`);
+    if (sug) sug.hidden = true;
+  }
+
+  function _relAddEntradaNivel(cid, nivel, nome, pessoaId) {
+    const st = _editState[cid];
+    if (!st) return;
+    st.added.push({ nivel, nome, pessoaId });
+
+    // Verifica se já existe seção para este nível no painel
+    const card    = _el(cid);
+    const panel   = card?.querySelector('.rel-min-edit-panel');
+    if (!panel) return;
+
+    let entriesEl = _el(`rlee-${cid}-${nivel}`);
+    if (!entriesEl) {
+      // Cria seção nova
+      const inner  = panel.querySelector('.rel-edit-inner');
+      const actDiv = inner?.querySelector('.rel-edit-actions');
+      const sec = document.createElement('div');
+      sec.className = 'rel-edit-section';
+      sec.dataset.nivel = nivel;
+      sec.innerHTML = `<div class="rel-edit-lbl">${CARGO_LABEL[nivel] || nivel}</div>
+        <div class="rel-edit-entries" id="rlee-${_ea(cid)}-${nivel}"></div>`;
+      if (actDiv) inner.insertBefore(sec, actDiv.previousElementSibling);
+      entriesEl = _el(`rlee-${cid}-${nivel}`);
+    }
+
+    if (entriesEl) {
+      const div = document.createElement('div');
+      div.className = 'rel-edit-entry rel-edit-entry-new';
+      const idx = st.added.length - 1;
+      div.innerHTML = `<span class="rel-edit-nome">${_toTitleCase(nome)}</span>
+        <button class="rel-edit-del" title="Remover"
+          onclick="this.closest('.rel-edit-entry').remove();_editState['${_ea(cid)}'].added=_editState['${_ea(cid)}'].added.filter((_,i)=>i!==${idx})">×</button>`;
+      entriesEl.appendChild(div);
+    }
   }
 
   /* ── Impressão ────────────────────────────────────────────── */
@@ -1278,5 +1410,8 @@
   window.relLidSugerirOfc           = relLidSugerirOfc;
   window.relLidSelecionarSugOfc     = relLidSelecionarSugOfc;
   window.relLidAddManualOfc         = relLidAddManualOfc;
+  window.relLidSugerirNivel         = relLidSugerirNivel;
+  window.relLidSelecionarSugNivel   = relLidSelecionarSugNivel;
+  window.relLidAddManualNivel       = relLidAddManualNivel;
 
 })();
