@@ -113,8 +113,12 @@
 
   async function _carregarLiderancaMinisterio(ministerioId) {
     try {
+      // Busca pelo nome do órgão (ministerio_id não existe em nomeados)
+      const orgao = _ministerioDataAtual?.nome || '';
+      if (!orgao) return {};
+      const anoAtual = (() => { const n = new Date(); return n.getMonth() >= 9 ? n.getFullYear() + 1 : n.getFullYear(); })();
       const r = await fetch(
-        `${SUPABASE_URL}/rest/v1/nomeados?ministerio_id=eq.${ministerioId}&nivel=in.(supervisor,conselheiro,coordenador)&status=eq.ativo&deleted_at=is.null&select=id,nivel,nome,pessoa_id`,
+        `${SUPABASE_URL}/rest/v1/nomeados?orgao=eq.${encodeURIComponent(orgao)}&nivel=in.(supervisor,conselheiro,coordenador)&status=eq.ativo&deleted_at=is.null&ano=eq.${anoAtual}&select=id,nivel,nome,pessoa_id`,
         { headers: _hdr() }
       );
       const rows = r.ok ? await r.json() : [];
@@ -166,10 +170,9 @@
         url += `&id=in.(${ids.join(',')})`;
       }
 
-      // Lista + contagem de membros (nomeados) em paralelo
-      const [rMin, rCnt] = await Promise.all([
+      // Lista de ministérios + pessoas em paralelo
+      const [rMin] = await Promise.all([
         fetch(url, { headers: _hdr() }),
-        fetch(`${SUPABASE_URL}/rest/v1/nomeados?nivel=eq.membro&status=eq.ativo&deleted_at=is.null&select=ministerio_id`, { headers: _hdr() }),
         _carregarPessoas(),
       ]);
 
@@ -183,34 +186,40 @@
       }
 
       const lista = await rMin.json();
-      const cntRows = rCnt.ok ? await rCnt.json() : [];
-
-      // Contagem de membros ativos por ministério
-      const contagem = {};
-      cntRows.forEach(m => { if (m.ministerio_id) contagem[m.ministerio_id] = (contagem[m.ministerio_id] || 0) + 1; });
 
       if (lista.length === 0) {
         grid.innerHTML = '<div style="color:var(--tx3);font-size:13px;padding:32px 0;text-align:center;grid-column:1/-1">Nenhum ministério encontrado.</div>';
         return;
       }
 
-      // Liderança em lote via nomeados
-      const minIds = lista.map(m => m.id);
-      const lidMap = {};
-      const rLid = await fetch(
-        `${SUPABASE_URL}/rest/v1/nomeados?ministerio_id=in.(${minIds.join(',')})&nivel=in.(supervisor,conselheiro,coordenador)&status=eq.ativo&deleted_at=is.null&select=ministerio_id,nivel,nome`,
-        { headers: _hdr() }
-      );
-      if (rLid.ok) {
-        (await rLid.json()).forEach(n => {
-          if (!lidMap[n.ministerio_id]) lidMap[n.ministerio_id] = {};
-          lidMap[n.ministerio_id][n.nivel] = (n.nome || '').toUpperCase();
-        });
+      // Liderança e contagem em lote via orgao (nomeados não tem ministerio_id)
+      const anoLista = (() => { const n = new Date(); return n.getMonth() >= 9 ? n.getFullYear() + 1 : n.getFullYear(); })();
+      const orgaos   = lista.map(m => m.nome).filter(Boolean);
+      const contagem = {};
+      const lidMap   = {};   // { orgaoNome: { supervisor, coordenador, conselheiro } }
+
+      if (orgaos.length) {
+        const orgEnc = orgaos.map(o => encodeURIComponent(o)).join(',');
+        const rNom = await fetch(
+          `${SUPABASE_URL}/rest/v1/nomeados?orgao=in.(${orgEnc})&status=eq.ativo&deleted_at=is.null&ano=eq.${anoLista}&select=orgao,nivel,nome`,
+          { headers: _hdr() }
+        );
+        if (rNom.ok) {
+          (await rNom.json()).forEach(n => {
+            const org = n.orgao || '';
+            if (n.nivel === 'membro') {
+              contagem[org] = (contagem[org] || 0) + 1;
+            } else if (['supervisor','coordenador','conselheiro'].includes(n.nivel)) {
+              if (!lidMap[org]) lidMap[org] = {};
+              lidMap[org][n.nivel] = (n.nome || '').toUpperCase();
+            }
+          });
+        }
       }
 
       grid.innerHTML = lista.map(m => {
-        const l = lidMap[m.id] || {};
-        return _cardMinisterio(m, contagem[m.id] || 0, l.supervisor || null, l.conselheiro || null, l.coordenador || null);
+        const l = lidMap[m.nome] || {};
+        return _cardMinisterio(m, contagem[m.nome] || 0, l.supervisor || null, l.conselheiro || null, l.coordenador || null);
       }).join('');
 
       if (window._sbMinisterioId) {
@@ -582,7 +591,7 @@
         fetch(`${SUPABASE_URL}/rest/v1/ministerio_escalas?ministerio_id=eq.${_ministerioAtual}&data=gte.${ini}&data=lte.${fim}&select=id,titulo,data,hora,ministerio_escala_pessoas(funcao)&order=data.asc`, { headers: hdrs }),
         fetch(`${SUPABASE_URL}/rest/v1/ministerio_programacoes?ministerio_id=eq.${_ministerioAtual}&data=gte.${hoje}&select=id,titulo,data,hora&order=data.asc&limit=3`, { headers: hdrs }),
         fetch(`${SUPABASE_URL}/rest/v1/ministerio_reunioes?ministerio_id=eq.${_ministerioAtual}&data=gte.${hoje}&select=id,titulo,data,hora&order=data.asc&limit=3`, { headers: hdrs }),
-        fetch(`${SUPABASE_URL}/rest/v1/nomeados?ministerio_id=eq.${_ministerioAtual}&nivel=eq.membro&status=eq.ativo&deleted_at=is.null&select=id,criado_em,pessoas(nome)&order=criado_em.desc&limit=2`, { headers: hdrs }),
+        fetch(`${SUPABASE_URL}/rest/v1/nomeados?orgao=eq.${encodeURIComponent(_ministerioDataAtual?.nome || '')}&nivel=eq.membro&status=eq.ativo&deleted_at=is.null&select=id,criado_em,pessoas(nome)&order=criado_em.desc&limit=2`, { headers: hdrs }),
         fetch(`${SUPABASE_URL}/rest/v1/ministerio_setores?ministerio_id=eq.${_ministerioAtual}&select=id,criado_em,nome&order=criado_em.desc&limit=1`, { headers: hdrs }),
         fetch(`${SUPABASE_URL}/rest/v1/ministerio_documentos?ministerio_id=eq.${_ministerioAtual}&select=id,nome,criado_em&order=criado_em.desc&limit=2`, { headers: hdrs }),
       ]);
@@ -692,8 +701,9 @@
     if (!el) return;
     el.innerHTML = '<div style="color:var(--tx3);font-size:13px;padding:32px 0;text-align:center">Carregando liderança...</div>';
     try {
+      const anoLid = (() => { const n = new Date(); return n.getMonth() >= 9 ? n.getFullYear() + 1 : n.getFullYear(); })();
       const rn = await fetch(
-        `${SUPABASE_URL}/rest/v1/nomeados?ministerio_id=eq.${_ministerioAtual}&nivel=in.(supervisor,conselheiro,coordenador,lider_area)&status=eq.ativo&deleted_at=is.null&select=id,nivel,nome,pessoa_id&order=nivel.asc,nome.asc`,
+        `${SUPABASE_URL}/rest/v1/nomeados?orgao=eq.${encodeURIComponent(_ministerioDataAtual?.nome || '')}&nivel=in.(supervisor,conselheiro,coordenador,lider_area)&status=eq.ativo&deleted_at=is.null&ano=eq.${anoLid}&select=id,nivel,nome,pessoa_id&order=nivel.asc,nome.asc`,
         { headers: _hdr() }
       );
       const rows = rn.ok ? await rn.json() : [];
