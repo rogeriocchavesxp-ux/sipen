@@ -654,6 +654,22 @@ function abrirForm(id) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+/* ── Atualiza cache local após PATCH ──────────────────────── */
+function _patchCache(nomeadoId, pessoaId, nomeNovo) {
+  if (!nomeadoId) return;
+  for (const kn of Object.keys(_nom27)) {
+    for (const key of Object.keys(_nom27[kn])) {
+      for (const item of _nom27[kn][key]) {
+        if (typeof item === 'object' && item && item.id === nomeadoId) {
+          item.pessoa_id = pessoaId;
+          if (nomeNovo) item.nome = nomeNovo;
+          return;
+        }
+      }
+    }
+  }
+}
+
 /* ── Corrigir nome (amarelo → verde) ──────────────────────── */
 function _addCorrigirBtn(inp, nomeadoId, pidId) {
   // Remove btn anterior se houver
@@ -718,6 +734,7 @@ async function confirmarCorrecao(idx) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.message || `Erro ${res.status}`);
     }
+    _patchCache(nomeadoId, pessoaId, nome);
     const row = document.getElementById(`fix-row-${idx}`);
     if (row) row.outerHTML = `<div style="padding:7px 11px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:7px;font-size:13px;margin-bottom:6px;color:#166534;display:flex;align-items:center;gap:6px">✓ ${_titulo(nome)} <span style="font-size:10px;color:#6b7280;font-weight:400">(corrigido)</span></div>`;
   } catch(e) {
@@ -925,6 +942,7 @@ async function enviar() {
         body: JSON.stringify({ pessoa_id: p.pessoa_id, nome: p.nome }),
       });
       if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.message || `Patch erro ${r.status}`); }
+      _patchCache(p.id, p.pessoa_id, p.nome);
     }
 
     if (rows.length) {
@@ -947,18 +965,19 @@ async function enviar() {
     };
     rows.forEach(r => {
       const nivel = r.nivel || '';
-      if      (nivel === 'presidente')      _nom27[kn].presidente.push(r.nome);
-      else if (nivel === 'vice_presidente') _nom27[kn].vice.push(r.nome);
+      const obj   = { nome: r.nome, pessoa_id: r.pessoa_id || null, id: null };
+      if      (nivel === 'presidente')      _nom27[kn].presidente.push(obj);
+      else if (nivel === 'vice_presidente') _nom27[kn].vice.push(obj);
       else if (nivel === 'secretario') {
-        if (_norm(r.cargo || '').includes('2')) _nom27[kn].sec2.push(r.nome);
-        else _nom27[kn].sec1.push(r.nome);
+        if (_norm(r.cargo || '').includes('2')) _nom27[kn].sec2.push(obj);
+        else _nom27[kn].sec1.push(obj);
       }
-      else if (nivel === 'tesoureiro')      _nom27[kn].tesoureiro.push(r.nome);
-      else if (nivel === 'supervisor')      _nom27[kn].supervisor.push(r.nome);
-      else if (nivel === 'coordenador')     _nom27[kn].coordenador.push(r.nome);
-      else if (nivel === 'conselheiro')     _nom27[kn].conselheiro.push(r.nome);
-      else if (nivel === 'lider_area')      _nom27[kn].lider_area.push(r.nome);
-      else if (r.tipo_nomeacao === 'membro') _nom27[kn].membro.push(r.nome);
+      else if (nivel === 'tesoureiro')      _nom27[kn].tesoureiro.push(obj);
+      else if (nivel === 'supervisor')      _nom27[kn].supervisor.push(obj);
+      else if (nivel === 'coordenador')     _nom27[kn].coordenador.push(obj);
+      else if (nivel === 'conselheiro')     _nom27[kn].conselheiro.push(obj);
+      else if (nivel === 'lider_area')      _nom27[kn].lider_area.push(obj);
+      else if (r.tipo_nomeacao === 'membro') _nom27[kn].membro.push(obj);
     });
 
     const total = rows.length + patches.length;
