@@ -310,35 +310,36 @@ async function init() {
 function _dadosMin(m) {
   const kn   = _norm(m._orgao);
   const data = _nom27[kn] || { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[] };
-  const pend = [];
-  if (!data.supervisor.length)  pend.push('Supervisor');
-  if (!data.coordenador.length) pend.push('Coordenador');
-  if (!data.conselheiro.length) pend.push('Conselheiro');
-  if (!data.membro.length)      pend.push('Membros');
   const temAlgum = !!_nom27[kn];
-  const preenchido = temAlgum && pend.length === 0;
+  // Bloqueado assim que tem qualquer registro em 2027
+  const preenchido = temAlgum;
+  // Badges informativos para cards abertos (sem nenhum registro)
+  const pend = temAlgum ? [] : ['Supervisor','Coordenador','Conselheiro','Membros'];
   return { data, pend, temAlgum, preenchido };
 }
 
 function renderLista() {
   const ct = document.getElementById('lista-ct');
 
-  const pendentes  = _mins.filter(m => { const d = _dadosMin(m); return !d.preenchido; });
-  const completos  = _mins.filter(m =>  _dadosMin(m).preenchido);
+  const pendentes = _mins.filter(m => !_dadosMin(m).preenchido);
+  const completos = _mins.filter(m =>  _dadosMin(m).preenchido);
 
   let html = '';
-
   if (pendentes.length) {
     html += `<div class="sec-label">Aguardando indicações (${pendentes.length})</div>`;
     html += pendentes.map(m => _cardMin(m)).join('');
   }
-
   if (completos.length) {
     html += `<div class="sec-label" style="margin-top:24px">Concluídos (${completos.length})</div>`;
     html += completos.map(m => _cardMin(m)).join('');
   }
 
   ct.innerHTML = html || `<div style="padding:32px;text-align:center;color:#9ca3af;font-size:13px">Nenhum ministério encontrado.</div>`;
+
+  // Event delegation — evita problemas de escaping/tipo no onclick inline
+  ct.querySelectorAll('.min-card[data-id]').forEach(el => {
+    el.addEventListener('click', () => abrirForm(el.dataset.id));
+  });
 }
 
 function _cardMin(m) {
