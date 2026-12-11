@@ -405,19 +405,30 @@ function _dadosMin(m) {
       ? ['Presidente','Vice','Secretários','Tesoureiro']
       : ['Supervisor','Coordenador','Conselheiro','Membros'];
   }
-  return { data, pend, temAlgum, preenchido };
+  // Conta registros sem pessoa_id (precisam verificação)
+  const _semPid = arr => arr.filter(x => typeof x === 'object' && x && !x.pessoa_id).length;
+  const semPid = _semPid(data.supervisor) + _semPid(data.coordenador) + _semPid(data.conselheiro)
+               + _semPid(data.lider_area) + _semPid(data.membro)
+               + _semPid(data.presidente) + _semPid(data.vice)
+               + _semPid(data.sec1) + _semPid(data.sec2) + _semPid(data.tesoureiro);
+  return { data, pend, temAlgum, preenchido, semPid };
 }
 
 function renderLista() {
   const ct = document.getElementById('lista-ct');
 
-  const pendentes = _mins.filter(m => !_dadosMin(m).preenchido);
-  const completos = _mins.filter(m =>  _dadosMin(m).preenchido);
+  const pendentes  = _mins.filter(m => { const d = _dadosMin(m); return !d.preenchido; });
+  const verificar  = _mins.filter(m => { const d = _dadosMin(m); return  d.preenchido && d.semPid > 0; });
+  const completos  = _mins.filter(m => { const d = _dadosMin(m); return  d.preenchido && d.semPid === 0; });
 
   let html = '';
   if (pendentes.length) {
     html += `<div class="sec-label">Aguardando indicações (${pendentes.length})</div>`;
     html += pendentes.map(m => _cardMin(m)).join('');
+  }
+  if (verificar.length) {
+    html += `<div class="sec-label" style="margin-top:24px;color:#92400e">Correções pendentes (${verificar.length})</div>`;
+    html += verificar.map(m => _cardMin(m)).join('');
   }
   if (completos.length) {
     html += `<div class="sec-label" style="margin-top:24px">Concluídos (${completos.length})</div>`;
@@ -433,11 +444,13 @@ function renderLista() {
 }
 
 function _cardMin(m) {
-  const { data, pend, preenchido } = _dadosMin(m);
+  const { data, pend, preenchido, semPid } = _dadosMin(m);
 
   let badges = '';
-  if (preenchido) {
+  if (preenchido && semPid === 0) {
     badges = `<span class="badge badge-ok">Completo ✓</span>`;
+  } else if (preenchido && semPid > 0) {
+    badges = `<span class="badge badge-warn">⚠ ${semPid} a verificar</span>`;
   } else {
     const totalExist = data.supervisor.length + data.coordenador.length + data.conselheiro.length + data.membro.length;
     if (totalExist > 0) {
@@ -451,17 +464,19 @@ function _cardMin(m) {
     }
   }
 
-  const icon  = preenchido ? '✓' : '⚑';
-  const icCls = preenchido ? 'min-card-ic-lock' : 'min-card-ic-open';
+  const temVerif = preenchido && semPid > 0;
+  const icon  = preenchido ? (temVerif ? '⚠' : '✓') : '⚑';
+  const icCls = temVerif ? 'min-card-ic-open' : (preenchido ? 'min-card-ic-lock' : 'min-card-ic-open');
+  const icStyle = temVerif ? 'background:#fffbeb;color:#d97706' : '';
 
   return `
-    <div class="min-card ${preenchido ? 'min-card-lock' : ''}" data-id="${m.id}">
-      <div class="min-card-ic ${icCls}">${icon}</div>
+    <div class="min-card ${preenchido && !temVerif ? 'min-card-lock' : ''}" data-id="${m.id}">
+      <div class="min-card-ic ${icCls}" style="${icStyle}">${icon}</div>
       <div class="min-card-body">
         <div class="min-card-nome">${m.nome}</div>
         <div class="min-card-badges">${badges}</div>
       </div>
-      <div class="min-card-arrow" style="${preenchido ? 'color:#4ade80' : ''}">›</div>
+      <div class="min-card-arrow" style="${preenchido && !temVerif ? 'color:#4ade80' : temVerif ? 'color:#f59e0b' : ''}">›</div>
     </div>`;
 }
 
