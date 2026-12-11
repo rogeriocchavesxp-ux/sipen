@@ -378,7 +378,7 @@ async function init() {
         const cargo  = _norm(r.cargo || '');
         const chave  = nivel || funcao || cargo;
         // Registro de confirmação explícita pelo responsável
-        if (nivel === 'checklist') { idx[kn].confirmado = true; return; }
+        if (r.suborgao === '_confirmado_' || r.nome === '_confirmado_') { idx[kn].confirmado = true; return; }
         const obj    = { nome: r.nome, pessoa_id: r.pessoa_id || null, id: r.id };
         if      (nivel === 'presidente')      idx[kn].presidente.push(obj);
         else if (nivel === 'vice_presidente') idx[kn].vice.push(obj);
@@ -1189,10 +1189,11 @@ async function confirmarPendencias() {
     const payload = {
       orgao:         _minSel._orgao,
       orgao_tipo:    _minSel._tipo || 'ministerio',
-      nivel:         'checklist',
-      tipo_nomeacao: 'lider',
-      nome:          'Confirmado',
+      nivel:         'membro',
+      tipo_nomeacao: 'membro',
+      nome:          '_confirmado_',
       cargo:         'Indicação confirmada pelo responsável',
+      suborgao:      '_confirmado_',
       ano:           2027,
       status:        'ativo',
     };
