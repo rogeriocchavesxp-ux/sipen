@@ -1065,6 +1065,63 @@
     setTimeout(() => w.print(), 400);
   }
 
+  async function relLidAbrirRelatorio(ano) {
+    const api  = _api();
+    const hdrs = _hdrs();
+    const anoAlvo = ano || _anoAtivo || new Date().getFullYear();
+
+    const [resOfc, resNom] = await Promise.all([
+      fetch(`${api}/rest/v1/oficiais?deleted_at=is.null&status=in.(ativo,especial)&select=id,cargo,status,posse,fim_mandato,area,obs,pessoa_id,pessoas!pessoa_id(nome)&order=cargo.asc`, { headers: hdrs }),
+      fetch(`${api}/rest/v1/nomeados?deleted_at=is.null&status=in.(ativo,indicado)&ano=eq.${anoAlvo}&select=id,orgao_tipo,orgao,suborgao,cargo,nivel,nome,pessoa_id,tipo_nomeacao,funcao_lider,ano,pessoas!pessoa_id(id,nome)&order=orgao_tipo.asc,orgao.asc,suborgao.asc,cargo.asc`, { headers: hdrs }),
+    ]);
+
+    if (resOfc.ok) _oficiais = await resOfc.json();
+    if (resNom.ok) _nomeados = await resNom.json();
+    _anoAtivo = anoAlvo;
+
+    const w = window.open('', '_blank');
+    w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head>
+      <meta charset="UTF-8">
+      <title>Nomeações ${anoAlvo} — IPPenha</title>
+      <style>
+        @page { size: A4; margin: 16mm 18mm 20mm 18mm; }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #1a1a2e; background: #fff; }
+        .cab { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 10px; border-bottom: 2px solid #1a2f5a; margin-bottom: 18px; }
+        .cab-titulo { font-size: 15pt; font-weight: 700; color: #1a2f5a; }
+        .cab-sub { font-size: 8pt; color: #666; margin-top: 2px; }
+        .cab-dir { font-size: 8pt; color: #888; text-align: right; }
+        .secao { margin-bottom: 24px; }
+        .secao-hdr { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; border-bottom: 1px solid #d0d8e8; padding-bottom: 4px; break-after: avoid; break-inside: avoid; }
+        .secao-ttl { font-size: 11pt; font-weight: 700; color: #1a2f5a; }
+        .secao-cnt { font-size: 8pt; color: #888; }
+        .min-blk { break-inside: avoid; margin-bottom: 10px; border: 1px solid #c8d4e0; border-radius: 4px; padding: 8px 10px; }
+        .min-nome { font-size: 9pt; font-weight: 700; color: #1a2f5a; margin-bottom: 6px; }
+        .lider-row { display: grid; grid-template-columns: 100px 1fr; gap: 4px; padding: 3px 0; border-bottom: 1px dotted #e8ecf2; font-size: 8.5pt; }
+        .lider-row:last-child { border-bottom: none; }
+        .lider-cargo { color: #5588bb; font-size: 7.5pt; font-weight: 600; }
+        .cargo-ttl { font-size: 9pt; font-weight: 700; color: #1a2f5a; padding: 4px 0 6px; }
+        .cargo-item { font-size: 8.5pt; padding: 3px 0; }
+        .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 2px; border: 1px solid #c8d4e0; }
+        .cargo-blk { break-inside: avoid; padding: 8px 10px; }
+        .cargo-blk-full { break-inside: avoid; border: 1px solid #c8d4e0; border-top: none; padding: 8px 10px; }
+        .cargo-items-2col { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 10px; }
+        @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+      </style>
+    </head><body>
+      <div class="cab">
+        <div>
+          <div class="cab-titulo">Nomeações ${anoAlvo}</div>
+          <div class="cab-sub">Igreja Presbiteriana de Penha</div>
+        </div>
+        <div class="cab-dir">IPPenha<br>Emitido em ${new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'})}</div>
+      </div>
+      ${_gerarHtmlImpressao()}
+    </body></html>`);
+    w.document.close();
+    w.focus();
+  }
+
   function _gerarHtmlImpressao() {
     const partes = [];
 
@@ -1201,6 +1258,7 @@
 
   window.carregarRelatorioLideranca = carregarRelatorioLideranca;
   window.relLidImprimir             = relLidImprimir;
+  window.relLidAbrirRelatorio       = relLidAbrirRelatorio;
   window.relLidFiltrarAno           = relLidFiltrarAno;
   window.relLidFiltrarTipo          = relLidFiltrarTipo;
   window.relLidFiltrarOrg           = relLidFiltrarOrg;
