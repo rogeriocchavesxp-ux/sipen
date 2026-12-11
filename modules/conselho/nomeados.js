@@ -1824,4 +1824,10 @@
   window.oficialSelecionarPessoa = oficialSelecionarPessoa;
   window.oficialSalvarRegistro   = oficialSalvarRegistro;
 
+  // Fecha o menu ⋯ de Nomeados ao clicar fora
+  document.addEventListener('click', e => {
+    const wrap = document.getElementById('nom-more-wrap');
+    if (wrap && !wrap.contains(e.target)) wrap.classList.remove('open');
+  });
+
 })();

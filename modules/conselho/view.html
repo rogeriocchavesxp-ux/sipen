@@ -232,27 +232,27 @@
         <div class="hero-ttl">Nomeações Anuais</div>
         <div class="hero-dsc">Central de nomeações da IPPenha — lideranças, ministérios e sociedades por ano</div>
       </div>
-      <div class="hero-act" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <div class="hero-act" style="display:flex;gap:6px;align-items:center">
         <select id="nom-ano-sel" onchange="nomFiltrarAno(this.value)" style="background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:12px;padding:5px 10px;cursor:pointer;outline:none">
           <option value="2026">2026</option>
         </select>
-        <button class="tbt" onclick="nomRelatorioVazios(+document.getElementById('nom-ano-sel')?.value - 1, +document.getElementById('nom-ano-sel')?.value)">⚠ Pendentes</button>
-        <button class="tbt" onclick="nomMenuExportar(this)">⬇ Exportar</button>
-        <button class="tbt" onclick="relLidAbrirRelatorio(+document.getElementById('nom-ano-sel')?.value)">⎙ Relatório</button>
-        <button class="tbt" onclick="nomDuplicarAno()">Duplicar ano</button>
+        <div class="min-kebab-wrap" id="nom-more-wrap">
+          <button class="tbt" onclick="event.stopPropagation();document.getElementById('nom-more-wrap').classList.toggle('open')">⋯</button>
+          <div class="min-kebab-menu" style="bottom:auto;top:calc(100% + 4px);min-width:160px">
+            <div class="min-kebab-item" onclick="document.getElementById('nom-more-wrap').classList.remove('open');nomRelatorioVazios(+document.getElementById('nom-ano-sel')?.value - 1, +document.getElementById('nom-ano-sel')?.value)">⚠ Pendentes do ano anterior</div>
+            <div class="min-kebab-item" onclick="document.getElementById('nom-more-wrap').classList.remove('open');nomMenuExportar(this)">⬇ Exportar</div>
+            <div class="min-kebab-item" onclick="document.getElementById('nom-more-wrap').classList.remove('open');nomDuplicarAno()">Duplicar ano</div>
+          </div>
+        </div>
         <button class="tbt pri" onclick="nomNovoRegistro()">+ Novo</button>
       </div>
     </div>
 
     <div class="bnav" style="--mc:var(--sky)">
-      <div class="bni" onclick="go('conselho-dash')">Dashboard</div>
+      <div class="bni" onclick="go('conselho-relatorio')">Por Ministério</div>
       <div class="bni on" onclick="go('conselho-nomeados')">Nomeados</div>
       <div class="bni" onclick="go('conselho-ordenados')">Ordenados</div>
       <div class="bni" onclick="go('conselho-seminaristas')">Seminaristas</div>
-      <div class="bni" onclick="go('conselho-relatorio')">Relatório</div>
-      <div class="bni" onclick="T('Documentos','Atas e resoluções')">Documentos</div>
-      <div class="bni" onclick="go('conselho-whatsapp')">WhatsApp</div>
-      <div class="bni" onclick="go('conselho-eleicoes')">Eleições</div>
     </div>
 
     <div class="bnav" style="--mc:var(--sky);margin-top:0;border-top:1px solid var(--bd1)">
@@ -287,13 +287,11 @@
       <div><div class="hero-lbl">Conselho e Governança</div><div class="hero-ttl">Ordenados</div><div class="hero-dsc">Oficiais ordenados da igreja com tratamento distinto de funções temporárias, histórico de ordenação, situação atual e mandatos.</div></div>
       <div class="hero-act"><button class="tbt pri" onclick="oficialNovoRegistro()">+ Novo Oficial</button></div>
     </div>
-    <div class="bnav" style="--mc:var(--sky);margin-bottom:0">
-      <div class="bni" onclick="go('conselho-dash')">Dashboard</div>
+    <div class="bnav" style="--mc:var(--sky)">
+      <div class="bni" onclick="go('conselho-relatorio')">Por Ministério</div>
       <div class="bni" onclick="go('conselho-nomeados')">Nomeados</div>
-      <div class="bni" onclick="go('conselho-ordenados')">Ordenados</div>
+      <div class="bni on" onclick="go('conselho-ordenados')">Ordenados</div>
       <div class="bni" onclick="go('conselho-seminaristas')">Seminaristas</div>
-      <div class="bni" onclick="T('Documentos','Atas e resoluções')">Documentos</div>
-      <div class="bni" onclick="go('conselho-whatsapp')">WhatsApp</div>
     </div>
     <div class="ct">
       <div class="alr alr-w"><div class="alr-i">⚠</div><div><strong>Regra crítica:</strong> Ordenado é ofício permanente. Não se confunde com nomeação temporária. O sistema mantém registros separados para ofício e função designada. Supervisor deve ser sempre um ordenado.</div></div>
@@ -342,14 +340,11 @@
       <div><div class="hero-lbl">Conselho e Governança</div><div class="hero-ttl">Seminaristas</div><div class="hero-dsc">Membros em formação teológica vinculados à IPPenha — acompanhamento de estágio, progresso acadêmico e integração ao ministério.</div></div>
       <div class="hero-act"><button class="tbt pri" onclick="T('Novo seminarista','Registro de membro em formação teológica')">+ Novo Seminarista</button></div>
     </div>
-    <div class="bnav" style="--mc:var(--sky);margin-bottom:0">
-      <div class="bni" onclick="go('conselho-dash')">Dashboard</div>
+    <div class="bnav" style="--mc:var(--sky)">
+      <div class="bni" onclick="go('conselho-relatorio')">Por Ministério</div>
       <div class="bni" onclick="go('conselho-nomeados')">Nomeados</div>
       <div class="bni" onclick="go('conselho-ordenados')">Ordenados</div>
       <div class="bni on" onclick="go('conselho-seminaristas')">Seminaristas</div>
-      <div class="bni" onclick="go('conselho-relatorio')">Relatório</div>
-      <div class="bni" onclick="T('Documentos','Atas e resoluções')">Documentos</div>
-      <div class="bni" onclick="go('conselho-whatsapp')">WhatsApp</div>
     </div>
     <div class="ct">
       <div class="alr alr-w"><div class="alr-i">ℹ</div><div><strong>Nota:</strong> Seminaristas são membros em formação. Não são ordenados nem nomeados para funções de governo. Sua atuação prática deve ser supervisionada por um pastor ordenado.</div></div>
@@ -636,13 +631,19 @@
     <div class="hero">
       <div class="hero-ic" style="background:var(--skybg);border-color:rgba(88,152,212,0.25)">⊟</div>
       <div>
-        <div class="hero-lbl">Conselho e Governança</div>
-        <div class="hero-ttl">Relatório de Liderança</div>
-        <div class="hero-dsc">Visão consolidada de ordenados e nomeados — ordenados, nomeados e estrutura ministerial por ano</div>
+        <div class="hero-lbl">Liderança</div>
+        <div class="hero-ttl">Por Ministério</div>
+        <div class="hero-dsc">Visão consolidada de ordenados e nomeados, agrupados por ministério e órgão</div>
       </div>
       <div class="hero-act">
         <button class="tbt" onclick="relLidImprimir()">⎙ Imprimir</button>
       </div>
+    </div>
+    <div class="bnav" style="--mc:var(--sky)">
+      <div class="bni on" onclick="go('conselho-relatorio')">Por Ministério</div>
+      <div class="bni" onclick="go('conselho-nomeados')">Nomeados</div>
+      <div class="bni" onclick="go('conselho-ordenados')">Ordenados</div>
+      <div class="bni" onclick="go('conselho-seminaristas')">Seminaristas</div>
     </div>
     <div class="ct">
       <!-- Filtros -->

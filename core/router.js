@@ -61,11 +61,11 @@ const CRUMB={
   "admin-pessoas":          ["Administrativo","Cadastro de Pessoas","/ registro geral"],
   "admin-espacos":          ["Administrativo","Espaços","/ cadastro centralizado de ambientes"],
   "conselho-dash":["Conselho e Governança","Dashboard",""],
-  "conselho-nomeados":["Conselho e Governança","Nomeados","/ funções temporárias"],
-  "conselho-ordenados":["Conselho e Governança","Ordenados","/ ofícios permanentes"],
+  "conselho-nomeados":["Liderança","Nomeados","/ funções temporárias"],
+  "conselho-ordenados":["Liderança","Ordenados","/ ofícios permanentes"],
   "conselho-hist":["Conselho e Governança","Histórico de Atas e Deliberações",""],
-  "conselho-seminaristas":["Conselho e Governança","Seminaristas","/ formação teológica e estágio"],
-  "conselho-relatorio":["Conselho e Governança","Relatório de Liderança","/ ordenados e nomeados por ministério"],
+  "conselho-seminaristas":["Liderança","Seminaristas","/ formação teológica e estágio"],
+  "conselho-relatorio":["Liderança","Por Ministério","/ ordenados e nomeados agrupados por órgão"],
   "conselho-resolucoes":["Conselho e Governança","Resoluções do Conselho","/ deliberações normativas"],
   "proj-lista":["Projetos","Projetos & Acompanhamento","/ portfólio institucional"],
   "proj-detalhe":["Projetos","Detalhe do Projeto","/ etapas e progresso"],
@@ -311,10 +311,16 @@ async function go(id){
     const minHdr=document.querySelector("#mw-min .mhdr");
     if(minSub&&!minSub.classList.contains("open")){minSub.classList.add("open");if(minHdr)minHdr.classList.add("open");}
   }
-  // jur-* permanece em Conselho e Governança
+  // conselho-nomeados/ordenados/seminaristas/relatorio → abre ms-oficiais (Liderança)
+  if(mod==="conselho"&&["nomeados","ordenados","seminaristas","relatorio"].includes(id.split("-").slice(1).join("-"))){
+    const ofSub=document.getElementById("ms-oficiais");
+    const ofHdr=document.querySelector("#mw-oficiais .mhdr");
+    if(ofSub&&!ofSub.classList.contains("open")){ofSub.classList.add("open");if(ofHdr)ofHdr.classList.add("open");}
+  }
+  // jur-* permanece em Conselho e Governança (referência legada)
   if(mod==="jur"){
-    const consSub=document.getElementById("ms-conselho");
-    const consHdr=document.querySelector("#mw-conselho .mhdr");
+    const consSub=document.getElementById("ms-sec-conselho");
+    const consHdr=document.querySelector("#mw-sec-conselho .mhdr");
     if(consSub&&!consSub.classList.contains("open")){consSub.classList.add("open");if(consHdr)consHdr.classList.add("open");}
   }
   // com-* abre ms-com

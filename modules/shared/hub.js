@@ -552,50 +552,9 @@ function renderEscalasDash(){
     </div>`;
 }
 
-// ── Liderança: visão geral ─────────────────────────────
+// ── Liderança: redireciona para visão consolidada ─────
 function renderLiderancaDash(){
-  const el=document.getElementById('v-lideranca-dash');
-  if(!el) return;
-  const sky='var(--sky)',gr='var(--gr)',amber='var(--amber)',teal='var(--teal)';
-  el.innerHTML=`
-    <div class="hero">
-      <div class="hero-ic" style="background:rgba(88,152,212,0.12);border-color:rgba(88,152,212,0.28)">${_sv24('<circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/><path d="M2 20h4M18 20h4"/>')}</div>
-      <div>
-        <div class="hero-lbl">Governança</div>
-        <div class="hero-ttl">Liderança</div>
-        <div class="hero-dsc">Oficiais ordenados, nomeados, seminaristas e corpo pastoral da IPPenha</div>
-      </div>
-    </div>
-    <div class="ct">
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
-        ${_kpi(_sv('<circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/>'), 'rgba(74,156,245,0.12)', sky,   '<span id="k-lid-pastores">—</span>', 'Pastores',  'corpo pastoral ativo')}
-        ${_kpi(_sv('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>'), 'rgba(58,170,92,0.12)', gr,  '<span id="k-lid-nomeados">—</span>', 'Nomeados',  'funções temporárias')}
-        ${_kpi(IC.shield, 'rgba(88,152,212,0.12)', sky,   '<span id="k-lid-ordenados">—</span>','Ordenados', 'ofícios permanentes')}
-        ${_kpi(IC.book,   'rgba(212,168,67,0.12)', amber, '<span id="k-lid-seminario">—</span>','Seminaristas','em formação teológica')}
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px">
-        ${_mod(IC.users,  'rgba(74,156,245,0.12)', sky,    'Nomeados',          'Funções temporárias do Conselho',          'conselho-nomeados')}
-        ${_mod(IC.shield, 'rgba(88,152,212,0.12)', sky,    'Ordenados',         'Ofícios permanentes — presbíteros e diáconos', 'conselho-ordenados')}
-        ${_mod(IC.book,   'rgba(212,168,67,0.12)', amber,  'Seminaristas',      'Candidatos em formação teológica',         'conselho-seminaristas')}
-        ${_mod(IC.pastoral,'rgba(42,181,192,0.12)',teal,   'Pastores',          'Corpo pastoral e escala de pregação',      'pastoral-pastores')}
-      </div>
-    </div>`;
-
-  // fetch KPIs
-  const api=typeof apiBaseUrl==='function'?apiBaseUrl():'';
-  const hdrs=typeof apiHeaders==='function'?apiHeaders():{};
-  if(!api) return;
-  Promise.all([
-    _cnt('oficiais','&cargo=eq.pastor&status=in.(ativo,especial)&deleted_at=is.null'),
-    _cnt('nomeados','&deleted_at=is.null'),
-    _cnt('conselho_ordenados','&deleted_at=is.null&status=eq.ativo'),
-    _cnt('conselho_seminaristas','&deleted_at=is.null'),
-  ]).then(([pastores,nomeados,ordenados,seminario])=>{
-    _set('k-lid-pastores',  pastores  ?? '—');
-    _set('k-lid-nomeados',  nomeados  ?? '—');
-    _set('k-lid-ordenados', ordenados ?? '—');
-    _set('k-lid-seminario', seminario ?? '—');
-  }).catch(()=>{});
+  go('conselho-relatorio');
 }
 
 // ══════════════════════════════════════════════════════
