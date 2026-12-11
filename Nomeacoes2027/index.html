@@ -42,6 +42,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .badge-ok{background:#d1fae5;color:#065f46}
 .badge-info{background:#e0e7ff;color:#3730a3}
 .badge-warn{background:#fef3c7;color:#92400e}
+.badge-26{background:#ede9fe;color:#5b21b6}
 
 /* ── Botão voltar ── */
 .btn-back{display:inline-flex;align-items:center;gap:6px;background:#f3f4f6;border:1px solid #d1d5db;border-radius:7px;font-size:13px;font-weight:600;color:#374151;cursor:pointer;padding:8px 14px;margin-bottom:16px}
@@ -79,6 +80,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .btn-corrigir:hover{background:#fde68a}
 .campo-verificar .f-inp{border-color:#fcd34d;background:#fffbeb}
 .campo-verificar .f-inp:focus{border-color:#f59e0b;background:#fff}
+
+/* ── Sugestão 2026 ── */
+.item-26{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:7px;padding:7px 11px;font-size:12px;color:#5b21b6;display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.btn-manter{background:#ede9fe;border:1px solid #a78bfa;border-radius:5px;padding:3px 8px;font-size:11px;font-weight:600;color:#5b21b6;cursor:pointer;flex-shrink:0;white-space:nowrap}
+.btn-manter:hover{background:#ddd6fe}
+.btn-atualizar26{background:#f9fafb;border:1px solid #d1d5db;border-radius:5px;padding:3px 8px;font-size:11px;font-weight:600;color:#6b7280;cursor:pointer;flex-shrink:0;white-space:nowrap}
+.btn-atualizar26:hover{background:#f3f4f6}
+.campo-26 .f-inp{border-color:#a78bfa;background:#f5f3ff}
+.campo-26 .f-inp:focus{border-color:#7c3aed;background:#fff}
+.btns-26{display:flex;gap:6px;margin-top:4px}
 
 /* ── Membro row ── */
 .mb-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
@@ -275,7 +286,8 @@ const ANO   = 2027;
 
 /* ── Estado ────────────────────────────────────────────────── */
 let _mins     = [];   // { id, nome, _tipo, _orgao }
-let _nom27    = {};   // orgao_norm → { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[] }
+let _nom27    = {};   // orgao_norm → buckets 2027
+let _nom26    = {};   // orgao_norm → buckets 2026 (sugestões)
 let _minSel   = null;
 let _laIdx    = 0;
 let _mbIdx    = 0;
@@ -307,10 +319,11 @@ function _isGoverno(m) {
 /* ── Inicialização ─────────────────────────────────────────── */
 async function init() {
   try {
-    const [rMin, rSoc, rNom] = await Promise.all([
+    const [rMin, rSoc, rNom, rNom26] = await Promise.all([
       fetch(`${SB_URL}/rest/v1/ministerios?ativo=eq.true&select=id,nome,tipo&order=nome.asc`, { headers: HDR }),
       fetch(`${SB_URL}/rest/v1/sociedades?ativo=eq.true&select=id,sigla,nome,orgao,tipo&order=nome.asc`, { headers: HDR }),
       fetch(`${SB_URL}/rest/v1/nomeados?ano=eq.${ANO}&deleted_at=is.null&select=id,orgao,nivel,funcao_lider,tipo_nomeacao,nome,cargo,suborgao,pessoa_id&limit=2000`, { headers: HDR }),
+      fetch(`${SB_URL}/rest/v1/nomeados?ano=eq.2026&deleted_at=is.null&select=id,orgao,nivel,funcao_lider,tipo_nomeacao,nome,cargo,suborgao,pessoa_id&limit=2000`, { headers: HDR }),
     ]);
 
     const mins = rMin.ok ? await rMin.json() : [];
@@ -346,42 +359,48 @@ async function init() {
     });
     _mins = [...mins, ...socs];
 
-    // Indexa nomeados por orgao normalizado
-    _nom27 = {};
-    noms.forEach(r => {
-      const kn = _norm(r.orgao);
-      if (!_nom27[kn]) _nom27[kn] = {
-        supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[],
-        presidente:[], vice:[], sec1:[], sec2:[], tesoureiro:[]
-      };
-      const nivel  = _norm(r.nivel || '');
-      const funcao = _norm(r.funcao_lider || '');
-      const tipo   = _norm(r.tipo_nomeacao || '');
-      const cargo  = _norm(r.cargo || '');
-      const chave  = nivel || funcao || cargo;
+    // Indexa lista de nomeados em um dicionário por orgao normalizado
+    function _indexar(lista) {
+      const idx = {};
+      lista.forEach(r => {
+        const kn = _norm(r.orgao);
+        if (!idx[kn]) idx[kn] = {
+          supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[],
+          presidente:[], vice:[], sec1:[], sec2:[], tesoureiro:[]
+        };
+        const nivel  = _norm(r.nivel || '');
+        const funcao = _norm(r.funcao_lider || '');
+        const tipo   = _norm(r.tipo_nomeacao || '');
+        const cargo  = _norm(r.cargo || '');
+        const chave  = nivel || funcao || cargo;
+        const obj    = { nome: r.nome, pessoa_id: r.pessoa_id || null, id: r.id };
+        if      (nivel === 'presidente')      idx[kn].presidente.push(obj);
+        else if (nivel === 'vice_presidente') idx[kn].vice.push(obj);
+        else if (nivel === 'secretario') {
+          if (_norm(cargo).includes('2') || _norm(cargo).includes('segundo'))
+               idx[kn].sec2.push(obj);
+          else idx[kn].sec1.push(obj);
+        }
+        else if (nivel === 'tesoureiro')      idx[kn].tesoureiro.push(obj);
+        else if (chave.includes('supervisor') || chave === 'pastor')
+                                              idx[kn].supervisor.push(obj);
+        else if (chave.includes('coordenador') || chave.includes('coordena'))
+                                              idx[kn].coordenador.push(obj);
+        else if (chave.includes('conselheiro'))
+                                              idx[kn].conselheiro.push(obj);
+        else if (chave.includes('lider_area') || chave.includes('lider de area') || chave.includes('lideranca'))
+                                              idx[kn].lider_area.push({ nome: r.nome, area: r.suborgao || '', pessoa_id: r.pessoa_id || null, id: r.id });
+        else if (tipo === 'membro' || nivel === 'membro')
+                                              idx[kn].membro.push(obj);
+        else if (tipo === 'governo')          idx[kn].presidente.push(obj);
+        else if (tipo === 'lider')            idx[kn].coordenador.push(obj);
+      });
+      return idx;
+    }
 
-      const obj = { nome: r.nome, pessoa_id: r.pessoa_id || null, id: r.id };
-      if      (nivel === 'presidente')      _nom27[kn].presidente.push(obj);
-      else if (nivel === 'vice_presidente') _nom27[kn].vice.push(obj);
-      else if (nivel === 'secretario') {
-        if (_norm(cargo).includes('2') || _norm(cargo).includes('segundo'))
-             _nom27[kn].sec2.push(obj);
-        else _nom27[kn].sec1.push(obj);
-      }
-      else if (nivel === 'tesoureiro')      _nom27[kn].tesoureiro.push(obj);
-      else if (chave.includes('supervisor') || chave === 'pastor')
-                                            _nom27[kn].supervisor.push(obj);
-      else if (chave.includes('coordenador') || chave.includes('coordena'))
-                                            _nom27[kn].coordenador.push(obj);
-      else if (chave.includes('conselheiro'))
-                                            _nom27[kn].conselheiro.push(obj);
-      else if (chave.includes('lider_area') || chave.includes('lider de area') || chave.includes('lideranca'))
-                                            _nom27[kn].lider_area.push({ nome: r.nome, area: r.suborgao || '', pessoa_id: r.pessoa_id || null, id: r.id });
-      else if (tipo === 'membro' || nivel === 'membro')
-                                            _nom27[kn].membro.push(obj);
-      else if (tipo === 'governo')          _nom27[kn].presidente.push(obj);
-      else if (tipo === 'lider')            _nom27[kn].coordenador.push(obj);
-    });
+    const noms26 = rNom26.ok ? await rNom26.json() : [];
+    _nom27 = _indexar(noms);
+    _nom26 = _indexar(noms26);
 
     renderLista();
   } catch(e) {
@@ -529,6 +548,22 @@ function abrirForm(id) {
     laBtn.textContent = '+ Adicionar líder de área';
   }
 
+  // Sugestões 2026 para líderes de área (campo vazio em 2027)
+  const kn26 = _norm(_minSel._orgao);
+  const la26 = ((_nom26[kn26] || {}).lider_area || []).filter(s26 =>
+    !data.lider_area.some(e => _norm(e.nome || e) === _norm(s26.nome))
+  );
+  if (la26.length) {
+    document.getElementById('f-la-list').innerHTML += la26.map((s, i) => {
+      const area = s.area || '';
+      return `<div class="item-26" id="sug-la-${i}">
+        ↩ <strong>${_titulo(s.nome)}</strong>${area ? ` <span style="font-size:11px;opacity:.8">— ${area}</span>` : ''} <span style="font-size:10px;opacity:.7">(2026)</span>
+        <button class="btn-manter" onclick="manterLa26(${i},'${s.nome.replace(/'/g,"\\'")}','${(s.pessoa_id||'')}','${area.replace(/'/g,"\\'")}')">Manter</button>
+        <button class="btn-atualizar26" onclick="document.getElementById('sug-la-${i}').remove()">Atualizar</button>
+      </div>`;
+    }).join('');
+  }
+
   // Líderes de área já registrados (somente exibição)
   if (data.lider_area.length) {
     document.getElementById('f-la-list').innerHTML = data.lider_area.map(la => {
@@ -564,6 +599,8 @@ function abrirForm(id) {
       const badge = document.getElementById(`badge-${key}`);
       const campo = document.getElementById(`campo-${key}`);
       const exist = data[bucket] || [];
+      campo.classList.remove('campo-verificar','campo-26');
+      _removeBtns26(campo);
       if (exist.length) {
         const item = exist[0];
         inp.value    = _titulo(item.nome);
@@ -572,20 +609,28 @@ function abrirForm(id) {
         inp.dataset.nomeadoId = item.id || '';
         if (item.pessoa_id) {
           badge.textContent = 'registrado'; badge.style.background = '#d1fae5'; badge.style.color = '#065f46';
-          campo.classList.remove('campo-verificar');
         } else {
           badge.textContent = 'verificar'; badge.style.background = '#fef3c7'; badge.style.color = '#92400e';
           campo.classList.add('campo-verificar');
           _addCorrigirBtn(inp, item.id, pid.id);
         }
       } else {
-        inp.value    = '';
-        inp.readOnly = false;
-        pid.value    = '';
-        campo.classList.remove('campo-verificar');
-        badge.textContent      = 'pendente';
-        badge.style.background = '#fee2e2';
-        badge.style.color      = '#991b1b';
+        const kn26  = _norm(_minSel._orgao);
+        const sug26 = (_nom26[kn26] || {})[bucket] || [];
+        if (sug26.length) {
+          const s = sug26[0];
+          inp.value    = _titulo(s.nome);
+          inp.readOnly = false;
+          pid.value    = s.pessoa_id || '';
+          campo.classList.add('campo-26');
+          badge.textContent = '2026 ↩'; badge.style.background = '#ede9fe'; badge.style.color = '#5b21b6';
+          _addBtns26Campo(campo, inp, pid, badge, bucket);
+        } else {
+          inp.value    = '';
+          inp.readOnly = false;
+          pid.value    = '';
+          badge.textContent = 'pendente'; badge.style.background = '#fee2e2'; badge.style.color = '#991b1b';
+        }
       }
     });
   } else {
@@ -596,6 +641,8 @@ function abrirForm(id) {
       const badge = document.getElementById(`badge-${role}`);
       const campo = document.getElementById(`campo-${role}`);
       const exist = data[role] || [];
+      campo.classList.remove('campo-verificar','campo-26');
+      _removeBtns26(campo);
       if (exist.length) {
         const item = exist[0];
         inp.value    = _titulo(item.nome);
@@ -604,26 +651,49 @@ function abrirForm(id) {
         inp.dataset.nomeadoId = item.id || '';
         if (item.pessoa_id) {
           badge.textContent = 'registrado'; badge.style.background = '#d1fae5'; badge.style.color = '#065f46';
-          campo.classList.remove('campo-verificar');
         } else {
           badge.textContent = 'verificar'; badge.style.background = '#fef3c7'; badge.style.color = '#92400e';
           campo.classList.add('campo-verificar');
           _addCorrigirBtn(inp, item.id, pid.id);
         }
       } else {
-        inp.value    = '';
-        inp.readOnly = false;
-        pid.value    = '';
-        campo.classList.remove('campo-verificar');
-        badge.textContent      = 'pendente';
-        badge.style.background = '#fee2e2';
-        badge.style.color      = '#991b1b';
+        // Verifica se há sugestão de 2026
+        const kn26  = _norm(_minSel._orgao);
+        const sug26 = (_nom26[kn26] || {})[role] || [];
+        if (sug26.length) {
+          const s = sug26[0];
+          inp.value    = _titulo(s.nome);
+          inp.readOnly = false;
+          pid.value    = s.pessoa_id || '';
+          campo.classList.add('campo-26');
+          badge.textContent = '2026 ↩'; badge.style.background = '#ede9fe'; badge.style.color = '#5b21b6';
+          _addBtns26Campo(campo, inp, pid, badge, role);
+        } else {
+          inp.value    = '';
+          inp.readOnly = false;
+          pid.value    = '';
+          badge.textContent = 'pendente'; badge.style.background = '#fee2e2'; badge.style.color = '#991b1b';
+        }
       }
     });
   }
 
   // Membros badge + lista de membros já registrados (somente exibição)
   const badgeMb = document.getElementById('badge-membros');
+  // Sugestões 2026 para membros
+  const mb26 = ((_nom26[kn26] || {}).membro || []).filter(s26 =>
+    !data.membro.some(e => _norm(e.nome || e) === _norm(s26.nome))
+  );
+  if (mb26.length) {
+    document.getElementById('f-mb-list').innerHTML += mb26.map((s, i) =>
+      `<div class="item-26" id="sug-mb-${i}">
+        ↩ <strong>${_titulo(s.nome)}</strong> <span style="font-size:10px;opacity:.7">(2026)</span>
+        <button class="btn-manter" onclick="manterMb26(${i},'${s.nome.replace(/'/g,"\\'")}','${(s.pessoa_id||'')}')">Manter</button>
+        <button class="btn-atualizar26" onclick="document.getElementById('sug-mb-${i}').remove()">Atualizar</button>
+      </div>`
+    ).join('');
+  }
+
   if (data.membro.length) {
     const semPid = data.membro.filter(m => typeof m === 'object' && !m.pessoa_id).length;
     if (semPid > 0) {
@@ -652,6 +722,74 @@ function abrirForm(id) {
   }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ── Sugestões 2026: helpers ───────────────────────────────── */
+function _removeBtns26(campo) {
+  campo.querySelectorAll('.btns-26').forEach(el => el.remove());
+}
+
+function _addBtns26Campo(campo, inp, pid, badge, role) {
+  const div = document.createElement('div');
+  div.className = 'btns-26';
+  div.innerHTML = `
+    <button type="button" class="btn-manter" onclick="_confirmarCampo26(this)">Manter ✓</button>
+    <button type="button" class="btn-atualizar26" onclick="_limparCampo26(this)">Atualizar</button>`;
+  inp.closest('.ac-wrap').insertAdjacentElement('afterend', div);
+
+  div.querySelector('.btn-manter').onclick = () => {
+    div.remove();
+    campo.classList.remove('campo-26');
+    badge.textContent = 'confirmado'; badge.style.background = '#d1fae5'; badge.style.color = '#065f46';
+    inp.style.borderColor = '';
+  };
+  div.querySelector('.btn-atualizar26').onclick = () => {
+    div.remove();
+    campo.classList.remove('campo-26');
+    inp.value = ''; pid.value = '';
+    badge.textContent = 'pendente'; badge.style.background = '#fee2e2'; badge.style.color = '#991b1b';
+  };
+}
+
+async function manterLa26(idx, nome, pessoaId, area) {
+  const el = document.getElementById(`sug-la-${idx}`);
+  if (!el || !_minSel) return;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/nomeados`, {
+      method: 'POST', headers: { ...HDRS, 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        nome, pessoa_id: pessoaId || null, ano: ANO, nivel: 'lider_area',
+        tipo_nomeacao: 'lider', funcao_lider: 'lider_area',
+        orgao_tipo: _minSel._tipo || 'ministerio', orgao: _minSel._orgao,
+        suborgao: area || null, cargo: area ? `Líder de Área — ${area}` : 'Líder de Área', status: 'ativo'
+      }])
+    });
+    if (!r.ok) throw new Error((await r.json().catch(()=>({}))).message || `Erro ${r.status}`);
+    const kn = _norm(_minSel._orgao);
+    if (!_nom27[kn]) _nom27[kn] = { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[], presidente:[], vice:[], sec1:[], sec2:[], tesoureiro:[] };
+    _nom27[kn].lider_area.push({ nome, area, pessoa_id: pessoaId || null, id: null });
+    el.outerHTML = `<div style="padding:7px 11px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:7px;font-size:13px;margin-bottom:6px;color:#166534;display:flex;align-items:center;gap:6px">✓ ${_titulo(nome)}${area ? ` <span style="font-size:11px;color:#6b7280">— ${area}</span>` : ''} <span style="font-size:10px;color:#6b7280;font-weight:400">(mantido 2026)</span></div>`;
+  } catch(e) { alert('Erro ao manter: ' + e.message); }
+}
+
+async function manterMb26(idx, nome, pessoaId) {
+  const el = document.getElementById(`sug-mb-${idx}`);
+  if (!el || !_minSel) return;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/nomeados`, {
+      method: 'POST', headers: { ...HDRS, 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        nome, pessoa_id: pessoaId || null, ano: ANO, nivel: 'membro',
+        tipo_nomeacao: 'membro', orgao_tipo: _minSel._tipo || 'ministerio',
+        orgao: _minSel._orgao, status: 'ativo'
+      }])
+    });
+    if (!r.ok) throw new Error((await r.json().catch(()=>({}))).message || `Erro ${r.status}`);
+    const kn = _norm(_minSel._orgao);
+    if (!_nom27[kn]) _nom27[kn] = { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[], presidente:[], vice:[], sec1:[], sec2:[], tesoureiro:[] };
+    _nom27[kn].membro.push({ nome, pessoa_id: pessoaId || null, id: null });
+    el.outerHTML = `<div style="padding:7px 11px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:7px;font-size:13px;margin-bottom:6px;color:#166534;display:flex;align-items:center;gap:6px">✓ ${_titulo(nome)} <span style="font-size:10px;color:#6b7280;font-weight:400">(mantido 2026)</span></div>`;
+  } catch(e) { alert('Erro ao manter: ' + e.message); }
 }
 
 /* ── Atualiza cache local após PATCH ──────────────────────── */
