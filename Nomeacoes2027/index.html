@@ -302,7 +302,7 @@ async function init() {
     const [rMin, rSoc, rNom] = await Promise.all([
       fetch(`${SB_URL}/rest/v1/ministerios?ativo=eq.true&select=id,nome,tipo&order=nome.asc`, { headers: HDR }),
       fetch(`${SB_URL}/rest/v1/sociedades?ativo=eq.true&select=id,sigla,nome,orgao,tipo&order=nome.asc`, { headers: HDR }),
-      fetch(`${SB_URL}/rest/v1/nomeados?ano=eq.${ANO}&deleted_at=is.null&select=orgao,nivel,funcao_lider,tipo_nomeacao,nome,cargo&limit=2000`, { headers: HDR }),
+      fetch(`${SB_URL}/rest/v1/nomeados?ano=eq.${ANO}&deleted_at=is.null&select=orgao,nivel,funcao_lider,tipo_nomeacao,nome,cargo,suborgao&limit=2000`, { headers: HDR }),
     ]);
 
     const mins = rMin.ok ? await rMin.json() : [];
@@ -367,7 +367,7 @@ async function init() {
       else if (chave.includes('conselheiro'))
                                             _nom27[kn].conselheiro.push(r.nome);
       else if (chave.includes('lider_area') || chave.includes('lider de area') || chave.includes('lideranca'))
-                                            _nom27[kn].lider_area.push(r.nome);
+                                            _nom27[kn].lider_area.push({ nome: r.nome, area: r.suborgao || '' });
       else if (tipo === 'membro' || nivel === 'membro')
                                             _nom27[kn].membro.push(r.nome);
       else if (tipo === 'governo')          _nom27[kn].presidente.push(r.nome);
@@ -503,6 +503,18 @@ function abrirForm(id) {
   } else {
     laLabel.innerHTML = 'Líderes de Área <span style="font-size:9px;color:#9ca3af;text-transform:none;letter-spacing:0;font-weight:400">(opcional)</span>';
     laBtn.textContent = '+ Adicionar líder de área';
+  }
+
+  // Líderes de área já registrados (somente exibição)
+  if (data.lider_area.length) {
+    document.getElementById('f-la-list').innerHTML = data.lider_area.map(la => {
+      const nome = typeof la === 'string' ? la : la.nome;
+      const area = typeof la === 'string' ? '' : la.area;
+      return `<div style="padding:7px 11px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:7px;font-size:13px;margin-bottom:6px;color:#166534">
+        ${_titulo(nome)}${area ? ` <span style="font-size:11px;color:#6b7280">— ${area}</span>` : ''}
+        <span style="font-size:10px;color:#6b7280;font-weight:400"> (já registrado)</span>
+      </div>`;
+    }).join('');
   }
 
   if (gov) {
