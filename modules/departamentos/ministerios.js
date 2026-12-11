@@ -914,7 +914,9 @@
     btn.disabled = true; btn.textContent = 'Salvando...';
     _showErr('adm-lid-err', '');
     const ROLES = ['supervisor', 'conselheiro', 'coordenador'];
-    const ano   = new Date().getFullYear();
+    // Out–Dez: nomeações são para o ano seguinte
+    const _now  = new Date();
+    const ano   = _now.getMonth() >= 9 ? _now.getFullYear() + 1 : _now.getFullYear();
     const m     = _ministerioDataAtual;
     try {
       for (const role of ROLES) {
@@ -3162,7 +3164,7 @@
       orgao_tipo:    'ministerio',
       status:        document.getElementById('mmb-status').value || 'ativo',
       origem:        'lideranca',
-      ano:           new Date().getFullYear(),
+      ano:           (() => { const n = new Date(); return n.getMonth() >= 9 ? n.getFullYear() + 1 : n.getFullYear(); })(),
     }, _auditInsert());
 
     try {
