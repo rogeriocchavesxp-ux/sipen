@@ -130,8 +130,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <div class="alerta-lock">
         <span style="font-size:18px">✅</span>
         <div>
-          <strong>Indicações já registradas.</strong><br>
-          As nomeações deste ministério para 2027 já foram enviadas. Para alterações, entre em contato com a secretaria da igreja.
+          <strong>Indicações anteriores registradas.</strong><br>
+          Campos já preenchidos estão bloqueados. Você pode complementar adicionando novas indicações abaixo.
         </div>
       </div>
     </div>
@@ -471,66 +471,12 @@ function abrirForm(id) {
   document.getElementById('form-ok').style.display = 'none';
   document.getElementById('form-preenchido').style.display = 'none';
 
-  if (preenchido) {
-    document.getElementById('form-preenchido').style.display = '';
-    // Mostra os campos em modo leitura (readonly)
-    document.getElementById('form-campos').style.display = '';
-    document.getElementById('form-min-label').textContent = _minSel.nome;
-    document.getElementById('form-err').classList.remove('show');
-    document.getElementById('f-la-list').innerHTML = '';
-    document.getElementById('f-mb-list').innerHTML = '';
-    document.getElementById('form-btn').style.display = 'none';
-
-    const govR = _isGoverno(_minSel);
-    ['supervisor','coordenador','conselheiro'].forEach(r =>
-      document.getElementById(`campo-${r}`).style.display = govR ? 'none' : '');
-    document.getElementById('campo-la').style.display = 'none';
-    ['presidente','vice','sec1','sec2','tesoureiro'].forEach(r =>
-      document.getElementById(`campo-${r}`).style.display = govR ? '' : 'none');
-
-    const setRO = (key, val) => {
-      const inp = document.getElementById(`f-${key}`);
-      const badge = document.getElementById(`badge-${key}`);
-      if (!inp) return;
-      inp.value = val ? _titulo(val) : '';
-      inp.readOnly = true;
-      if (badge) {
-        badge.textContent = val ? 'registrado' : 'não preenchido';
-        badge.style.background = val ? '#d1fae5' : '#f3f4f6';
-        badge.style.color      = val ? '#065f46' : '#9ca3af';
-      }
-    };
-
-    if (govR) {
-      setRO('presidente', data.presidente[0]);
-      setRO('vice',       data.vice[0]);
-      setRO('sec1',       data.sec1[0]);
-      setRO('sec2',       data.sec2[0]);
-      setRO('tesoureiro', data.tesoureiro[0]);
-    } else {
-      setRO('supervisor',  data.supervisor[0]);
-      setRO('coordenador', data.coordenador[0]);
-      setRO('conselheiro', data.conselheiro[0]);
-    }
-
-    // Membros
-    const badgeMb = document.getElementById('badge-membros');
-    if (data.membro.length) {
-      badgeMb.textContent = `${data.membro.length} registrado${data.membro.length !== 1 ? 's' : ''}`;
-      badgeMb.style.background = '#d1fae5'; badgeMb.style.color = '#065f46';
-      document.getElementById('f-mb-list').innerHTML = data.membro.map(n =>
-        `<div style="padding:7px 11px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:7px;font-size:13px;margin-bottom:6px;color:#374151">${_titulo(n)}</div>`
-      ).join('');
-    } else {
-      badgeMb.textContent = 'não preenchido';
-      badgeMb.style.background = '#f3f4f6'; badgeMb.style.color = '#9ca3af';
-    }
-
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
-  }
-
   document.getElementById('form-btn').style.display = '';
+  document.getElementById('form-btn').textContent = preenchido
+    ? 'Enviar indicações adicionais'
+    : 'Confirmar indicações 2027';
+
+  if (preenchido) document.getElementById('form-preenchido').style.display = '';
 
   document.getElementById('form-campos').style.display = '';
   document.getElementById('form-min-label').textContent = _minSel.nome;
@@ -614,12 +560,15 @@ function abrirForm(id) {
     });
   }
 
-  // Membros badge (igual para todos)
+  // Membros badge + lista de membros já registrados (somente exibição)
   const badgeMb = document.getElementById('badge-membros');
   if (data.membro.length) {
     badgeMb.textContent = `${data.membro.length} registrado${data.membro.length !== 1 ? 's' : ''}`;
     badgeMb.style.background = '#d1fae5';
     badgeMb.style.color      = '#065f46';
+    document.getElementById('f-mb-list').innerHTML = data.membro.map(n =>
+      `<div style="padding:7px 11px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:7px;font-size:13px;margin-bottom:6px;color:#166534">${_titulo(n)} <span style="font-size:10px;color:#6b7280;font-weight:400">(já registrado)</span></div>`
+    ).join('');
   } else {
     badgeMb.textContent = 'pendente';
     badgeMb.style.background = '#fee2e2';
@@ -724,17 +673,6 @@ function _mostrarErro(msg) {
 
 async function enviar() {
   if (!_minSel) return;
-
-  // Verifica duplo envio — consulta novamente o banco
-  const rCheck = await fetch(
-    `${SB_URL}/rest/v1/nomeados?ano=eq.${ANO}&orgao=eq.${encodeURIComponent(_minSel._orgao)}&deleted_at=is.null&limit=1`,
-    { headers: HDR }
-  );
-  const exist = rCheck.ok ? await rCheck.json() : [];
-  if (exist.length) {
-    _mostrarErro('Este ministério já possui indicações registradas para 2027. Para alterações, entre em contato com a secretaria.');
-    return;
-  }
 
   const rows = [];
   const gov  = _isGoverno(_minSel);
