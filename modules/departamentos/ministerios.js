@@ -3166,18 +3166,17 @@
     btn.disabled = true; btn.textContent = 'Salvando...';
 
     const nomePessoa = (_pessoasCache || []).find(p => p.id === pessoaId)?.nome || '';
-    const payload = Object.assign({
-      ministerio_id: _ministerioAtual,
+    const payload = {
       pessoa_id:     pessoaId,
       nome:          nomePessoa,
       nivel:         'membro',
+      tipo_nomeacao: 'membro',
       cargo:         (document.getElementById('mmb-funcao').value || 'Membro').trim(),
       orgao:         _ministerioDataAtual?.nome || '',
       orgao_tipo:    'ministerio',
       status:        document.getElementById('mmb-status').value || 'ativo',
-      origem:        'lideranca',
       ano:           (() => { const n = new Date(); return n.getMonth() >= 9 ? n.getFullYear() + 1 : n.getFullYear(); })(),
-    }, _auditInsert());
+    };
 
     try {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/nomeados`, {
