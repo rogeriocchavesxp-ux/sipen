@@ -1698,21 +1698,26 @@
 
     if (!nom26.length) { T('Sem dados', `Nenhum nomeado encontrado em ${anoBase}.`); return; }
 
+    const _norm = s => (s || '').trim().toLowerCase()
+      .normalize('NFD').replace(/\p{Diacritic}/gu, '');
+
     // Agrupa 2026 por orgao → lista de pessoas
     const orgaos26 = {};
     nom26.forEach(r => {
       const k = (r.orgao || '').trim();
       if (!k) return;
-      (orgaos26[k] = orgaos26[k] || []).push(r);
+      const kn = _norm(k);
+      if (!orgaos26[kn]) orgaos26[kn] = { label: k, pessoas: [] };
+      orgaos26[kn].pessoas.push(r);
     });
 
-    // Orgaos que JÁ têm alguém em 2027
-    const comNomeados27 = new Set(nom27.map(r => (r.orgao || '').trim()).filter(Boolean));
+    // Orgaos que JÁ têm alguém em 2027 (normalizado)
+    const comNomeados27 = new Set(nom27.map(r => _norm(r.orgao)).filter(Boolean));
 
     // Faltantes: estavam em 2026, nenhum em 2027
     const vazios = Object.keys(orgaos26)
-      .filter(o => !comNomeados27.has(o))
-      .sort();
+      .filter(kn => !comNomeados27.has(kn))
+      .sort((a, b) => orgaos26[a].label.localeCompare(orgaos26[b].label, 'pt-BR'));
 
     if (!vazios.length) {
       T('Tudo preenchido!', `Todos os ministérios de ${anoBase} já têm nomeados em ${anoAlvo}.`);
@@ -1721,8 +1726,8 @@
 
     const hoje = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' });
 
-    const linhas = vazios.map(orgao => {
-      const pessoas26 = orgaos26[orgao];
+    const linhas = vazios.map(kn => {
+      const { label, pessoas: pessoas26 } = orgaos26[kn];
       const nomes = pessoas26
         .slice().sort((a, b) => _nivelOrdem(a) - _nivelOrdem(b))
         .map(p => `<tr>
@@ -1731,7 +1736,7 @@
         </tr>`).join('');
       return `
         <tr style="background:#fafafa;border-top:2px solid #e9e9e9">
-          <td colspan="2" style="padding:10px 8px 4px;font-size:12px;font-weight:700;color:#1a1a1a">${orgao}</td>
+          <td colspan="2" style="padding:10px 8px 4px;font-size:12px;font-weight:700;color:#1a1a1a">${label}</td>
         </tr>
         <tr>
           <td colspan="2" style="padding:0 8px 2px">
