@@ -9,10 +9,10 @@
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f5f7;color:#1a1a1a;min-height:100vh}
 
 /* ── Header ── */
-.header{background:#1a2744;color:#fff;padding:20px 16px 18px;text-align:center}
-.header-logo{height:36px;margin-bottom:10px;opacity:.9}
-.header-title{font-size:18px;font-weight:700;line-height:1.2}
-.header-sub{font-size:12px;color:rgba(255,255,255,.65);margin-top:4px}
+.header{background:#e8f5e9;color:#1b5e20;padding:24px 16px 20px;text-align:center;border-bottom:1px solid #c8e6c9}
+.header-logo{height:72px;margin-bottom:12px}
+.header-title{font-size:18px;font-weight:700;line-height:1.2;color:#1b5e20}
+.header-sub{font-size:12px;color:#4caf50;margin-top:4px}
 
 /* ── Container ── */
 .ct{max-width:600px;margin:0 auto;padding:16px}
@@ -237,12 +237,32 @@ async function init() {
     const [rMin, rSoc, rNom] = await Promise.all([
       fetch(`${SB_URL}/rest/v1/ministerios?ativo=eq.true&select=id,nome&order=nome.asc`, { headers: HDR }),
       fetch(`${SB_URL}/rest/v1/sociedades?ativo=eq.true&select=id,sigla,nome,orgao&order=nome.asc`, { headers: HDR }),
-      fetch(`${SB_URL}/rest/v1/nomeados?ano=eq.${ANO}&deleted_at=is.null&select=orgao,nivel,funcao_lider,tipo_nomeacao,nome&limit=2000`, { headers: HDR }),
+      fetch(`${SB_URL}/rest/v1/nomeados?ano=eq.${ANO}&deleted_at=is.null&select=orgao,nivel,funcao_lider,tipo_nomeacao,nome,cargo&limit=2000`, { headers: HDR }),
     ]);
 
     const mins = rMin.ok ? await rMin.json() : [];
     const socs = rSoc.ok ? await rSoc.json() : [];
-    const noms = rNom.ok ? await rNom.json() : [];
+
+    if (!rNom.ok) {
+      // RLS: anon sem permissão de leitura — mostra aviso e lista sem status de pendência
+      document.getElementById('lista-ct').innerHTML = `
+        <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:9px;padding:14px 16px;font-size:12px;color:#856404;margin-bottom:16px">
+          <strong>Atenção (configuração pendente):</strong> Não foi possível verificar quais ministérios já têm nomeações registradas.<br>
+          Execute no Supabase SQL Editor:<br>
+          <code style="display:block;margin-top:6px;background:#f8f9fa;padding:6px 8px;border-radius:4px;font-size:11px">
+            CREATE POLICY "anon_read_nomeados_2027" ON public.nomeados FOR SELECT TO anon USING (deleted_at IS NULL AND ano = 2027);
+          </code>
+        </div>`;
+      mins.forEach(m => { m._tipo = 'ministerio'; m._orgao = m.nome; });
+      socs.forEach(s => { s._tipo = 'sociedade'; s._orgao = s.orgao || s.nome; s.nome = s.sigla ? `${s.sigla} — ${s.nome}` : s.nome; });
+      _mins = [...mins, ...socs];
+      const listaCt = document.getElementById('lista-ct');
+      listaCt.innerHTML += `<div class="sec-label">Ministérios (${_mins.length})</div>` +
+        _mins.map(m => `<div class="min-card" onclick="abrirForm(${m.id})"><div class="min-card-ic min-card-ic-open">⚑</div><div class="min-card-body"><div class="min-card-nome">${m.nome}</div></div><div class="min-card-arrow">›</div></div>`).join('');
+      return;
+    }
+
+    const noms = await rNom.json();
 
     mins.forEach(m => { m._tipo = 'ministerio'; m._orgao = m.nome; });
     socs.forEach(s => {
@@ -257,12 +277,26 @@ async function init() {
     noms.forEach(r => {
       const kn = _norm(r.orgao);
       if (!_nom27[kn]) _nom27[kn] = { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[] };
-      const nivel = r.nivel || r.funcao_lider || '';
-      if      (nivel === 'supervisor')  _nom27[kn].supervisor.push(r.nome);
-      else if (nivel === 'coordenador') _nom27[kn].coordenador.push(r.nome);
-      else if (nivel === 'conselheiro') _nom27[kn].conselheiro.push(r.nome);
-      else if (nivel === 'lider_area')  _nom27[kn].lider_area.push(r.nome);
-      else if (r.tipo_nomeacao === 'membro') _nom27[kn].membro.push(r.nome);
+      const nivel  = _norm(r.nivel || '');
+      const funcao = _norm(r.funcao_lider || '');
+      const tipo   = _norm(r.tipo_nomeacao || '');
+      const cargo  = _norm(r.cargo || '');
+      const chave  = nivel || funcao || cargo;
+
+      if      (chave.includes('supervisor') || chave === 'pastor')
+                                                  _nom27[kn].supervisor.push(r.nome);
+      else if (chave.includes('coordenador') || chave.includes('coordena'))
+                                                  _nom27[kn].coordenador.push(r.nome);
+      else if (chave.includes('conselheiro'))      _nom27[kn].conselheiro.push(r.nome);
+      else if (chave.includes('lider_area') || chave.includes('lider de area') || chave.includes('lideranca'))
+                                                  _nom27[kn].lider_area.push(r.nome);
+      else if (tipo === 'membro' || nivel === 'membro')
+                                                  _nom27[kn].membro.push(r.nome);
+      // governo (presidente, vice, secretario, tesoureiro) → conta como supervisão
+      else if (['presidente','vice_presidente','secretario','tesoureiro','governo'].includes(nivel) || tipo === 'governo')
+                                                  _nom27[kn].supervisor.push(r.nome);
+      // qualquer outro líder nomeado → coordenador
+      else if (tipo === 'lider')                  _nom27[kn].coordenador.push(r.nome);
     });
 
     renderLista();
