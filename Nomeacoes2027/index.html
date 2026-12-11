@@ -323,15 +323,17 @@ function _isGoverno(m) {
 /* ── Inicialização ─────────────────────────────────────────── */
 async function init() {
   try {
-    const [rMin, rSoc, rNom, rNom26] = await Promise.all([
-      fetch(`${SB_URL}/rest/v1/ministerios?ativo=eq.true&select=id,nome,tipo&order=nome.asc`, { headers: HDR }),
-      fetch(`${SB_URL}/rest/v1/sociedades?ativo=eq.true&select=id,sigla,nome,orgao,tipo&order=nome.asc`, { headers: HDR }),
+    const [rMin, rSoc, rCon, rNom, rNom26] = await Promise.all([
+      fetch(`${SB_URL}/rest/v1/ministerios?ativo=eq.true&select=id,nome&order=nome.asc`, { headers: HDR }),
+      fetch(`${SB_URL}/rest/v1/sociedades?ativo=eq.true&select=id,sigla,nome,orgao&order=nome.asc`, { headers: HDR }),
+      fetch(`${SB_URL}/rest/v1/congregacoes?deleted_at=is.null&select=id,nome&order=nome.asc`, { headers: HDR }),
       fetch(`${SB_URL}/rest/v1/nomeados?ano=eq.${ANO}&deleted_at=is.null&select=id,orgao,nivel,funcao_lider,tipo_nomeacao,nome,cargo,suborgao,pessoa_id&limit=2000`, { headers: HDR }),
       fetch(`${SB_URL}/rest/v1/nomeados?ano=eq.2026&deleted_at=is.null&select=id,orgao,nivel,funcao_lider,tipo_nomeacao,nome,cargo,suborgao,pessoa_id&limit=2000`, { headers: HDR }),
     ]);
 
     const mins = rMin.ok ? await rMin.json() : [];
     const socs = rSoc.ok ? await rSoc.json() : [];
+    const cons = rCon.ok ? await rCon.json() : [];
 
     if (!rNom.ok) {
       // RLS: anon sem permissão de leitura — mostra aviso e lista sem status de pendência
@@ -343,9 +345,10 @@ async function init() {
             CREATE POLICY "anon_read_nomeados_2027" ON public.nomeados FOR SELECT TO anon USING (deleted_at IS NULL AND ano = 2027);
           </code>
         </div>`;
-      mins.forEach(m => { m._tipo = 'ministerio'; m._orgao = m.nome; m._db_tipo = m.tipo || ''; });
-      socs.forEach(s => { s._tipo = 'sociedade'; s._orgao = s.orgao || s.nome; s._db_tipo = s.tipo || ''; s.nome = s.sigla ? `${s.sigla} — ${s.nome}` : s.nome; });
-      _mins = [...mins, ...socs];
+      mins.forEach(m => { m._tipo = 'ministerio'; m._orgao = m.nome; });
+      socs.forEach(s => { s._tipo = 'sociedade'; s._orgao = s.orgao || s.nome; s.nome = s.sigla ? `${s.sigla} — ${s.nome}` : s.nome; });
+      cons.forEach(c => { c._tipo = 'congregacao'; c._orgao = c.nome; });
+      _mins = [...mins, ...socs, ...cons];
       const listaCt = document.getElementById('lista-ct');
       listaCt.innerHTML += `<div class="sec-label">Ministérios (${_mins.length})</div>` +
         _mins.map(m => `<div class="min-card" onclick="abrirForm(${m.id})"><div class="min-card-ic min-card-ic-open">⚑</div><div class="min-card-body"><div class="min-card-nome">${m.nome}</div></div><div class="min-card-arrow">›</div></div>`).join('');
@@ -354,14 +357,14 @@ async function init() {
 
     const noms = await rNom.json();
 
-    mins.forEach(m => { m._tipo = 'ministerio'; m._orgao = m.nome; m._db_tipo = m.tipo || ''; });
+    mins.forEach(m => { m._tipo = 'ministerio'; m._orgao = m.nome; });
     socs.forEach(s => {
-      s._tipo     = 'sociedade';
-      s._orgao    = s.orgao || s.nome;
-      s._db_tipo  = s.tipo || '';
-      s.nome      = s.sigla ? `${s.sigla} — ${s.nome}` : s.nome;
+      s._tipo  = 'sociedade';
+      s._orgao = s.orgao || s.nome;
+      s.nome   = s.sigla ? `${s.sigla} — ${s.nome}` : s.nome;
     });
-    _mins = [...mins, ...socs];
+    cons.forEach(c => { c._tipo = 'congregacao'; c._orgao = c.nome; });
+    _mins = [...mins, ...socs, ...cons];
 
     // Indexa lista de nomeados em um dicionário por orgao normalizado
     function _indexar(lista) {
