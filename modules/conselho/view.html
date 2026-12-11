@@ -236,6 +236,7 @@
         <select id="nom-ano-sel" onchange="nomFiltrarAno(this.value)" style="background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:12px;padding:5px 10px;cursor:pointer;outline:none">
           <option value="2026">2026</option>
         </select>
+        <button class="tbt" onclick="nomRelatorioVazios(+document.getElementById('nom-ano-sel')?.value - 1, +document.getElementById('nom-ano-sel')?.value)">⚠ Pendentes</button>
         <button class="tbt" onclick="nomMenuExportar(this)">⬇ Exportar</button>
         <button class="tbt" onclick="relLidAbrirRelatorio(+document.getElementById('nom-ano-sel')?.value)">⎙ Relatório</button>
         <button class="tbt" onclick="nomDuplicarAno()">Duplicar ano</button>

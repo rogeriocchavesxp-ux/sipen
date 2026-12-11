@@ -1677,12 +1677,139 @@
   window.nomCarregarSetores  = nomCarregarSetores;
   window.nomSalvarRegistro   = nomSalvarRegistro;
   window.nomBuscarPessoa     = nomBuscarPessoa;
+  /* ── Relatório: ministérios sem nomeações ─────────────────── */
+
+  async function nomRelatorioVazios(anoBase, anoAlvo) {
+    anoBase = anoBase || (_anoAtivo > new Date().getFullYear() ? _anoAtivo - 1 : new Date().getFullYear() - 1);
+    anoAlvo = anoAlvo || anoBase + 1;
+
+    T('Aguarde', `Comparando ${anoBase} → ${anoAlvo}…`);
+
+    const hdrs = apiHeaders();
+    const api  = apiBaseUrl();
+
+    const [r26, r27] = await Promise.all([
+      fetch(`${api}/rest/v1/nomeados?ano=eq.${anoBase}&deleted_at=is.null&limit=2000`, { headers: hdrs }),
+      fetch(`${api}/rest/v1/nomeados?ano=eq.${anoAlvo}&deleted_at=is.null&limit=2000`, { headers: hdrs }),
+    ]);
+
+    const nom26 = r26.ok ? await r26.json() : [];
+    const nom27 = r27.ok ? await r27.json() : [];
+
+    if (!nom26.length) { T('Sem dados', `Nenhum nomeado encontrado em ${anoBase}.`); return; }
+
+    // Agrupa 2026 por orgao → lista de pessoas
+    const orgaos26 = {};
+    nom26.forEach(r => {
+      const k = (r.orgao || '').trim();
+      if (!k) return;
+      (orgaos26[k] = orgaos26[k] || []).push(r);
+    });
+
+    // Orgaos que JÁ têm alguém em 2027
+    const comNomeados27 = new Set(nom27.map(r => (r.orgao || '').trim()).filter(Boolean));
+
+    // Faltantes: estavam em 2026, nenhum em 2027
+    const vazios = Object.keys(orgaos26)
+      .filter(o => !comNomeados27.has(o))
+      .sort();
+
+    if (!vazios.length) {
+      T('Tudo preenchido!', `Todos os ministérios de ${anoBase} já têm nomeados em ${anoAlvo}.`);
+      return;
+    }
+
+    const hoje = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' });
+
+    const linhas = vazios.map(orgao => {
+      const pessoas26 = orgaos26[orgao];
+      const nomes = pessoas26
+        .slice().sort((a, b) => _nivelOrdem(a) - _nivelOrdem(b))
+        .map(p => `<tr>
+          <td style="padding:4px 8px;color:#333;font-size:11px">${nomePropio(p.nome) || '—'}</td>
+          <td style="padding:4px 8px;color:#777;font-size:11px">${p.cargo || '—'}</td>
+        </tr>`).join('');
+      return `
+        <tr style="background:#fafafa;border-top:2px solid #e9e9e9">
+          <td colspan="2" style="padding:10px 8px 4px;font-size:12px;font-weight:700;color:#1a1a1a">${orgao}</td>
+        </tr>
+        <tr>
+          <td colspan="2" style="padding:0 8px 2px">
+            <span style="font-size:10px;color:#888;font-style:italic">${anoBase}: ${pessoas26.length} pessoa${pessoas26.length !== 1 ? 's' : ''} — sem nenhuma nomeação para ${anoAlvo} ainda</span>
+          </td>
+        </tr>
+        ${nomes}`;
+    }).join('');
+
+    const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ministérios sem nomeações ${anoAlvo}</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0 }
+  body { font-family:'Helvetica Neue',Arial,sans-serif; color:#1a1a1a; background:#fff; padding:32px 40px; max-width:720px; margin:0 auto }
+  h1 { font-size:20px; font-weight:800; color:#1a1a1a; margin-bottom:4px }
+  .sub { font-size:12px; color:#666; margin-bottom:24px }
+  .aviso { background:#fff8e1; border-left:3px solid #f59e0b; padding:12px 16px; border-radius:0 6px 6px 0; margin-bottom:24px; font-size:12px; color:#78350f }
+  table { width:100%; border-collapse:collapse; margin-bottom:8px }
+  th { font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; color:#999; padding:4px 8px; border-bottom:1px solid #e0e0e0; text-align:left }
+  .rodape { margin-top:32px; padding-top:16px; border-top:1px solid #e0e0e0; font-size:11px; color:#999 }
+  .total { background:#f3f4f6; border-radius:6px; padding:10px 14px; margin-bottom:24px; font-size:12px }
+  .total strong { color:#d97706 }
+  @media print { body { padding:20px 24px } }
+</style>
+</head>
+<body>
+  <h1>Ministérios sem nomeações — ${anoAlvo}</h1>
+  <p class="sub">Gerado em ${hoje} · Base de referência: nomeações de ${anoBase}</p>
+
+  <div class="aviso">
+    <strong>Prezados líderes,</strong><br>
+    Os ministérios listados abaixo <strong>ainda não possuem nenhum nomeado registrado para ${anoAlvo}</strong>.
+    Por favor, encaminhe os nomes dos responsáveis à secretaria da igreja para que as nomeações possam ser oficializadas.
+  </div>
+
+  <div class="total">
+    <strong>${vazios.length}</strong> ministério${vazios.length !== 1 ? 's' : ''} pendente${vazios.length !== 1 ? 's' : ''} de ${anoBase === anoAlvo - 1 ? anoBase : ''} (de um total de ${Object.keys(orgaos26).length} com nomeações em ${anoBase})
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Ministério / Órgão</th>
+        <th>Cargo (referência ${anoBase})</th>
+      </tr>
+    </thead>
+    <tbody>${linhas}</tbody>
+  </table>
+
+  <div class="rodape">
+    Relatório gerado pelo SIPEN — Sistema de Gestão da IPPenha · ${hoje}
+  </div>
+</body>
+</html>`;
+
+    const w = window.open('', '_blank');
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+  }
+
+  function _nivelOrdem(r) {
+    const ORD = ['supervisor','presidente','vice_presidente','coordenador','secretario','tesoureiro','lider_area'];
+    const n = r.nivel || r.funcao_lider || '';
+    const i = ORD.indexOf(n);
+    return i === -1 ? 99 : i;
+  }
+
   window.nomSelecionarPessoa = nomSelecionarPessoa;
   window.nomDuplicarAno      = nomDuplicarAno;
   window.nomDupMarcarTodos   = nomDupMarcarTodos;
   window.nomConfirmarDuplicacao = nomConfirmarDuplicacao;
   window.nomDuplicarOrgao    = nomDuplicarOrgao;
   window.nomBuscarLista      = nomBuscarLista;
+  window.nomRelatorioVazios  = nomRelatorioVazios;
   window._el                 = window._el || ((id) => document.getElementById(id));
 
   window.oficialNovoRegistro     = oficialNovoRegistro;
