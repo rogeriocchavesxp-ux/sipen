@@ -1794,6 +1794,7 @@
     w.document.write(html);
     w.document.close();
     w.focus();
+    setTimeout(() => w.print(), 400);
   }
 
   function _nivelOrdem(r) {
