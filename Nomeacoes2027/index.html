@@ -1198,7 +1198,7 @@ async function confirmarPendencias() {
     };
     const resp = await fetch(`${SB_URL}/rest/v1/nomeados`, {
       method: 'POST',
-      headers: Object.assign({}, _hdrJson(), { 'Prefer': 'return=minimal' }),
+      headers: Object.assign({}, HDRS, { 'Prefer': 'return=minimal' }),
       body: JSON.stringify(payload),
     });
     if (!resp.ok) throw new Error(await resp.text());
