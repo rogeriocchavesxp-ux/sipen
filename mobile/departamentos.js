@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ════════════════════════════════════════════════════
    SIPEN Mobile — Módulo Departamentos
    mobile/departamentos.js · v1.5.0
@@ -57,14 +58,14 @@
     const h = apiHeaders();
     try {
       const pRows = await fetch(
-        `${apiBaseUrl()}/rest/v1/pessoas?auth_user_id=eq.${encodeURIComponent(uid)}&select=id&limit=1`,
+        `${apiBaseUrl()}/rest/v1/pessoas?auth_user_id=eq.${encodeURIComponent(_ns(uid))}&select=id&limit=1`,
         { headers: h }
       ).then(r => r.ok ? r.json() : []);
       if (!pRows?.[0]?.id) return;
       _mobPessoaId = pRows[0].id;
 
       const mRows = await fetch(
-        `${apiBaseUrl()}/rest/v1/membros?pessoa_id=eq.${encodeURIComponent(_mobPessoaId)}&status=eq.ativo&deleted_at=is.null&select=funcao&limit=1`,
+        `${apiBaseUrl()}/rest/v1/membros?pessoa_id=eq.${encodeURIComponent(_ns(_mobPessoaId))}&status=eq.ativo&deleted_at=is.null&select=funcao&limit=1`,
         { headers: h }
       ).then(r => r.ok ? r.json() : []);
       if (mRows?.[0]) {
@@ -274,7 +275,7 @@
     let m = (_cache?.ministerios || []).find(x => String(x.id) === String(params?.id));
     if (!m) {
       const [d] = await fetch(
-        `${apiBaseUrl()}/rest/v1/ministerios?id=eq.${encodeURIComponent(params.id)}&select=id,nome,descricao,tipo,categoria&limit=1`,
+        `${apiBaseUrl()}/rest/v1/ministerios?id=eq.${encodeURIComponent(_ns(params.id))}&select=id,nome,descricao,tipo,categoria&limit=1`,
         { headers: apiHeaders() }
       ).then(r => r.json());
       m = d;
@@ -286,10 +287,10 @@
     const ic  = cfg.ic;
 
     const [rLid, rMem, rUserNivel] = await Promise.all([
-      fetch(`${apiBaseUrl()}/rest/v1/nomeados?ministerio_id=eq.${encodeURIComponent(m.id)}&nivel=in.(supervisor,coordenador,conselheiro)&status=eq.ativo&deleted_at=is.null&select=nivel,nome,cargo&order=nivel.asc`, { headers: apiHeaders() }),
-      fetch(`${apiBaseUrl()}/rest/v1/nomeados?ministerio_id=eq.${encodeURIComponent(m.id)}&nivel=eq.membro&status=eq.ativo&deleted_at=is.null&select=nome&order=nome.asc&limit=60`, { headers: { ...apiHeaders(), 'Prefer':'count=exact' } }),
+      fetch(`${apiBaseUrl()}/rest/v1/nomeados?ministerio_id=eq.${encodeURIComponent(_ns(m.id))}&nivel=in.(supervisor,coordenador,conselheiro)&status=eq.ativo&deleted_at=is.null&select=nivel,nome,cargo&order=nivel.asc`, { headers: apiHeaders() }),
+      fetch(`${apiBaseUrl()}/rest/v1/nomeados?ministerio_id=eq.${encodeURIComponent(_ns(m.id))}&nivel=eq.membro&status=eq.ativo&deleted_at=is.null&select=nome&order=nome.asc&limit=60`, { headers: { ...apiHeaders(), 'Prefer':'count=exact' } }),
       (_mobPessoaId && !_mobIsAdmin)
-        ? fetch(`${apiBaseUrl()}/rest/v1/nomeados?ministerio_id=eq.${encodeURIComponent(m.id)}&pessoa_id=eq.${encodeURIComponent(_mobPessoaId)}&status=eq.ativo&deleted_at=is.null&select=nivel&limit=1`, { headers: apiHeaders() })
+        ? fetch(`${apiBaseUrl()}/rest/v1/nomeados?ministerio_id=eq.${encodeURIComponent(_ns(m.id))}&pessoa_id=eq.${encodeURIComponent(_ns(_mobPessoaId))}&status=eq.ativo&deleted_at=is.null&select=nivel&limit=1`, { headers: apiHeaders() })
         : Promise.resolve(null),
     ]);
 
@@ -320,7 +321,7 @@
     let s = (_cache?.sociedades || []).find(x => String(x.id) === String(params?.id));
     if (!s) {
       const [d] = await fetch(
-        `${apiBaseUrl()}/rest/v1/sociedades?id=eq.${encodeURIComponent(params.id)}&select=id,nome,sigla,orgao,ic,descricao&limit=1`,
+        `${apiBaseUrl()}/rest/v1/sociedades?id=eq.${encodeURIComponent(_ns(params.id))}&select=id,nome,sigla,orgao,ic,descricao&limit=1`,
         { headers: apiHeaders() }
       ).then(r => r.json());
       s = d;
@@ -329,9 +330,9 @@
 
     const orgao = params._orgao || s.orgao;
     const [rLid, rUserNivel] = await Promise.all([
-      fetch(`${apiBaseUrl()}/rest/v1/nomeados?orgao_tipo=eq.sociedade&orgao=eq.${encodeURIComponent(orgao)}&status=eq.ativo&deleted_at=is.null&select=nome,cargo,tipo_nomeacao&order=tipo_nomeacao.asc,nome.asc`, { headers: apiHeaders() }),
+      fetch(`${apiBaseUrl()}/rest/v1/nomeados?orgao_tipo=eq.sociedade&orgao=eq.${encodeURIComponent(_ns(orgao))}&status=eq.ativo&deleted_at=is.null&select=nome,cargo,tipo_nomeacao&order=tipo_nomeacao.asc,nome.asc`, { headers: apiHeaders() }),
       (_mobPessoaId && !_mobIsAdmin)
-        ? fetch(`${apiBaseUrl()}/rest/v1/nomeados?orgao_tipo=eq.sociedade&orgao=eq.${encodeURIComponent(orgao)}&pessoa_id=eq.${encodeURIComponent(_mobPessoaId)}&status=eq.ativo&deleted_at=is.null&select=nivel&limit=1`, { headers: apiHeaders() })
+        ? fetch(`${apiBaseUrl()}/rest/v1/nomeados?orgao_tipo=eq.sociedade&orgao=eq.${encodeURIComponent(_ns(orgao))}&pessoa_id=eq.${encodeURIComponent(_ns(_mobPessoaId))}&status=eq.ativo&deleted_at=is.null&select=nivel&limit=1`, { headers: apiHeaders() })
         : Promise.resolve(null),
     ]);
     const lideres   = rLid.ok ? await rLid.json() : [];
@@ -528,7 +529,7 @@
       res.innerHTML = '<div style="padding:10px 14px;font-size:13px;color:var(--tx3)">Buscando…</div>';
       try {
         const rows = await fetch(
-          `${apiBaseUrl()}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(q.trim())}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=15`,
+          `${apiBaseUrl()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(q.trim()))}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=15`,
           { headers: apiHeaders() }
         ).then(r => r.ok ? r.json() : []);
 
@@ -864,7 +865,7 @@
       let r;
       if (existing?.id) {
         r = await fetch(
-          `${apiBaseUrl()}/rest/v1/escala_musica?id=eq.${encodeURIComponent(existing.id)}`,
+          `${apiBaseUrl()}/rest/v1/escala_musica?id=eq.${encodeURIComponent(_ns(existing.id))}`,
           {
             method: 'PATCH',
             headers: { ...apiHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=representation' },

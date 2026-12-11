@@ -277,6 +277,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 </div>
 
 <script>
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ── Constantes ────────────────────────────────────────────── */
 const SB_URL = "https://erhwryfzpycahgsohhbh.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVyaHdyeWZ6cHljYWhnc29oaGJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyNjg2MTUsImV4cCI6MjA5MTg0NDYxNX0.T0hp90Bmufj6a3oUPq1vYcLiGx9YjyMaZiE38S0e3_8";
@@ -890,9 +891,9 @@ function acBuscar(input, pidId, dropId) {
 
   _acTimer = setTimeout(async () => {
     try {
-      const enc = encodeURIComponent(`*${q}*`);
+      const enc = encodeURIComponent(`*${_ns(q)}*`);
       const r   = await fetch(
-        `${SB_URL}/rest/v1/pessoas?nome=ilike.${enc}&deleted_at=is.null&select=id,nome&order=nome.asc&limit=10`,
+        `${SB_URL}/rest/v1/pessoas?nome_norm=ilike.${enc}&deleted_at=is.null&select=id,nome&order=nome.asc&limit=10`,
         { headers: HDR }
       );
       const lista = r.ok ? await r.json() : [];

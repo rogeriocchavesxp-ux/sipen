@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ═══════════════════════════════════════════════════════════════
    SIPEN — Módulo Nomeações Anuais
    nomeados.js · v2.6
@@ -1267,7 +1268,7 @@
     list.style.display = 'block';
 
     try {
-      const t   = encodeURIComponent(`*${termo}*`);
+      const t   = encodeURIComponent(`*${_ns(termo)}*`);
       const res = await fetch(
         `${apiBaseUrl()}/rest/v1/v_membros?nome=ilike.${t}&status=eq.ativo&select=pessoa_id,nome&order=nome.asc&limit=15`,
         { headers: apiHeaders() }
@@ -1457,7 +1458,7 @@
     }
     T('Aguarde', `Buscando "${orgaoNome}" em ${anoOrigem}…`);
 
-    const encoded = encodeURIComponent(`*${orgaoNome}*`);
+    const encoded = encodeURIComponent(`*${_ns(orgaoNome)}*`);
     const url = `${apiBaseUrl()}/rest/v1/nomeados?orgao=ilike.${encoded}&ano=eq.${anoOrigem}&deleted_at=is.null&limit=2000`;
 
     const res = await fetch(url, { headers: apiHeaders() });
@@ -1615,9 +1616,9 @@
     list.innerHTML = `<div style="padding:8px 12px;color:var(--tx3);font-size:11px">Buscando…</div>`;
     list.style.display = 'block';
     try {
-      const t   = encodeURIComponent(`*${termo}*`);
+      const t   = encodeURIComponent(`*${_ns(termo)}*`);
       const res = await fetch(
-        `${apiBaseUrl()}/rest/v1/pessoas?nome=ilike.${t}&select=id,nome&order=nome.asc&limit=15`,
+        `${apiBaseUrl()}/rest/v1/pessoas?nome_norm=ilike.${t}&select=id,nome&order=nome.asc&limit=15`,
         { headers: apiHeaders() }
       );
       const pessoas = res.ok ? await res.json() : [];

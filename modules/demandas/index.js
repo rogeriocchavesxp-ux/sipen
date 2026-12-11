@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ═══════════════════════════════════════════════════════
    SIPEN — Módulo Solicitações e Demandas
    demandas.js · v2.1
@@ -367,8 +368,8 @@ function fmtD(d) {
         orParts.push(`created_by.eq.${pessoaId}`);
       }
       if (nomeU) {
-        orParts.push(`solicitante_txt.ilike.*${encodeURIComponent(nomeU)}*`);
-        orParts.push(`responsavel_txt.ilike.*${encodeURIComponent(nomeU)}*`);
+        orParts.push(`solicitante_txt.ilike.*${encodeURIComponent(_ns(nomeU))}*`);
+        orParts.push(`responsavel_txt.ilike.*${encodeURIComponent(_ns(nomeU))}*`);
       }
       /* Pastores veem todas as demandas da área Pastoral */
       if ((u.perfil || "").toUpperCase() === "PASTORAL") {
@@ -1062,7 +1063,7 @@ function fmtD(d) {
     let rows = [];
     try {
       const res = await fetch(
-        `${base}/rest/v1/whatsapp_modulo_responsaveis?modulo=eq.${encodeURIComponent(modulo)}&ativo=eq.true` +
+        `${base}/rest/v1/whatsapp_modulo_responsaveis?modulo=eq.${encodeURIComponent(_ns(modulo))}&ativo=eq.true` +
         `&select=pessoa_id,pessoas(id,nome,whatsapp,telefone,celular)`,
         { headers: hdrs }
       );
@@ -2572,8 +2573,8 @@ function fmtD(d) {
       const ano = new Date().getFullYear();
       const hdrs = { apikey: key, Authorization: `Bearer ${tok}` };
       const [rVerba, rGasto] = await Promise.all([
-        fetch(`${url}/rest/v1/verbas_aprovadas?orgao=eq.${encodeURIComponent(orgao)}&ano=eq.${ano}&select=valor`, { headers: hdrs }),
-        fetch(`${url}/rest/v1/demandas?financial_data->>centro_custo=eq.${encodeURIComponent(orgao)}&area=eq.Financeiro&status=in.(Pago,PAGO)&select=financial_data`, { headers: hdrs }),
+        fetch(`${url}/rest/v1/verbas_aprovadas?orgao=eq.${encodeURIComponent(_ns(orgao))}&ano=eq.${ano}&select=valor`, { headers: hdrs }),
+        fetch(`${url}/rest/v1/demandas?financial_data->>centro_custo=eq.${encodeURIComponent(_ns(orgao))}&area=eq.Financeiro&status=in.(Pago,PAGO)&select=financial_data`, { headers: hdrs }),
       ]);
       const verbas = rVerba.ok ? await rVerba.json() : [];
       const pagas  = rGasto.ok ? await rGasto.json() : [];
@@ -2745,7 +2746,7 @@ function fmtD(d) {
         const hdrs = typeof apiHeaders  === "function" ? apiHeaders()  : {};
         if (!base) return;
         const res = await fetch(
-          `${base}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(q.trim())}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=8`,
+          `${base}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(q.trim()))}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=8`,
           { headers: hdrs }
         );
         if (!res.ok) { dd.style.display = "none"; return; }
@@ -2797,7 +2798,7 @@ function fmtD(d) {
         const hdrs = typeof apiHeaders  === "function" ? apiHeaders()  : {};
         if (!base) return;
         const res = await fetch(
-          `${base}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(q.trim())}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=8`,
+          `${base}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(q.trim()))}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=8`,
           { headers: hdrs }
         );
         if (!res.ok) { dd.style.display = "none"; return; }
@@ -3801,7 +3802,7 @@ function fmtD(d) {
     if (modulo) {
       try {
         const res = await fetch(
-          `${base}/rest/v1/whatsapp_modulo_responsaveis?modulo=eq.${encodeURIComponent(modulo)}&ativo=eq.true` +
+          `${base}/rest/v1/whatsapp_modulo_responsaveis?modulo=eq.${encodeURIComponent(_ns(modulo))}&ativo=eq.true` +
           `&select=pessoa_id,pessoas(id,nome,whatsapp,telefone,celular)`,
           { headers: hdrs }
         );

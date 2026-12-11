@@ -1514,6 +1514,7 @@ body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg);
 
 </div>
 <script>
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ── Supabase ──────────────────────────────────────────────── */
 const SB_URL = "https://erhwryfzpycahgsohhbh.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVyaHdyeWZ6cHljYWhnc29oaGJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyNjg2MTUsImV4cCI6MjA5MTg0NDYxNX0.T0hp90Bmufj6a3oUPq1vYcLiGx9YjyMaZiE38S0e3_8";
@@ -2668,9 +2669,9 @@ function nomBuscar(input, pidId, dropId) {
   if (q.length < 2) { nomAcFechar(dropId); return; }
   _nomAcTimer = setTimeout(async () => {
     try {
-      const enc = encodeURIComponent(`*${q}*`);
+      const enc = encodeURIComponent(`*${_ns(q)}*`);
       const r   = await fetch(
-        `${SB_URL}/rest/v1/pessoas?nome=ilike.${enc}&deleted_at=is.null&select=id,nome&order=nome.asc&limit=10`,
+        `${SB_URL}/rest/v1/pessoas?nome_norm=ilike.${enc}&deleted_at=is.null&select=id,nome&order=nome.asc&limit=10`,
         { headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY } }
       );
       if (!r.ok) return;

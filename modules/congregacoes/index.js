@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ═══════════════════════════════════════════════════════
    SIPEN — Congregações: UI e Lógica
    congregacoes.js · v2.0
@@ -884,7 +885,7 @@ async function abrirCongView(id){
   // Último recurso: busca direta por UUID, converte para formato JS e salva no cache
   if(!cong){
     try{
-      const r=await fetch(`${apiBaseUrl()}/rest/v1/congregacoes?id=eq.${encodeURIComponent(id)}&deleted_at=is.null&select=*`,{headers:apiHeaders()});
+      const r=await fetch(`${apiBaseUrl()}/rest/v1/congregacoes?id=eq.${encodeURIComponent(_ns(id))}&deleted_at=is.null&select=*`,{headers:apiHeaders()});
       if(r.ok){
         const rows=await r.json();
         if(Array.isArray(rows)&&rows.length>0){
@@ -982,7 +983,7 @@ function renderCongView(cong){
   (async () => {
     try {
       const anoAtivo = new Date().getFullYear();
-      const nomeCong = encodeURIComponent(cong.identificacao.nome);
+      const nomeCong = encodeURIComponent(_ns(cong.identificacao.nome));
       const url = `${apiBaseUrl()}/rest/v1/nomeados?orgao_tipo=eq.congregacao&orgao=ilike.${nomeCong}&deleted_at=is.null&ano=eq.${anoAtivo}&select=nome,funcao_lider,cargo`;
       const r = await fetch(url, { headers: apiHeaders() });
       if (!r.ok) return;
@@ -1044,7 +1045,7 @@ async function excluirCong(id){
   try{
     const tok=(typeof sipenToken==="function"&&sipenToken())?sipenToken():SUPABASE_ANON_KEY;
     const r=await fetch(
-      `${SUPABASE_URL.trim().replace(/\/$/,"")}/rest/v1/congregacoes?id=eq.${encodeURIComponent(id)}`,
+      `${SUPABASE_URL.trim().replace(/\/$/,"")}/rest/v1/congregacoes?id=eq.${encodeURIComponent(_ns(id))}`,
       {method:"DELETE",headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${tok}`,"Prefer":"return=minimal","Content-Type":"application/json"}}
     );
     if(!r.ok){ const t=await r.text(); console.error("excluirCong:",t); if(typeof T==="function") T("Erro ao excluir",t.slice(0,80)); return; }
@@ -1994,7 +1995,7 @@ const _MESES_PT = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho",
 async function _lancamentosLoad(congId) {
   if (!SUPABASE_URL || !congId) return [];
   try {
-    const url = `${apiBaseUrl()}/rest/v1/congregacao_lancamentos?congregacao_id=eq.${encodeURIComponent(congId)}&deleted_at=is.null&order=data.desc&limit=500`;
+    const url = `${apiBaseUrl()}/rest/v1/congregacao_lancamentos?congregacao_id=eq.${encodeURIComponent(_ns(congId))}&deleted_at=is.null&order=data.desc&limit=500`;
     const r = await fetch(url, { headers: apiHeaders() });
     if (!r.ok) return [];
     return await r.json();
@@ -2222,7 +2223,7 @@ async function _vmBuscar(){
   }
   res.innerHTML=`<div style="color:var(--tx3);font-size:11px;padding:20px 0;text-align:center">Buscando...</div>`;
   try{
-    const pUrl=`${apiBaseUrl()}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(q)}*&select=id,nome,email,telefone,data_nascimento&order=nome.asc&limit=30`;
+    const pUrl=`${apiBaseUrl()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(q)}*&select=id,nome,email,telefone,data_nascimento&order=nome.asc&limit=30`;
     const pRes=await fetch(pUrl,{headers:apiHeaders()});
     if(!pRes.ok){ res.innerHTML=`<div style="color:var(--rose);font-size:11px;padding:20px 0;text-align:center">Erro ao buscar membros</div>`; return; }
     const pessoas=await pRes.json();
@@ -2336,7 +2337,7 @@ window.desvincularMembroCong=desvincularMembroCong;
 async function _agendaLoad(congId){
   if(!congId) return [];
   try{
-    const url=`${apiBaseUrl()}/rest/v1/congregacao_agenda?congregacao_id=eq.${encodeURIComponent(congId)}&deleted_at=is.null&order=data.asc&limit=200`;
+    const url=`${apiBaseUrl()}/rest/v1/congregacao_agenda?congregacao_id=eq.${encodeURIComponent(_ns(congId))}&deleted_at=is.null&order=data.asc&limit=200`;
     const r=await fetch(url,{headers:apiHeaders()});
     if(!r.ok) return [];
     return await r.json();
@@ -2669,7 +2670,7 @@ let _reuEditId = null;
 async function _reunioesLoad(congId) {
   if (!SUPABASE_URL || !congId) return [];
   try {
-    const url = `${apiBaseUrl()}/rest/v1/cong_reunioes?congregacao_id=eq.${encodeURIComponent(congId)}&order=data.desc`;
+    const url = `${apiBaseUrl()}/rest/v1/cong_reunioes?congregacao_id=eq.${encodeURIComponent(_ns(congId))}&order=data.desc`;
     const r = await fetch(url, { headers: apiHeaders() });
     if (!r.ok) return [];
     return await r.json();

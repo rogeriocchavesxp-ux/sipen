@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ════════════════════════════════════════════════════
    SIPEN Mobile — Rede de Cuidado
    mobile/rede.js · v1.2.2
@@ -25,7 +26,7 @@
 
     try {
       const pRows = await fetch(
-        `${apiBaseUrl()}/rest/v1/pessoas?auth_user_id=eq.${encodeURIComponent(uid)}&select=id,nome&limit=1`,
+        `${apiBaseUrl()}/rest/v1/pessoas?auth_user_id=eq.${encodeURIComponent(_ns(uid))}&select=id,nome&limit=1`,
         { headers: apiHeaders() }
       ).then(r => r.ok ? r.json() : []);
 
@@ -34,7 +35,7 @@
       _perm.nome     = pRows[0].nome || '';
 
       const nRows = await fetch(
-        `${apiBaseUrl()}/rest/v1/nomeados?pessoa_id=eq.${encodeURIComponent(_perm.pessoaId)}&status=eq.ativo&deleted_at=is.null&select=funcao_lider,cargo&limit=10`,
+        `${apiBaseUrl()}/rest/v1/nomeados?pessoa_id=eq.${encodeURIComponent(_ns(_perm.pessoaId))}&status=eq.ativo&deleted_at=is.null&select=funcao_lider,cargo&limit=10`,
         { headers: apiHeaders() }
       ).then(r => r.ok ? r.json() : []);
 
@@ -144,7 +145,7 @@
     el.innerHTML = '<div style="padding:16px;text-align:center;font-size:12px;color:var(--tx3)">Buscando…</div>';
     try {
       const rows = await fetch(
-        `${apiBaseUrl()}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(termo)}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=20`,
+        `${apiBaseUrl()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(termo))}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=20`,
         { headers: apiHeaders() }
       ).then(r => r.ok ? r.json() : []);
 
@@ -311,7 +312,7 @@
 
     try {
       const vinculos = await fetch(
-        `${apiBaseUrl()}/rest/v1/v_rede_cuidado?cuidador_id=eq.${encodeURIComponent(perm.pessoaId)}&ativo=eq.true&select=id,cuidado_id,cuidado_nome&limit=10`,
+        `${apiBaseUrl()}/rest/v1/v_rede_cuidado?cuidador_id=eq.${encodeURIComponent(_ns(perm.pessoaId))}&ativo=eq.true&select=id,cuidado_id,cuidado_nome&limit=10`,
         { headers: apiHeaders() }
       ).then(r => r.ok ? r.json() : []);
 
@@ -551,7 +552,7 @@
         ).then(r => r.ok ? r.json() : []);
       } else if (perm.pessoaId) {
         rows = await fetch(
-          `${apiBaseUrl()}/rest/v1/rede_interacoes?cuidador_id=eq.${encodeURIComponent(perm.pessoaId)}&order=data_contato.desc,criado_em.desc&select=id,cuidador_id,cuidado_id,tipo,observacao,data_contato&limit=200`,
+          `${apiBaseUrl()}/rest/v1/rede_interacoes?cuidador_id=eq.${encodeURIComponent(_ns(perm.pessoaId))}&order=data_contato.desc,criado_em.desc&select=id,cuidador_id,cuidado_id,tipo,observacao,data_contato&limit=200`,
           { headers: apiHeaders() }
         ).then(r => r.ok ? r.json() : []);
       }

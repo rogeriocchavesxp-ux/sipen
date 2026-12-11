@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ── ESTADO: dias do evento em edição ───────────────────────── */
 let _agDiasState = [];
 
@@ -202,7 +203,7 @@ window._agBuscarPessoa = function(campo, query) {
   _agBuscaTimer[campo] = setTimeout(async () => {
     try {
       const res = await fetch(
-        `${apiBaseUrl()}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(q)}*&select=id,nome,whatsapp,celular,telefone&deleted_at=is.null&order=nome.asc&limit=8`,
+        `${apiBaseUrl()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(q)}*&select=id,nome,whatsapp,celular,telefone&deleted_at=is.null&order=nome.asc&limit=8`,
         { headers: apiHeaders() }
       );
       const rows = res.ok ? await res.json() : [];
@@ -248,7 +249,7 @@ async function _agPreencherTelSilent(campo, nome) {
   if (!nome) return;
   try {
     const res = await fetch(
-      `${apiBaseUrl()}/rest/v1/pessoas?nome=ilike.${encodeURIComponent(nome)}&select=whatsapp,celular,telefone&deleted_at=is.null&limit=1`,
+      `${apiBaseUrl()}/rest/v1/pessoas?nome_norm=ilike.${encodeURIComponent(_ns(nome))}&select=whatsapp,celular,telefone&deleted_at=is.null&limit=1`,
       { headers: apiHeaders() }
     );
     const rows = res.ok ? await res.json() : [];

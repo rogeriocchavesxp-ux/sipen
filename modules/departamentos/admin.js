@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ═══════════════════════════════════════════════════════
    SIPEN — Departamentos Administrativos
    dept-admin.js · v1.0
@@ -85,7 +86,7 @@ const DEPT_ADM = (function(){
 
   async function _carregarMembros(deptId){
     const rows = await _fetch(
-      `nomeados?dept_id=eq.${encodeURIComponent(deptId)}&status=eq.ativo&deleted_at=is.null&select=id,nivel,cargo,status,data_inicio,obs,pessoa_id,nome&order=nivel.asc,nome.asc`
+      `nomeados?dept_id=eq.${encodeURIComponent(_ns(deptId))}&status=eq.ativo&deleted_at=is.null&select=id,nivel,cargo,status,data_inicio,obs,pessoa_id,nome&order=nivel.asc,nome.asc`
     );
     return Array.isArray(rows) ? rows : [];
   }
@@ -231,7 +232,7 @@ const DEPT_ADM = (function(){
 
     try {
       if (id) {
-        await _fetch(`dept_administrativos?id=eq.${encodeURIComponent(id)}`, {
+        await _fetch(`dept_administrativos?id=eq.${encodeURIComponent(_ns(id))}`, {
           method: "PATCH",
           body: JSON.stringify({ nome, descricao: desc, status: stat, updated_at: new Date().toISOString() }),
         });
@@ -257,7 +258,7 @@ const DEPT_ADM = (function(){
   async function removerDept(deptId, nome) {
     if (!confirm(`Remover o departamento "${nome}"?\nEsta ação também removerá os vínculos de equipe.`)) return;
     try {
-      await _fetch(`dept_administrativos?id=eq.${encodeURIComponent(deptId)}`, { method: "DELETE" });
+      await _fetch(`dept_administrativos?id=eq.${encodeURIComponent(_ns(deptId))}`, { method: "DELETE" });
       if (typeof T === "function") T("Removido", `${nome} removido com sucesso.`);
       _depts = [];
       await load();
@@ -462,7 +463,7 @@ const DEPT_ADM = (function(){
   async function removerMembro(membroId, deptId, nome){
     if(!confirm(`Remover ${nome} deste departamento?`)) return;
     try{
-      await _fetch(`nomeados?id=eq.${encodeURIComponent(membroId)}`, {
+      await _fetch(`nomeados?id=eq.${encodeURIComponent(_ns(membroId))}`, {
         method: "PATCH",
         body: JSON.stringify({ status: 'inativo', encerrado_em: new Date().toISOString() }),
       });
@@ -652,7 +653,7 @@ window.minComDetalhe = async function(id) {
   if (!SUPABASE_URL) { T("Serviço indisponível", "Não foi possível conectar ao serviço. Contate o administrador."); return; }
   try {
     const res = await fetch(
-      `${apiBaseUrl()}/rest/v1/comissoes?id=eq.${encodeURIComponent(id)}&select=*&limit=1`,
+      `${apiBaseUrl()}/rest/v1/comissoes?id=eq.${encodeURIComponent(_ns(id))}&select=*&limit=1`,
       { headers: apiHeaders() }
     );
     if (!res.ok) throw new Error(await res.text());
@@ -767,7 +768,7 @@ async function _minComCarregarMembros(comissaoId) {
   if (!el) return;
   try {
     const res = await fetch(
-      `${apiBaseUrl()}/rest/v1/comissao_membros?comissao_id=eq.${encodeURIComponent(comissaoId)}&select=id,funcao,pessoa_id,pessoas(id,nome)&order=created_at.asc`,
+      `${apiBaseUrl()}/rest/v1/comissao_membros?comissao_id=eq.${encodeURIComponent(_ns(comissaoId))}&select=id,funcao,pessoa_id,pessoas(id,nome)&order=created_at.asc`,
       { headers: apiHeaders() }
     );
     if (!res.ok) throw new Error(await res.text());
@@ -805,7 +806,7 @@ function _minComRenderMembros(rows, comissaoId) {
 window._minComRemMembro = async function(vinculoId, comissaoId) {
   try {
     const res = await fetch(
-      `${apiBaseUrl()}/rest/v1/comissao_membros?id=eq.${encodeURIComponent(vinculoId)}`,
+      `${apiBaseUrl()}/rest/v1/comissao_membros?id=eq.${encodeURIComponent(_ns(vinculoId))}`,
       { method: "DELETE", headers: apiHeaders({ "Prefer": "return=minimal" }) }
     );
     if (!res.ok) throw new Error(await res.text());
@@ -827,7 +828,7 @@ window._minComBuscarPessoa = function(query, comissaoId) {
   _minComBuscaTimer = setTimeout(async () => {
     try {
       const res = await fetch(
-        `${apiBaseUrl()}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(query.trim())}*&select=id,nome&deleted_at=is.null&order=nome.asc&limit=8`,
+        `${apiBaseUrl()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(query.trim()))}*&select=id,nome&deleted_at=is.null&order=nome.asc&limit=8`,
         { headers: apiHeaders() }
       );
       if (!res.ok) { dd.style.display = "none"; return; }
@@ -904,7 +905,7 @@ window._minComSalvar = async function(id) {
 
   try {
     const res = await fetch(
-      `${apiBaseUrl()}/rest/v1/comissoes?id=eq.${encodeURIComponent(id)}`,
+      `${apiBaseUrl()}/rest/v1/comissoes?id=eq.${encodeURIComponent(_ns(id))}`,
       {
         method: "PATCH",
         headers: apiHeaders({ "Prefer": "return=minimal" }),

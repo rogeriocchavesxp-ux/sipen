@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ═══════════════════════════════════════════════════════
    SIPEN — WhatsApp: Listas de Comunicação
    listas.js · v1.0
@@ -497,7 +498,7 @@ const WA_LISTAS = (function () {
       if (!res) return;
       if (!q || q.length < 2) { res.innerHTML = ''; return; }
 
-      const pessoas = await _get(`/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(q)}*&select=id,nome,whatsapp,celular,telefone&order=nome&limit=8`);
+      const pessoas = await _get(`/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(q)}*&select=id,nome,whatsapp,celular,telefone&order=nome&limit=8`);
       res.innerHTML = pessoas.map(p => {
         const tel = _tel(p);
         return `

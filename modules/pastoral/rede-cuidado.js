@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* rede-cuidado.js — v1.0
  * Módulo: Rede de Cuidado Pastoral Progressivo
  * Requer: supabase-rede-cuidado.sql aplicado no Supabase
@@ -124,7 +125,7 @@
     if (!termo || termo.length < 2) return [];
     try {
       const rows = await _get(
-        `pessoas?nome=ilike.*${encodeURIComponent(termo)}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=20`
+        `pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(termo))}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=20`
       );
       return rows;
     } catch (e) {

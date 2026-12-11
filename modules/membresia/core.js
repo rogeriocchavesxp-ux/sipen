@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ══════════════════════════════════════════════════════
    MÓDULO MEMBRESIA — funções dedicadas v6.30.3
 ══════════════════════════════════════════════════════ */
@@ -612,7 +613,7 @@ async function anivBuscarPessoaAniv(term, listaId) {
     resultDiv.innerHTML = `<span style="font-size:11px;color:var(--tx3)">Buscando...</span>`;
     try {
       const r = await fetch(
-        `${base}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(term)}*&select=id,nome,whatsapp,celular&order=nome&limit=8`,
+        `${base}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(term))}*&select=id,nome,whatsapp,celular&order=nome&limit=8`,
         { headers: hdr }
       );
       const pessoas = r.ok ? await r.json() : [];

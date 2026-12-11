@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ═══════════════════════════════════════════════════════════════
    SIPEN — Relatório de Liderança
    relatorio-lideranca.js · v1.0
@@ -575,7 +576,7 @@
     _sugTimer = setTimeout(async () => {
       try {
         const res = await fetch(
-          `${_api()}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(val)}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
+          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
           { headers: _hdrs() }
         );
         const list = await res.json();
@@ -785,7 +786,7 @@
     _sugTimer = setTimeout(async () => {
       try {
         const res = await fetch(
-          `${_api()}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(val)}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
+          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
           { headers: _hdrs() }
         );
         const list = await res.json();
@@ -873,7 +874,7 @@
     _sugTimer = setTimeout(async () => {
       try {
         const res = await fetch(
-          `${_api()}/rest/v1/pessoas?nome=ilike.*${encodeURIComponent(val)}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
+          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
           { headers: _hdrs() }
         );
         const list = await res.json();

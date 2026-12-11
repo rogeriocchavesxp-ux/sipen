@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ═══════════════════════════════════════════════════════
    SIPEN — WhatsApp Admin Panel
    config-whatsapp.js · v2.0
@@ -247,7 +248,7 @@ const WA_CFG = (function(){
     el.innerHTML = `<div style="color:var(--tx3);font-size:11.5px;padding:8px 0">Carregando...</div>`;
 
     const rows = await _fetch(
-      `/rest/v1/whatsapp_modulo_responsaveis?select=id,ativo,pessoas(id,nome,celular,whatsapp,telefone)&modulo=eq.${encodeURIComponent(_respModalModulo)}&order=pessoas(nome)`
+      `/rest/v1/whatsapp_modulo_responsaveis?select=id,ativo,pessoas(id,nome,celular,whatsapp,telefone)&modulo=eq.${encodeURIComponent(_ns(_respModalModulo))}&order=pessoas(nome)`
     );
 
     if(!rows || !rows.length){
@@ -284,7 +285,7 @@ const WA_CFG = (function(){
 
     el.innerHTML = `<div style="color:var(--tx3);font-size:11px;padding:4px 0">Buscando...</div>`;
     const raw = await _fetch(
-      `/rest/v1/pessoas?select=id,nome,celular,whatsapp,telefone&nome=ilike.*${encodeURIComponent(q)}*&deleted_at=is.null&limit=20&order=nome`
+      `/rest/v1/pessoas?select=id,nome,celular,whatsapp,telefone&nome_norm=ilike.*${encodeURIComponent(q)}*&deleted_at=is.null&limit=20&order=nome`
     );
 
     if(!raw || !raw.length){
@@ -335,14 +336,14 @@ const WA_CFG = (function(){
   }
 
   async function removerResponsavel(id){
-    await _fetch(`/rest/v1/whatsapp_modulo_responsaveis?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+    await _fetch(`/rest/v1/whatsapp_modulo_responsaveis?id=eq.${encodeURIComponent(_ns(id))}`, { method: "DELETE" });
     if(typeof T === "function") T("Responsável removido", "");
     await _carregarListaResponsaveis();
     carregarModulos();
   }
 
   async function toggleModulo(modulo, ativo){
-    await _fetch(`/rest/v1/whatsapp_modulo_config?modulo=eq.${encodeURIComponent(modulo)}`, {
+    await _fetch(`/rest/v1/whatsapp_modulo_config?modulo=eq.${encodeURIComponent(_ns(modulo))}`, {
       method: "PATCH",
       body: JSON.stringify({ ativo }),
     });
@@ -385,8 +386,8 @@ const WA_CFG = (function(){
     const status = document.getElementById("wa-hist-status")?.value || "";
 
     let url = `/rest/v1/whatsapp_mensagens?select=*&order=criado_em.desc&limit=100`;
-    if(modulo) url += `&modulo=eq.${encodeURIComponent(modulo)}`;
-    if(status) url += `&status=eq.${encodeURIComponent(status)}`;
+    if(modulo) url += `&modulo=eq.${encodeURIComponent(_ns(modulo))}`;
+    if(status) url += `&status=eq.${encodeURIComponent(_ns(status))}`;
 
     const rows = await _fetch(url);
     if(!rows || !rows.length){
@@ -473,7 +474,7 @@ const WA_CFG = (function(){
   function closeTplModal(){ document.getElementById("wa-tpl-modal").classList.remove("on"); }
 
   async function toggleTemplate(id, ativo){
-    await _fetch(`/rest/v1/whatsapp_templates?id=eq.${encodeURIComponent(id)}`, {
+    await _fetch(`/rest/v1/whatsapp_templates?id=eq.${encodeURIComponent(_ns(id))}`, {
       method: "PATCH",
       body: JSON.stringify({ ativo }),
     });
@@ -493,7 +494,7 @@ const WA_CFG = (function(){
     }
 
     if(id){
-      await _fetch(`/rest/v1/whatsapp_templates?id=eq.${encodeURIComponent(id)}`, {
+      await _fetch(`/rest/v1/whatsapp_templates?id=eq.${encodeURIComponent(_ns(id))}`, {
         method: "PATCH",
         body: JSON.stringify({ chave, titulo, corpo, modulo }),
       });

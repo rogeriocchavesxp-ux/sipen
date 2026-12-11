@@ -1,3 +1,4 @@
+function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();}
 /* ════════════════════════════════════════════════════
    SIPEN Mobile — Módulo Congregações
    mobile/congregacoes.js · v2.2.0
@@ -29,7 +30,7 @@
 
       // 1. Pessoa
       const pRows = await fetch(
-        `${apiBaseUrl()}/rest/v1/pessoas?auth_user_id=eq.${encodeURIComponent(uid)}&select=id&limit=1`,
+        `${apiBaseUrl()}/rest/v1/pessoas?auth_user_id=eq.${encodeURIComponent(_ns(uid))}&select=id&limit=1`,
         { headers: h }
       ).then(r => r.ok ? r.json() : []);
       if (!pRows?.[0]?.id) return _perm;
@@ -37,7 +38,7 @@
 
       // 2. Papel em uma congregação
       const nRows = await fetch(
-        `${apiBaseUrl()}/rest/v1/nomeados?orgao_tipo=eq.congregacao&pessoa_id=eq.${encodeURIComponent(pessoaId)}&status=eq.ativo&deleted_at=is.null&select=orgao,funcao_lider,cargo&limit=1`,
+        `${apiBaseUrl()}/rest/v1/nomeados?orgao_tipo=eq.congregacao&pessoa_id=eq.${encodeURIComponent(_ns(pessoaId))}&status=eq.ativo&deleted_at=is.null&select=orgao,funcao_lider,cargo&limit=1`,
         { headers: h }
       ).then(r => r.ok ? r.json() : []);
       if (!nRows?.[0]) return _perm;
@@ -54,7 +55,7 @@
       // 3. ID da congregação pelo nome (estrutura existente usa orgao=nome)
       if (n.orgao) {
         const cRows = await fetch(
-          `${apiBaseUrl()}/rest/v1/congregacoes?nome=ilike.${encodeURIComponent(n.orgao)}&deleted_at=is.null&select=id,nome&limit=1`,
+          `${apiBaseUrl()}/rest/v1/congregacoes?nome=ilike.${encodeURIComponent(_ns(n.orgao))}&deleted_at=is.null&select=id,nome&limit=1`,
           { headers: h }
         ).then(r => r.ok ? r.json() : []);
         if (cRows?.[0]) {
@@ -209,11 +210,11 @@
 
       const [rCong, rCultos] = await Promise.all([
         fetch(
-          `${apiBaseUrl()}/rest/v1/congregacoes?id=eq.${encodeURIComponent(params.id)}&deleted_at=is.null&select=*&limit=1`,
+          `${apiBaseUrl()}/rest/v1/congregacoes?id=eq.${encodeURIComponent(_ns(params.id))}&deleted_at=is.null&select=*&limit=1`,
           { headers: apiHeaders() }
         ),
         fetch(
-          `${apiBaseUrl()}/rest/v1/congregacao_cultos?cong_id=eq.${encodeURIComponent(params.id)}&order=data.desc&limit=6`,
+          `${apiBaseUrl()}/rest/v1/congregacao_cultos?cong_id=eq.${encodeURIComponent(_ns(params.id))}&order=data.desc&limit=6`,
           { headers: apiHeaders() }
         ),
       ]);
@@ -566,7 +567,7 @@
 
     try {
       const r = await fetch(
-        `${apiBaseUrl()}/rest/v1/congregacoes?id=eq.${encodeURIComponent(congId)}`,
+        `${apiBaseUrl()}/rest/v1/congregacoes?id=eq.${encodeURIComponent(_ns(congId))}`,
         {
           method: 'PATCH',
           headers: { ...apiHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
@@ -609,7 +610,7 @@
 
     try {
       const r = await fetch(
-        `${apiBaseUrl()}/rest/v1/congregacoes?id=eq.${encodeURIComponent(congId)}`,
+        `${apiBaseUrl()}/rest/v1/congregacoes?id=eq.${encodeURIComponent(_ns(congId))}`,
         {
           method: 'PATCH',
           headers: { ...apiHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
@@ -775,7 +776,7 @@
 
     try {
       const r = await fetch(
-        `${apiBaseUrl()}/rest/v1/congregacoes?id=eq.${encodeURIComponent(congId)}`,
+        `${apiBaseUrl()}/rest/v1/congregacoes?id=eq.${encodeURIComponent(_ns(congId))}`,
         {
           method: 'PATCH',
           headers: { ...apiHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
