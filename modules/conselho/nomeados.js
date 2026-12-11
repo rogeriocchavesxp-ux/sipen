@@ -12,7 +12,8 @@
   let _anuais    = [];
   let _anoAtivo  = new Date().getFullYear();
   let _tabAtiva  = 'nomeacoes';
-  let _minTipos  = null; // cache: nome_upper → tipo (carregado sob demanda)
+  let _minTipos  = null;
+  let _filtro    = '';
 
   /* ── Helpers ──────────────────────────────────────────────── */
 
@@ -182,17 +183,17 @@
 
   /* ── Bloco colapsável (accordion nativo SIPEN) ───────────── */
 
-  function _bloco(uid, titulo, cor, _bg, pessoas, renderLinha) {
+  function _bloco(uid, titulo, cor, _bg, pessoas, renderLinha, expanded = false) {
     const qtd = pessoas.length;
     return `
       <div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:var(--rl);overflow:hidden;margin-bottom:6px">
-        <div class="ctit" onclick="nomToggle('${uid}')" style="margin-bottom:0;padding:12px 16px;cursor:pointer;user-select:none">
+        <div class="ctit" onclick="nomToggle('${uid}')" style="margin-bottom:0;padding:10px 14px;cursor:pointer;user-select:none">
           <span style="width:6px;height:6px;border-radius:50%;background:${cor};flex-shrink:0;display:inline-block"></span>
           ${titulo}
           <span class="csub">${qtd} pessoa${qtd !== 1 ? 's' : ''}</span>
-          <span id="${uid}-chev" style="margin-left:auto;color:var(--tx3);font-size:13px;transition:transform .2s;line-height:1">›</span>
+          <span id="${uid}-chev" style="margin-left:auto;color:var(--tx3);font-size:13px;transition:transform .2s;line-height:1;transform:${expanded ? 'rotate(90deg)' : ''}">›</span>
         </div>
-        <div id="${uid}-body" style="display:none;border-top:1px solid var(--bd1)">
+        <div id="${uid}-body" style="display:${expanded ? 'block' : 'none'};border-top:1px solid var(--bd1)">
           ${!qtd
             ? `<p style="padding:10px 16px;color:var(--tx3);font-size:11.5px;margin:0">Nenhum registro.</p>`
             : `<table class="tbl" style="margin:0">${pessoas.map(renderLinha).join('')}</table>`
@@ -262,7 +263,7 @@
 
       const blocos = NIVEL_ORDER
         .filter(n => byNivel[n]?.length)
-        .map(n => _bloco(`nom-gov-${idx}-${n}`, NIVEL_LABEL[n], NIVEL_COR[n] || 'var(--tx3)', '', byNivel[n], _linhaLider))
+        .map(n => _bloco(`nom-gov-${idx}-${n}`, NIVEL_LABEL[n], NIVEL_COR[n] || 'var(--tx3)', '', byNivel[n], _linhaLider, true))
         .join('');
 
       return `
@@ -370,12 +371,26 @@
     const container = _el('nom-main-container');
     if (!container) return;
 
-    const rows   = _rows;
+    const q    = _filtro.toLowerCase().trim();
+    const rows = q
+      ? _rows.filter(r =>
+          (r.nome   || '').toLowerCase().includes(q) ||
+          (r.cargo  || '').toLowerCase().includes(q) ||
+          (r.orgao  || '').toLowerCase().includes(q) ||
+          (r.suborgao || '').toLowerCase().includes(q)
+        )
+      : _rows;
+
     const anual  = _anuais.find(a => a.ano === _anoAtivo);
     const outros = rows.filter(r => r.tipo_nomeacao === 'outro');
 
-    if (!rows.length) {
-      container.innerHTML = `<div class="card"><p style="color:var(--tx3);font-size:11.5px;margin:0">Nenhum registro para ${_anoAtivo}. Use <strong>+ Novo Registro</strong> para cadastrar ou <strong>Duplicar ano anterior</strong> para copiar de outro ano.</p></div>`;
+    if (!_rows.length) {
+      container.innerHTML = `<div class="card"><p style="color:var(--tx3);font-size:11.5px;margin:0">Nenhum registro para ${_anoAtivo}. Use <strong>+ Novo</strong> para cadastrar ou <strong>Duplicar ano</strong> para copiar do ano anterior.</p></div>`;
+      return;
+    }
+
+    if (q && !rows.length) {
+      container.innerHTML = `<div class="card"><p style="color:var(--tx3);font-size:11.5px;margin:0">Nenhum resultado para "<strong>${q}</strong>".</p></div>`;
       return;
     }
 
@@ -384,46 +399,42 @@
       return `<span class="${MAP[status] || 'badge-justif'}">${_labelStatus(status)}</span>`;
     };
 
-    const govHtml = _renderSecaoGoverno(rows);
+    const _secDiv = (label) => `
+      <div style="display:flex;align-items:center;gap:10px;margin:16px 0 10px;padding-top:14px;border-top:1px solid var(--bd1)">
+        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);white-space:nowrap">${label}</span>
+        <span style="flex:1;height:1px;background:var(--bd1)"></span>
+      </div>`;
+
+    const govHtml  = _renderSecaoGoverno(rows);
+    const lidHtml  = _renderSecaoLideres(rows);
+    const outHtml  = outros.length ? _renderSecaoOutros(rows) : '';
+
+    const statusLine = anual ? `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--bd1)">
+        <span style="font-size:12px;font-weight:600;color:var(--tx1)">Nomeações ${anual.ano}</span>
+        ${anual.status ? _badge(anual.status) : ''}
+        ${anual.ata_origem ? `<span class="csub">${anual.ata_origem}</span>` : ''}
+        ${anual.periodo_inicio ? `<span class="csub">${_fmtPeriodo(anual.periodo_inicio, anual.periodo_fim)}</span>` : ''}
+      </div>` : '';
 
     container.innerHTML = `
-      ${anual ? `
-        <div class="alr" style="background:rgba(48,209,88,.06);border-color:rgba(48,209,88,.2)">
-          <span class="alr-i" style="color:var(--gr)">◎</span>
-          <div>
-            <strong style="color:var(--gr)">Nomeações ${anual.ano}</strong>
-            ${anual.status ? _badge(anual.status) : ''}
-            ${anual.ata_origem ? `<span class="csub" style="margin-left:6px">${anual.ata_origem}</span>` : ''}
-            ${anual.periodo_inicio ? `<span class="csub" style="margin-left:6px">${_fmtPeriodo(anual.periodo_inicio, anual.periodo_fim)}</span>` : ''}
-          </div>
-        </div>` : ''}
-
-      ${govHtml ? `
-        <div class="card" style="margin-bottom:10px;padding:14px 16px">
-          <div class="ctit" style="margin-bottom:10px;color:var(--sky)">Governo e Diretorias</div>
-          ${govHtml}
-        </div>` : ''}
-
-      <div class="card" style="margin-bottom:10px;padding:14px 16px">
-        <div class="ctit" style="margin-bottom:10px;color:var(--rose)">Líderes Ministeriais</div>
-        ${_renderSecaoLideres(rows)}
-      </div>
-
-      <div class="card" style="margin-bottom:10px;padding:14px 16px">
-        <div class="ctit" style="margin-bottom:6px;color:var(--teal)">Membros</div>
+      <div class="card" style="padding:14px 16px">
+        ${statusLine}
+        ${govHtml ? `${_secDiv('Governo e Diretorias')}${govHtml}` : ''}
+        ${_secDiv('Líderes Ministeriais')}
+        ${lidHtml}
+        ${_secDiv('Membros')}
         <div id="nom-membros-body"><div style="color:var(--tx3);font-size:12px;padding:8px 0">${_sp()}Carregando…</div></div>
-      </div>
+        ${outHtml ? `${_secDiv('Demais Órgãos')}${outHtml}` : ''}
+      </div>`;
 
-      ${outros.length ? `
-        <div class="card" style="margin-bottom:10px;padding:14px 16px">
-          <div class="ctit" style="margin-bottom:6px;color:var(--tx2)">Demais Órgãos</div>
-          ${_renderSecaoOutros(rows)}
-        </div>` : ''}
-    `;
-
-    // Preenche Membros de forma assíncrona (aguarda fetch de ministerios)
     const membrosEl = _el('nom-membros-body');
     if (membrosEl) membrosEl.innerHTML = await _renderSecaoMembros(rows);
+  }
+
+  function nomBuscarLista(q) {
+    _filtro = q || '';
+    _renderNomeacoes();
   }
 
   /* ── Render: Histórico ────────────────────────────────────── */
@@ -1671,6 +1682,7 @@
   window.nomDupMarcarTodos   = nomDupMarcarTodos;
   window.nomConfirmarDuplicacao = nomConfirmarDuplicacao;
   window.nomDuplicarOrgao    = nomDuplicarOrgao;
+  window.nomBuscarLista      = nomBuscarLista;
   window._el                 = window._el || ((id) => document.getElementById(id));
 
   window.oficialNovoRegistro     = oficialNovoRegistro;
