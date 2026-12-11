@@ -226,11 +226,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
           </div>
         </div>
 
-        <!-- Regular: Líderes de Área -->
+        <!-- Líderes de Área / Comissões (todos os tipos) -->
         <div class="campo" id="campo-la">
-          <label>Líderes de Área <span style="font-size:9px;color:#9ca3af;text-transform:none;letter-spacing:0;font-weight:400">(opcional)</span></label>
+          <label id="campo-la-label">Líderes de Área <span style="font-size:9px;color:#9ca3af;text-transform:none;letter-spacing:0;font-weight:400">(opcional)</span></label>
           <div id="f-la-list"></div>
-          <button type="button" class="btn-add" onclick="addLa()">+ Adicionar líder de área</button>
+          <button type="button" class="btn-add" id="campo-la-btn" onclick="addLa()">+ Adicionar líder de área</button>
         </div>
       </div>
 
@@ -544,9 +544,20 @@ function abrirForm(id) {
   // Alterna visibilidade dos grupos de campos
   ['supervisor','coordenador','conselheiro'].forEach(r =>
     document.getElementById(`campo-${r}`).style.display = gov ? 'none' : '');
-  document.getElementById('campo-la').style.display = gov ? 'none' : '';
   ['presidente','vice','sec1','sec2','tesoureiro'].forEach(r =>
     document.getElementById(`campo-${r}`).style.display = gov ? '' : 'none');
+
+  // campo-la sempre visível — rótulo muda por tipo
+  document.getElementById('campo-la').style.display = '';
+  const laLabel = document.getElementById('campo-la-label');
+  const laBtn   = document.getElementById('campo-la-btn');
+  if (gov) {
+    laLabel.innerHTML = 'Comissões / Departamentos <span style="font-size:9px;color:#9ca3af;text-transform:none;letter-spacing:0;font-weight:400">(opcional)</span>';
+    laBtn.textContent = '+ Adicionar comissão / departamento';
+  } else {
+    laLabel.innerHTML = 'Líderes de Área <span style="font-size:9px;color:#9ca3af;text-transform:none;letter-spacing:0;font-weight:400">(opcional)</span>';
+    laBtn.textContent = '+ Adicionar líder de área';
+  }
 
   if (gov) {
     // Governo: preenche Presidente, Vice, 1º Sec, 2º Sec, Tesoureiro
