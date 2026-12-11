@@ -181,24 +181,47 @@
     _sv('nom-kpi-sub-membros', `${mins.length} em ministérios · ${socs.length} em sociedades`);
   }
 
-  /* ── Bloco colapsável (accordion nativo SIPEN) ───────────── */
+  /* ── Helpers visuais ─────────────────────────────────────── */
+
+  function _initials(nome) {
+    if (!nome) return '?';
+    const parts = nome.trim().split(/\s+/);
+    return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+  }
+
+  const _CARGO_CHIPS = {
+    'Presidente':     ['var(--sky)',    'var(--skybg)'],
+    'Vice-Presidente':['var(--teal)',   'var(--tealbg)'],
+    'Secretário':     ['var(--violet)', 'rgba(139,111,212,.12)'],
+    'Tesoureiro':     ['var(--gold)',   'var(--goldbg)'],
+    'Supervisor':     ['var(--rose)',   'rgba(208,104,104,.12)'],
+    'Coordenador':    ['var(--sky)',    'var(--skybg)'],
+    'Conselheiro':    ['var(--violet)', 'rgba(139,111,212,.12)'],
+    'Líder de Área':  ['var(--teal)',   'var(--tealbg)'],
+  };
+
+  function _cargoChip(cargo) {
+    if (!cargo) return '';
+    const [color, bg] = _CARGO_CHIPS[cargo] || ['var(--tx3)', 'var(--bg-hover)'];
+    return `<span class="nom-cargo-chip" style="color:${color};background:${bg}">${cargo}</span>`;
+  }
+
+  /* ── Bloco colapsável (card por órgão) ───────────────────── */
 
   function _bloco(uid, titulo, cor, _bg, pessoas, renderLinha, expanded = false) {
-    const qtd = pessoas.length;
+    const qtd  = pessoas.length;
+    const rows = !qtd
+      ? `<div class="nom-vazio">Nenhum registro.</div>`
+      : pessoas.map(renderLinha).join('');
     return `
-      <div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:var(--rl);overflow:hidden;margin-bottom:6px">
-        <div class="ctit" onclick="nomToggle('${uid}')" style="margin-bottom:0;padding:10px 14px;cursor:pointer;user-select:none">
-          <span style="width:6px;height:6px;border-radius:50%;background:${cor};flex-shrink:0;display:inline-block"></span>
-          ${titulo}
-          <span class="csub">${qtd} pessoa${qtd !== 1 ? 's' : ''}</span>
-          <span id="${uid}-chev" style="margin-left:auto;color:var(--tx3);font-size:13px;transition:transform .2s;line-height:1;transform:${expanded ? 'rotate(90deg)' : ''}">›</span>
+      <div class="nom-org-card">
+        <div class="nom-org-hdr" onclick="nomToggle('${uid}')">
+          <span class="nom-org-dot" style="background:${cor}"></span>
+          <span class="nom-org-nome">${titulo}</span>
+          <span class="nom-org-cnt">${qtd}</span>
+          <span class="nom-org-chev" id="${uid}-chev" style="transform:${expanded ? 'rotate(90deg)' : ''}">›</span>
         </div>
-        <div id="${uid}-body" style="display:${expanded ? 'block' : 'none'};border-top:1px solid var(--bd1)">
-          ${!qtd
-            ? `<p style="padding:10px 16px;color:var(--tx3);font-size:11.5px;margin:0">Nenhum registro.</p>`
-            : `<table class="tbl" style="margin:0">${pessoas.map(renderLinha).join('')}</table>`
-          }
-        </div>
+        <div id="${uid}-body" class="nom-org-body" ${expanded ? '' : 'hidden'}>${rows}</div>
       </div>`;
   }
 
@@ -206,35 +229,73 @@
     const body = _el(uid + '-body');
     const chev = _el(uid + '-chev');
     if (!body) return;
-    const open = body.style.display !== 'none';
-    body.style.display = open ? 'none' : 'block';
-    if (chev) chev.style.transform = open ? '' : 'rotate(90deg)';
+    const isHidden = body.hidden || body.style.display === 'none';
+    body.hidden = !isHidden;
+    body.style.display = '';
+    if (chev) chev.style.transform = isHidden ? 'rotate(90deg)' : '';
   }
 
-  /* ── Linhas de tabela (usa .tbl nativo) ──────────────────── */
+  /* ── Linhas de pessoa ─────────────────────────────────────── */
+
+  function _linhaGov(r) {
+    const NIVEL_LABEL = { presidente:'Presidente', vice_presidente:'Vice-Presidente', secretario:'Secretário', tesoureiro:'Tesoureiro' };
+    const nivel = NIVEL_LABEL[r.nivel] || r.cargo || '';
+    return `<div class="nom-pessoa-row" onclick="nomEditarRegistro('${r.id}')">
+      <div class="nom-pessoa-av">${_initials(r.nome)}</div>
+      <div class="nom-pessoa-info">
+        <span class="nom-pessoa-nome">${nomePropio(r.nome) || '—'}</span>
+        <span class="nom-pessoa-org">${nivel}</span>
+      </div>
+      ${_cargoChip(r.cargo)}
+    </div>`;
+  }
 
   function _linhaLider(r) {
     const area = r.area || r.orgao || '';
-    const sub  = r.suborgao ? ` <span class="csub">› ${r.suborgao}</span>` : '';
-    return `<tr style="cursor:pointer" onclick="nomEditarRegistro('${r.id}')" title="Clique para editar">
-      <td class="tx1b" style="padding-left:20px">${nomePropio(r.nome) || '—'}</td>
-      <td><span style="color:var(--tx3);font-size:10.5px">${area}</span>${sub}</td>
-      <td style="text-align:right;white-space:nowrap;color:var(--sky);font-weight:600;font-size:11px">${r.cargo || ''}</td>
-    </tr>`;
+    const sub  = r.suborgao ? ` · ${r.suborgao}` : '';
+    return `<div class="nom-pessoa-row" onclick="nomEditarRegistro('${r.id}')">
+      <div class="nom-pessoa-av">${_initials(r.nome)}</div>
+      <div class="nom-pessoa-info">
+        <span class="nom-pessoa-nome">${nomePropio(r.nome) || '—'}</span>
+        <span class="nom-pessoa-org">${area}${sub}</span>
+      </div>
+      ${_cargoChip(r.cargo)}
+    </div>`;
   }
 
   function _linhaMembro(r) {
-    const sub = r.suborgao ? ` <span class="csub">· ${r.suborgao}</span>` : '';
-    return `<tr style="cursor:pointer" onclick="nomEditarRegistro('${r.id}')" title="Clique para editar">
-      <td class="tx1b" style="padding-left:20px">${nomePropio(r.nome) || '—'}${sub}</td>
-      <td style="text-align:right;white-space:nowrap;font-size:11px">${r.cargo || ''}</td>
-    </tr>`;
+    const sub = r.suborgao ? ` · ${r.suborgao}` : '';
+    return `<div class="nom-pessoa-row" onclick="nomEditarRegistro('${r.id}')">
+      <div class="nom-pessoa-av">${_initials(r.nome)}</div>
+      <div class="nom-pessoa-info">
+        <span class="nom-pessoa-nome">${nomePropio(r.nome) || '—'}${sub ? `<span style="color:var(--tx3);font-size:10.5px"> ${sub}</span>` : ''}</span>
+      </div>
+      ${r.cargo ? `<span class="nom-cargo-chip" style="color:var(--tx3);background:var(--bg-hover)">${r.cargo}</span>` : ''}
+    </div>`;
   }
 
-  /* ── Sub-cabeçalho de seção ──────────────────────────────── */
+  /* ── Cabeçalho de seção ──────────────────────────────────── */
+
+  const _SEC_BG = {
+    'var(--sky)':   'rgba(74,156,245,.1)',
+    'var(--rose)':  'rgba(208,104,104,.1)',
+    'var(--teal)':  'rgba(42,181,192,.1)',
+    'var(--amber)': 'rgba(212,152,52,.1)',
+    'var(--violet)':'rgba(139,111,212,.1)',
+    'var(--gold)':  'rgba(212,168,67,.1)',
+  };
+
+  function _secHdr(ic, label, cor) {
+    const bg = _SEC_BG[cor] || 'var(--bg-hover)';
+    return `<div class="nom-sec-hdr">
+      <span class="nom-sec-ic" style="background:${bg};color:${cor}">${ic}</span>
+      <span class="nom-sec-ttl">${label}</span>
+      <span style="flex:1;height:1px;background:var(--bd1)"></span>
+    </div>`;
+  }
 
   function _subHeader(label, cor) {
-    return `<div class="kpi-lbl" style="color:${cor};margin:14px 0 6px">${label}</div>`;
+    return `<div class="nom-sub-hdr" style="color:${cor}">${label}</div>`;
   }
 
   /* ── Seção: GOVERNO / DIRETORIAS ─────────────────────────── */
@@ -243,47 +304,33 @@
     const gov = rows.filter(r => r.tipo_nomeacao === 'governo');
     if (!gov.length) return '';
 
-    const NIVEL_LABEL = {
-      presidente: 'Presidente', vice_presidente: 'Vice-Presidente',
-      secretario: 'Secretário', tesoureiro: 'Tesoureiro',
-    };
     const NIVEL_ORDER = ['presidente','vice_presidente','secretario','tesoureiro'];
-    const NIVEL_COR   = {
-      presidente: 'var(--sky)', vice_presidente: 'var(--teal)',
-      secretario: 'var(--violet)', tesoureiro: 'var(--gold)',
-    };
-
     const byOrgao = {};
     gov.forEach(r => { (byOrgao[r.orgao || '—'] ||= []).push(r); });
 
-    return Object.keys(byOrgao).sort().map((orgao, idx) => {
-      const pessoas  = byOrgao[orgao];
-      const byNivel  = {};
-      pessoas.forEach(p => { (byNivel[p.nivel || 'presidente'] ||= []).push(p); });
-
-      const blocos = NIVEL_ORDER
-        .filter(n => byNivel[n]?.length)
-        .map(n => _bloco(`nom-gov-${idx}-${n}`, NIVEL_LABEL[n], NIVEL_COR[n] || 'var(--tx3)', '', byNivel[n], _linhaLider, true))
-        .join('');
-
-      return `
-        <div style="margin-bottom:10px">
-          <div class="kpi-lbl" style="color:var(--sky);margin:0 0 6px">${orgao}</div>
-          ${blocos}
-        </div>`;
+    const cards = Object.keys(byOrgao).sort().map((orgao, idx) => {
+      const sorted = [...byOrgao[orgao]].sort((a, b) => {
+        const ia = NIVEL_ORDER.indexOf(a.nivel || 'presidente');
+        const ib = NIVEL_ORDER.indexOf(b.nivel || 'presidente');
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+      return _bloco(`nom-gov-${idx}`, orgao, 'var(--sky)', '', sorted, _linhaGov, true);
     }).join('');
+
+    return `<div class="nom-org-grid">${cards}</div>`;
   }
 
   /* ── Seção: LÍDERES (ministérios/comissões) ───────────────── */
 
   function _renderSecaoLideres(rows) {
     const lideres = rows.filter(r => r.tipo_nomeacao === 'lider');
-    if (!lideres.length) return `<p style="color:var(--tx3);font-size:11.5px;padding:4px 0">Nenhum líder cadastrado para este ano.</p>`;
+    if (!lideres.length) return `<p class="nom-vazio">Nenhum líder cadastrado para este ano.</p>`;
 
-    return `
+    return `<div class="nom-org-grid">
       ${_bloco('nom-sup',   'Supervisores',    'var(--rose)',   '', lideres.filter(r => r.funcao_lider === 'supervisor'),  _linhaLider)}
       ${_bloco('nom-coord', 'Coordenadores',   'var(--sky)',    '', lideres.filter(r => r.funcao_lider === 'coordenador'), _linhaLider)}
-      ${_bloco('nom-lider', 'Líderes de Área', 'var(--violet)', '', lideres.filter(r => r.funcao_lider === 'lider_area'),  _linhaLider)}`;
+      ${_bloco('nom-lider', 'Líderes de Área', 'var(--violet)', '', lideres.filter(r => r.funcao_lider === 'lider_area'),  _linhaLider)}
+    </div>`;
   }
 
   /* ── Seção: MEMBROS ───────────────────────────────────────── */
@@ -327,17 +374,21 @@
       if (!byTipo[tipo]) return;
       const label  = TIPO_LABEL[tipo] || tipo;
       const orgaos = Object.keys(byTipo[tipo]).sort();
-      htmlMins += _subHeader(label, 'var(--teal)');
+      htmlMins += `<div class="nom-sub-tipo">${label}</div>`;
+      htmlMins += `<div class="nom-org-grid" style="margin-bottom:10px">`;
       orgaos.forEach((o, i) => {
         htmlMins += _bloco(`nom-min-${tipo}-${i}`, o, 'var(--teal)', '', byTipo[tipo][o], _linhaMembro);
       });
+      htmlMins += `</div>`;
     });
 
     return `
-      ${_subHeader('Sociedades Internas', 'var(--gold)')}
-      ${htmlSocs || '<p style="color:var(--tx3);font-size:11.5px;padding:4px 0">Nenhum registro.</p>'}
-      ${_subHeader('Ministérios', 'var(--teal)')}
-      ${htmlMins || '<p style="color:var(--tx3);font-size:11.5px;padding:4px 0">Nenhum registro.</p>'}`;
+      <div class="nom-sub-hdr" style="color:var(--gold)">Sociedades Internas</div>
+      <div class="nom-org-grid" style="margin-bottom:14px">
+        ${htmlSocs || '<p class="nom-vazio">Nenhum registro.</p>'}
+      </div>
+      <div class="nom-sub-hdr" style="color:var(--teal)">Ministérios</div>
+      ${htmlMins || '<p class="nom-vazio">Nenhum registro.</p>'}`;
   }
 
   /* ── Seção: OUTROS ───────────────────────────────────────── */
@@ -399,12 +450,6 @@
       return `<span class="${MAP[status] || 'badge-justif'}">${_labelStatus(status)}</span>`;
     };
 
-    const _secDiv = (label) => `
-      <div style="display:flex;align-items:center;gap:10px;margin:16px 0 10px;padding-top:14px;border-top:1px solid var(--bd1)">
-        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);white-space:nowrap">${label}</span>
-        <span style="flex:1;height:1px;background:var(--bd1)"></span>
-      </div>`;
-
     const govHtml  = _renderSecaoGoverno(rows);
     const lidHtml  = _renderSecaoLideres(rows);
     const outHtml  = outros.length ? _renderSecaoOutros(rows) : '';
@@ -418,15 +463,25 @@
       </div>` : '';
 
     container.innerHTML = `
-      <div class="card" style="padding:14px 16px">
-        ${statusLine}
-        ${govHtml ? `${_secDiv('Governo e Diretorias')}${govHtml}` : ''}
-        ${_secDiv('Líderes Ministeriais')}
+      ${statusLine}
+      ${govHtml ? `
+        <div class="nom-secao">
+          ${_secHdr('◎', 'Governo e Diretorias', 'var(--sky)')}
+          ${govHtml}
+        </div>` : ''}
+      <div class="nom-secao">
+        ${_secHdr('◉', 'Líderes Ministeriais', 'var(--rose)')}
         ${lidHtml}
-        ${_secDiv('Membros')}
+      </div>
+      <div class="nom-secao">
+        ${_secHdr('◆', 'Membros', 'var(--teal)')}
         <div id="nom-membros-body"><div style="color:var(--tx3);font-size:12px;padding:8px 0">${_sp()}Carregando…</div></div>
-        ${outHtml ? `${_secDiv('Demais Órgãos')}${outHtml}` : ''}
-      </div>`;
+      </div>
+      ${outHtml ? `
+        <div class="nom-secao">
+          ${_secHdr('⊞', 'Demais Órgãos', 'var(--amber)')}
+          ${outHtml}
+        </div>` : ''}`;
 
     const membrosEl = _el('nom-membros-body');
     if (membrosEl) membrosEl.innerHTML = await _renderSecaoMembros(rows);
