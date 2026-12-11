@@ -174,7 +174,60 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
           </div>
         </div>
 
-        <div class="campo">
+        <!-- Governo: Presidente, Vice, Secretários, Tesoureiro -->
+        <div class="campo" id="campo-presidente" style="display:none">
+          <label>Presidente <span class="pend" id="badge-presidente">pendente</span></label>
+          <div class="ac-wrap">
+            <input type="text" id="f-presidente" class="f-inp" placeholder="Buscar por nome…" autocomplete="off"
+                   oninput="acBuscar(this,'f-presidente-pid','f-presidente-drop')"
+                   onblur="acFechar('f-presidente-drop')">
+            <input type="hidden" id="f-presidente-pid">
+            <div class="ac-drop" id="f-presidente-drop"></div>
+          </div>
+        </div>
+        <div class="campo" id="campo-vice" style="display:none">
+          <label>Vice-Presidente <span class="pend" id="badge-vice">pendente</span></label>
+          <div class="ac-wrap">
+            <input type="text" id="f-vice" class="f-inp" placeholder="Buscar por nome…" autocomplete="off"
+                   oninput="acBuscar(this,'f-vice-pid','f-vice-drop')"
+                   onblur="acFechar('f-vice-drop')">
+            <input type="hidden" id="f-vice-pid">
+            <div class="ac-drop" id="f-vice-drop"></div>
+          </div>
+        </div>
+        <div class="campo" id="campo-sec1" style="display:none">
+          <label>1º Secretário <span class="pend" id="badge-sec1">pendente</span></label>
+          <div class="ac-wrap">
+            <input type="text" id="f-sec1" class="f-inp" placeholder="Buscar por nome…" autocomplete="off"
+                   oninput="acBuscar(this,'f-sec1-pid','f-sec1-drop')"
+                   onblur="acFechar('f-sec1-drop')">
+            <input type="hidden" id="f-sec1-pid">
+            <div class="ac-drop" id="f-sec1-drop"></div>
+          </div>
+        </div>
+        <div class="campo" id="campo-sec2" style="display:none">
+          <label>2º Secretário <span class="pend" id="badge-sec2">pendente</span></label>
+          <div class="ac-wrap">
+            <input type="text" id="f-sec2" class="f-inp" placeholder="Buscar por nome…" autocomplete="off"
+                   oninput="acBuscar(this,'f-sec2-pid','f-sec2-drop')"
+                   onblur="acFechar('f-sec2-drop')">
+            <input type="hidden" id="f-sec2-pid">
+            <div class="ac-drop" id="f-sec2-drop"></div>
+          </div>
+        </div>
+        <div class="campo" id="campo-tesoureiro" style="display:none">
+          <label>Tesoureiro <span class="pend" id="badge-tesoureiro">pendente</span></label>
+          <div class="ac-wrap">
+            <input type="text" id="f-tesoureiro" class="f-inp" placeholder="Buscar por nome…" autocomplete="off"
+                   oninput="acBuscar(this,'f-tesoureiro-pid','f-tesoureiro-drop')"
+                   onblur="acFechar('f-tesoureiro-drop')">
+            <input type="hidden" id="f-tesoureiro-pid">
+            <div class="ac-drop" id="f-tesoureiro-drop"></div>
+          </div>
+        </div>
+
+        <!-- Regular: Líderes de Área -->
+        <div class="campo" id="campo-la">
           <label>Líderes de Área <span style="font-size:9px;color:#9ca3af;text-transform:none;letter-spacing:0;font-weight:400">(opcional)</span></label>
           <div id="f-la-list"></div>
           <button type="button" class="btn-add" onclick="addLa()">+ Adicionar líder de área</button>
@@ -231,12 +284,24 @@ function _titulo(s) {
   return s.toLowerCase().replace(/(?:^|\s|-)(\p{L})/gu, (_, c) => c.toUpperCase());
 }
 
+// Ministérios que usam estrutura de governo (Presidente, Vice, Secretários, Tesoureiro)
+// Conselho Presbiterial NÃO usa — só Conselho IPPenha, Junta Diaconal e Sociedades
+function _isGoverno(m) {
+  if (m._tipo === 'sociedade') return true;
+  const dbTipo = _norm(m._db_tipo || '');
+  const orgao  = _norm(m._orgao  || '');
+  if (orgao.includes('presbiterial')) return false;
+  if (dbTipo === 'conselho' || dbTipo.includes('junta')) return true;
+  if (orgao.includes('conselho') || orgao.includes('junta diaconal')) return true;
+  return false;
+}
+
 /* ── Inicialização ─────────────────────────────────────────── */
 async function init() {
   try {
     const [rMin, rSoc, rNom] = await Promise.all([
-      fetch(`${SB_URL}/rest/v1/ministerios?ativo=eq.true&select=id,nome&order=nome.asc`, { headers: HDR }),
-      fetch(`${SB_URL}/rest/v1/sociedades?ativo=eq.true&select=id,sigla,nome,orgao&order=nome.asc`, { headers: HDR }),
+      fetch(`${SB_URL}/rest/v1/ministerios?ativo=eq.true&select=id,nome,tipo&order=nome.asc`, { headers: HDR }),
+      fetch(`${SB_URL}/rest/v1/sociedades?ativo=eq.true&select=id,sigla,nome,orgao,tipo&order=nome.asc`, { headers: HDR }),
       fetch(`${SB_URL}/rest/v1/nomeados?ano=eq.${ANO}&deleted_at=is.null&select=orgao,nivel,funcao_lider,tipo_nomeacao,nome,cargo&limit=2000`, { headers: HDR }),
     ]);
 
@@ -253,8 +318,8 @@ async function init() {
             CREATE POLICY "anon_read_nomeados_2027" ON public.nomeados FOR SELECT TO anon USING (deleted_at IS NULL AND ano = 2027);
           </code>
         </div>`;
-      mins.forEach(m => { m._tipo = 'ministerio'; m._orgao = m.nome; });
-      socs.forEach(s => { s._tipo = 'sociedade'; s._orgao = s.orgao || s.nome; s.nome = s.sigla ? `${s.sigla} — ${s.nome}` : s.nome; });
+      mins.forEach(m => { m._tipo = 'ministerio'; m._orgao = m.nome; m._db_tipo = m.tipo || ''; });
+      socs.forEach(s => { s._tipo = 'sociedade'; s._orgao = s.orgao || s.nome; s._db_tipo = s.tipo || ''; s.nome = s.sigla ? `${s.sigla} — ${s.nome}` : s.nome; });
       _mins = [...mins, ...socs];
       const listaCt = document.getElementById('lista-ct');
       listaCt.innerHTML += `<div class="sec-label">Ministérios (${_mins.length})</div>` +
@@ -264,11 +329,12 @@ async function init() {
 
     const noms = await rNom.json();
 
-    mins.forEach(m => { m._tipo = 'ministerio'; m._orgao = m.nome; });
+    mins.forEach(m => { m._tipo = 'ministerio'; m._orgao = m.nome; m._db_tipo = m.tipo || ''; });
     socs.forEach(s => {
-      s._tipo  = 'sociedade';
-      s._orgao = s.orgao || s.nome;
-      s.nome   = s.sigla ? `${s.sigla} — ${s.nome}` : s.nome;
+      s._tipo     = 'sociedade';
+      s._orgao    = s.orgao || s.nome;
+      s._db_tipo  = s.tipo || '';
+      s.nome      = s.sigla ? `${s.sigla} — ${s.nome}` : s.nome;
     });
     _mins = [...mins, ...socs];
 
@@ -276,27 +342,36 @@ async function init() {
     _nom27 = {};
     noms.forEach(r => {
       const kn = _norm(r.orgao);
-      if (!_nom27[kn]) _nom27[kn] = { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[] };
+      if (!_nom27[kn]) _nom27[kn] = {
+        supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[],
+        presidente:[], vice:[], sec1:[], sec2:[], tesoureiro:[]
+      };
       const nivel  = _norm(r.nivel || '');
       const funcao = _norm(r.funcao_lider || '');
       const tipo   = _norm(r.tipo_nomeacao || '');
       const cargo  = _norm(r.cargo || '');
       const chave  = nivel || funcao || cargo;
 
-      if      (chave.includes('supervisor') || chave === 'pastor')
-                                                  _nom27[kn].supervisor.push(r.nome);
+      if      (nivel === 'presidente')      _nom27[kn].presidente.push(r.nome);
+      else if (nivel === 'vice_presidente') _nom27[kn].vice.push(r.nome);
+      else if (nivel === 'secretario') {
+        if (_norm(cargo).includes('2') || _norm(cargo).includes('segundo'))
+             _nom27[kn].sec2.push(r.nome);
+        else _nom27[kn].sec1.push(r.nome);
+      }
+      else if (nivel === 'tesoureiro')      _nom27[kn].tesoureiro.push(r.nome);
+      else if (chave.includes('supervisor') || chave === 'pastor')
+                                            _nom27[kn].supervisor.push(r.nome);
       else if (chave.includes('coordenador') || chave.includes('coordena'))
-                                                  _nom27[kn].coordenador.push(r.nome);
-      else if (chave.includes('conselheiro'))      _nom27[kn].conselheiro.push(r.nome);
+                                            _nom27[kn].coordenador.push(r.nome);
+      else if (chave.includes('conselheiro'))
+                                            _nom27[kn].conselheiro.push(r.nome);
       else if (chave.includes('lider_area') || chave.includes('lider de area') || chave.includes('lideranca'))
-                                                  _nom27[kn].lider_area.push(r.nome);
+                                            _nom27[kn].lider_area.push(r.nome);
       else if (tipo === 'membro' || nivel === 'membro')
-                                                  _nom27[kn].membro.push(r.nome);
-      // governo (presidente, vice, secretario, tesoureiro) → conta como supervisão
-      else if (['presidente','vice_presidente','secretario','tesoureiro','governo'].includes(nivel) || tipo === 'governo')
-                                                  _nom27[kn].supervisor.push(r.nome);
-      // qualquer outro líder nomeado → coordenador
-      else if (tipo === 'lider')                  _nom27[kn].coordenador.push(r.nome);
+                                            _nom27[kn].membro.push(r.nome);
+      else if (tipo === 'governo')          _nom27[kn].presidente.push(r.nome);
+      else if (tipo === 'lider')            _nom27[kn].coordenador.push(r.nome);
     });
 
     renderLista();
@@ -309,12 +384,18 @@ async function init() {
 /* ── Render: lista ─────────────────────────────────────────── */
 function _dadosMin(m) {
   const kn   = _norm(m._orgao);
-  const data = _nom27[kn] || { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[] };
-  const temAlgum = !!_nom27[kn];
-  // Bloqueado assim que tem qualquer registro em 2027
+  const data = _nom27[kn] || {
+    supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[],
+    presidente:[], vice:[], sec1:[], sec2:[], tesoureiro:[]
+  };
+  const temAlgum   = !!_nom27[kn];
   const preenchido = temAlgum;
-  // Badges informativos para cards abertos (sem nenhum registro)
-  const pend = temAlgum ? [] : ['Supervisor','Coordenador','Conselheiro','Membros'];
+  let pend = [];
+  if (!temAlgum) {
+    pend = _isGoverno(m)
+      ? ['Presidente','Vice','Secretários','Tesoureiro']
+      : ['Supervisor','Coordenador','Conselheiro','Membros'];
+  }
   return { data, pend, temAlgum, preenchido };
 }
 
@@ -405,31 +486,71 @@ function abrirForm(id) {
   document.getElementById('f-la-list').innerHTML = '';
   document.getElementById('f-mb-list').innerHTML = '';
 
-  // Liderança: preenche ou bloqueia campos existentes
-  ['supervisor','coordenador','conselheiro'].forEach(role => {
-    const inp   = document.getElementById(`f-${role}`);
-    const pid   = document.getElementById(`f-${role}-pid`);
-    const badge = document.getElementById(`badge-${role}`);
-    const exist = data[role];
+  const gov = _isGoverno(_minSel);
 
-    if (exist.length) {
-      inp.value    = _titulo(exist[0]);
-      inp.readOnly = true;
-      pid.value    = '';
-      badge.textContent = 'registrado';
-      badge.style.background = '#d1fae5';
-      badge.style.color      = '#065f46';
-    } else {
-      inp.value    = '';
-      inp.readOnly = false;
-      pid.value    = '';
-      badge.textContent = 'pendente';
-      badge.style.background = '#fee2e2';
-      badge.style.color      = '#991b1b';
-    }
-  });
+  // Alterna visibilidade dos grupos de campos
+  ['supervisor','coordenador','conselheiro'].forEach(r =>
+    document.getElementById(`campo-${r}`).style.display = gov ? 'none' : '');
+  document.getElementById('campo-la').style.display = gov ? 'none' : '';
+  ['presidente','vice','sec1','sec2','tesoureiro'].forEach(r =>
+    document.getElementById(`campo-${r}`).style.display = gov ? '' : 'none');
 
-  // Membros badge
+  if (gov) {
+    // Governo: preenche Presidente, Vice, 1º Sec, 2º Sec, Tesoureiro
+    const govRoles = [
+      { key:'presidente', bucket:'presidente' },
+      { key:'vice',       bucket:'vice'       },
+      { key:'sec1',       bucket:'sec1'       },
+      { key:'sec2',       bucket:'sec2'       },
+      { key:'tesoureiro', bucket:'tesoureiro' },
+    ];
+    govRoles.forEach(({ key, bucket }) => {
+      const inp   = document.getElementById(`f-${key}`);
+      const pid   = document.getElementById(`f-${key}-pid`);
+      const badge = document.getElementById(`badge-${key}`);
+      const exist = data[bucket] || [];
+      if (exist.length) {
+        inp.value    = _titulo(exist[0]);
+        inp.readOnly = true;
+        pid.value    = '';
+        badge.textContent      = 'registrado';
+        badge.style.background = '#d1fae5';
+        badge.style.color      = '#065f46';
+      } else {
+        inp.value    = '';
+        inp.readOnly = false;
+        pid.value    = '';
+        badge.textContent      = 'pendente';
+        badge.style.background = '#fee2e2';
+        badge.style.color      = '#991b1b';
+      }
+    });
+  } else {
+    // Regular: preenche Supervisor, Coordenador, Conselheiro
+    ['supervisor','coordenador','conselheiro'].forEach(role => {
+      const inp   = document.getElementById(`f-${role}`);
+      const pid   = document.getElementById(`f-${role}-pid`);
+      const badge = document.getElementById(`badge-${role}`);
+      const exist = data[role] || [];
+      if (exist.length) {
+        inp.value    = _titulo(exist[0]);
+        inp.readOnly = true;
+        pid.value    = '';
+        badge.textContent      = 'registrado';
+        badge.style.background = '#d1fae5';
+        badge.style.color      = '#065f46';
+      } else {
+        inp.value    = '';
+        inp.readOnly = false;
+        pid.value    = '';
+        badge.textContent      = 'pendente';
+        badge.style.background = '#fee2e2';
+        badge.style.color      = '#991b1b';
+      }
+    });
+  }
+
+  // Membros badge (igual para todos)
   const badgeMb = document.getElementById('badge-membros');
   if (data.membro.length) {
     badgeMb.textContent = `${data.membro.length} registrado${data.membro.length !== 1 ? 's' : ''}`;
@@ -552,30 +673,57 @@ async function enviar() {
   }
 
   const rows = [];
+  const gov  = _isGoverno(_minSel);
 
-  // Lideranças (apenas campos não bloqueados e não vazios)
-  [
-    { key:'supervisor',  nivel:'supervisor',  funcao:'supervisor'  },
-    { key:'coordenador', nivel:'coordenador', funcao:'coordenador' },
-    { key:'conselheiro', nivel:'conselheiro', funcao:'conselheiro' },
-  ].forEach(({ key, nivel, funcao }) => {
-    const inp = document.getElementById(`f-${key}`);
-    if (inp.readOnly) return;
-    const nome = (inp.value || '').trim();
-    if (!nome) return;
-    rows.push({
-      nome,
-      pessoa_id:     document.getElementById(`f-${key}-pid`).value || null,
-      ano:           ANO,
-      nivel,
-      tipo_nomeacao: 'lider',
-      funcao_lider:  funcao,
-      orgao_tipo:    _minSel._tipo || 'ministerio',
-      orgao:         _minSel._orgao,
-      area:          _minSel._orgao,
-      status:        'ativo',
+  if (gov) {
+    // Estrutura de governo
+    [
+      { key:'presidente', nivel:'presidente',    cargo:'Presidente'      },
+      { key:'vice',       nivel:'vice_presidente', cargo:'Vice-Presidente' },
+      { key:'sec1',       nivel:'secretario',    cargo:'1º Secretário'   },
+      { key:'sec2',       nivel:'secretario',    cargo:'2º Secretário'   },
+      { key:'tesoureiro', nivel:'tesoureiro',    cargo:'Tesoureiro'      },
+    ].forEach(({ key, nivel, cargo }) => {
+      const inp = document.getElementById(`f-${key}`);
+      if (inp.readOnly) return;
+      const nome = (inp.value || '').trim();
+      if (!nome) return;
+      rows.push({
+        nome,
+        pessoa_id:     document.getElementById(`f-${key}-pid`).value || null,
+        ano:           ANO,
+        nivel,
+        tipo_nomeacao: 'governo',
+        cargo,
+        orgao_tipo:    _minSel._tipo || 'ministerio',
+        orgao:         _minSel._orgao,
+        status:        'ativo',
+      });
     });
-  });
+  } else {
+    // Estrutura regular
+    [
+      { key:'supervisor',  nivel:'supervisor',  funcao:'supervisor'  },
+      { key:'coordenador', nivel:'coordenador', funcao:'coordenador' },
+      { key:'conselheiro', nivel:'conselheiro', funcao:'conselheiro' },
+    ].forEach(({ key, nivel, funcao }) => {
+      const inp = document.getElementById(`f-${key}`);
+      if (inp.readOnly) return;
+      const nome = (inp.value || '').trim();
+      if (!nome) return;
+      rows.push({
+        nome,
+        pessoa_id:     document.getElementById(`f-${key}-pid`).value || null,
+        ano:           ANO,
+        nivel,
+        tipo_nomeacao: 'lider',
+        funcao_lider:  funcao,
+        orgao_tipo:    _minSel._tipo || 'ministerio',
+        orgao:         _minSel._orgao,
+        status:        'ativo',
+      });
+    });
+  }
 
   // Líderes de área
   document.querySelectorAll('#f-la-list [id^="la-row-"]').forEach(row => {
@@ -642,13 +790,23 @@ async function enviar() {
 
     // Atualiza cache local para bloquear card na volta
     const kn = _norm(_minSel._orgao);
-    if (!_nom27[kn]) _nom27[kn] = { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[] };
+    if (!_nom27[kn]) _nom27[kn] = {
+      supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[],
+      presidente:[], vice:[], sec1:[], sec2:[], tesoureiro:[]
+    };
     rows.forEach(r => {
-      const nivel = r.nivel || r.funcao_lider || '';
-      if      (nivel === 'supervisor')  _nom27[kn].supervisor.push(r.nome);
-      else if (nivel === 'coordenador') _nom27[kn].coordenador.push(r.nome);
-      else if (nivel === 'conselheiro') _nom27[kn].conselheiro.push(r.nome);
-      else if (nivel === 'lider_area')  _nom27[kn].lider_area.push(r.nome);
+      const nivel = r.nivel || '';
+      if      (nivel === 'presidente')      _nom27[kn].presidente.push(r.nome);
+      else if (nivel === 'vice_presidente') _nom27[kn].vice.push(r.nome);
+      else if (nivel === 'secretario') {
+        if (_norm(r.cargo || '').includes('2')) _nom27[kn].sec2.push(r.nome);
+        else _nom27[kn].sec1.push(r.nome);
+      }
+      else if (nivel === 'tesoureiro')      _nom27[kn].tesoureiro.push(r.nome);
+      else if (nivel === 'supervisor')      _nom27[kn].supervisor.push(r.nome);
+      else if (nivel === 'coordenador')     _nom27[kn].coordenador.push(r.nome);
+      else if (nivel === 'conselheiro')     _nom27[kn].conselheiro.push(r.nome);
+      else if (nivel === 'lider_area')      _nom27[kn].lider_area.push(r.nome);
       else if (r.tipo_nomeacao === 'membro') _nom27[kn].membro.push(r.nome);
     });
 
