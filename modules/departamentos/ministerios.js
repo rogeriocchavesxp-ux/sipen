@@ -930,24 +930,26 @@
             body: JSON.stringify({ status: 'inativo', encerrado_em: new Date().toISOString() }),
           });
         }
-        // Criar novo registro
+        // Criar novo registro em nomeados
         if (pessoaId) {
           const nomePessoa = (_pessoasCache || []).find(p => p.id === pessoaId)?.nome || '';
-          await fetch(`${SUPABASE_URL}/rest/v1/nomeados`, {
+          const rNom = await fetch(`${SUPABASE_URL}/rest/v1/nomeados`, {
             method: 'POST', headers: _hdrJson(),
             body: JSON.stringify({
               pessoa_id:    pessoaId,
               nome:         nomePessoa,
-              ministerio_id: _ministerioAtual,
               nivel:        role,
               cargo:        role.charAt(0).toUpperCase() + role.slice(1).replace('_', ' '),
               orgao:        m?.nome || '',
               orgao_tipo:   'ministerio',
+              tipo_nomeacao:'lider',
+              funcao_lider: role,
               status:       'ativo',
               origem:       'lideranca',
               ano,
             }),
           });
+          if (!rNom.ok) throw new Error(`Erro ao salvar em nomeados: ${await rNom.text()}`);
         }
         // Manter ministerios em sincronia (compatibilidade backward)
         await fetch(`${SUPABASE_URL}/rest/v1/ministerios?id=eq.${_ministerioAtual}`, {
