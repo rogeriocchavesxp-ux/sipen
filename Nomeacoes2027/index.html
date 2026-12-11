@@ -280,7 +280,12 @@ function _norm(s) {
 
 function _titulo(s) {
   if (!s) return '';
-  return s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, pre, c) => pre + c.toUpperCase());
+  const prep = new Set(['de','da','do','das','dos','e','em','com','para','a','o','as','os','por','pelo','pela','pelos','pelas']);
+  return s.toLowerCase().split(' ').map((w, i) => {
+    if (!w) return w;
+    if (i > 0 && prep.has(w)) return w;
+    return w.replace(/^(\p{L})/u, c => c.toUpperCase());
+  }).join(' ');
 }
 
 // Sociedades e Junta Diaconal usam governo (Presidente, Vice, Secretários, Tesoureiro)
