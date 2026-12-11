@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Indicação de Nomeações 2027 — IPPenha</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f5f7;color:#1a1a1a;min-height:100vh}
+
+/* ── Header ── */
+.header{background:#1a2744;color:#fff;padding:20px 16px 18px;text-align:center}
+.header-logo{height:36px;margin-bottom:10px;opacity:.9}
+.header-title{font-size:18px;font-weight:700;line-height:1.2}
+.header-sub{font-size:12px;color:rgba(255,255,255,.65);margin-top:4px}
+
+/* ── Container ── */
+.ct{max-width:600px;margin:0 auto;padding:16px}
+
+/* ── Seção ── */
+.sec-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#888;margin:20px 0 8px}
+.sec-label:first-child{margin-top:4px}
+
+/* ── Cards de ministério ── */
+.min-card{background:#fff;border-radius:10px;padding:14px 16px;margin-bottom:8px;cursor:pointer;border:1px solid #e5e7eb;display:flex;align-items:flex-start;gap:12px;transition:box-shadow .15s}
+.min-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.1);border-color:#c7d2fe}
+.min-card:active{transform:scale(.995)}
+.min-card-lock{background:#f9fafb;cursor:default;opacity:.75}
+.min-card-lock:hover{box-shadow:none;border-color:#e5e7eb}
+.min-card-ic{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.min-card-ic-open{background:#fff7ed}
+.min-card-ic-lock{background:#f0fdf4}
+.min-card-body{flex:1;min-width:0}
+.min-card-nome{font-size:13px;font-weight:600;color:#1a1a1a;margin-bottom:5px}
+.min-card-badges{display:flex;flex-wrap:wrap;gap:4px}
+.min-card-arrow{color:#9ca3af;font-size:16px;align-self:center;flex-shrink:0}
+
+/* ── Badges ── */
+.badge{display:inline-flex;align-items:center;font-size:10px;font-weight:600;padding:2px 7px;border-radius:12px;line-height:1.6}
+.badge-pend{background:#fef3c7;color:#92400e}
+.badge-miss{background:#fee2e2;color:#991b1b}
+.badge-ok{background:#d1fae5;color:#065f46}
+.badge-info{background:#e0e7ff;color:#3730a3}
+
+/* ── Botão voltar ── */
+.btn-back{display:inline-flex;align-items:center;gap:6px;background:none;border:none;font-size:13px;color:#4b5563;cursor:pointer;padding:8px 0;margin-bottom:12px}
+.btn-back:hover{color:#1a1a1a}
+
+/* ── Card formulário ── */
+.form-card{background:#fff;border-radius:10px;padding:16px;margin-bottom:12px;border:1px solid #e5e7eb}
+.form-card-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;margin-bottom:12px}
+
+/* ── Campo ── */
+.campo{margin-bottom:14px}
+.campo:last-child{margin-bottom:0}
+.campo label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;margin-bottom:5px}
+.campo label .req{color:#ef4444;font-size:13px;line-height:1}
+.campo label .pend{background:#fee2e2;color:#991b1b;font-size:9px;font-weight:700;padding:1px 6px;border-radius:8px;text-transform:none;letter-spacing:0}
+.campo label .ok{background:#d1fae5;color:#065f46;font-size:9px;font-weight:700;padding:1px 6px;border-radius:8px;text-transform:none;letter-spacing:0}
+
+/* ── Input ── */
+.ac-wrap{position:relative}
+.f-inp{width:100%;background:#f9fafb;border:1px solid #d1d5db;border-radius:7px;padding:9px 11px;font-size:13px;color:#111;outline:none;transition:border-color .15s}
+.f-inp:focus{border-color:#6366f1;background:#fff}
+.f-inp[readonly]{color:#374151;background:#f3f4f6;cursor:default}
+.ac-drop{display:none;position:absolute;top:calc(100% + 2px);left:0;right:0;background:#fff;border:1px solid #d1d5db;border-radius:7px;z-index:50;max-height:180px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.ac-item{padding:8px 12px;font-size:12px;cursor:pointer;color:#111}
+.ac-item:hover{background:#f0f1ff}
+.ac-no{padding:8px 12px;font-size:12px;color:#9ca3af;font-style:italic}
+
+/* ── Existente ── */
+.existente{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:7px;padding:8px 12px;font-size:12px;color:#166534;display:flex;align-items:center;gap:6px}
+.existente-icon{font-size:14px}
+
+/* ── Membro row ── */
+.mb-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.mb-row .ac-wrap{flex:1}
+.mb-rem{background:none;border:1px solid #e5e7eb;border-radius:6px;width:28px;height:28px;cursor:pointer;color:#9ca3af;font-size:16px;line-height:1;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.mb-rem:hover{background:#fee2e2;border-color:#fca5a5;color:#ef4444}
+
+/* ── Add button ── */
+.btn-add{background:none;border:1px dashed #d1d5db;border-radius:7px;width:100%;padding:7px;font-size:12px;color:#6b7280;cursor:pointer;margin-top:6px;transition:all .15s}
+.btn-add:hover{border-color:#6366f1;color:#6366f1;background:#f5f5ff}
+
+/* ── Submit ── */
+.btn-submit{width:100%;background:#1a2744;color:#fff;border:none;border-radius:9px;padding:14px;font-size:14px;font-weight:700;cursor:pointer;margin-top:4px;transition:background .15s}
+.btn-submit:hover{background:#243460}
+.btn-submit:disabled{opacity:.6;cursor:not-allowed}
+
+/* ── Erro ── */
+.err{background:#fee2e2;border:1px solid #fca5a5;border-radius:7px;padding:10px 12px;font-size:12px;color:#991b1b;margin-bottom:12px;display:none}
+.err.show{display:block}
+
+/* ── Sucesso ── */
+.ok-card{background:#fff;border-radius:12px;padding:40px 24px;text-align:center;border:1px solid #e5e7eb}
+.ok-icon{font-size:48px;margin-bottom:16px}
+.ok-title{font-size:18px;font-weight:700;color:#065f46;margin-bottom:8px}
+.ok-msg{font-size:13px;color:#4b5563;line-height:1.5;margin-bottom:24px}
+.btn-voltar{background:#f3f4f6;border:none;border-radius:8px;padding:11px 20px;font-size:13px;font-weight:600;color:#374151;cursor:pointer}
+.btn-voltar:hover{background:#e5e7eb}
+
+/* ── Loading ── */
+.loading{text-align:center;padding:40px;color:#9ca3af;font-size:13px}
+
+/* ── Alerta de bloqueio ── */
+.alerta-lock{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:14px 16px;font-size:12px;color:#166534;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <img src="/icons/logo-ippenha.svg" class="header-logo" alt="IPPenha" onerror="this.style.display='none'">
+  <div class="header-title">Indicação de Nomeações 2027</div>
+  <div class="header-sub">Igreja Presbiteriana da Penha — IPPenha</div>
+</div>
+
+<!-- ═══ TELA 1: lista de ministérios ═══ -->
+<div id="s-lista">
+  <div class="ct">
+    <div id="lista-ct" class="loading">Carregando ministérios…</div>
+  </div>
+</div>
+
+<!-- ═══ TELA 2: formulário ═══ -->
+<div id="s-form" style="display:none">
+  <div class="ct">
+    <button class="btn-back" onclick="voltarLista()">← Voltar à lista</button>
+
+    <div id="form-preenchido" style="display:none">
+      <div class="alerta-lock">
+        <span style="font-size:18px">✅</span>
+        <div>
+          <strong>Indicações já registradas.</strong><br>
+          As nomeações deste ministério para 2027 já foram enviadas. Para alterações, entre em contato com a secretaria da igreja.
+        </div>
+      </div>
+    </div>
+
+    <div id="form-campos">
+      <div class="form-card">
+        <div class="form-card-title" id="form-min-label">Ministério</div>
+
+        <!-- Lideranças -->
+        <div class="campo" id="campo-supervisor">
+          <label>Supervisor <span class="pend" id="badge-supervisor">pendente</span></label>
+          <div class="ac-wrap">
+            <input type="text" id="f-supervisor" class="f-inp" placeholder="Buscar por nome…" autocomplete="off"
+                   oninput="acBuscar(this,'f-supervisor-pid','f-supervisor-drop')"
+                   onblur="acFechar('f-supervisor-drop')">
+            <input type="hidden" id="f-supervisor-pid">
+            <div class="ac-drop" id="f-supervisor-drop"></div>
+          </div>
+        </div>
+
+        <div class="campo" id="campo-coordenador">
+          <label>Coordenador <span class="pend" id="badge-coordenador">pendente</span></label>
+          <div class="ac-wrap">
+            <input type="text" id="f-coordenador" class="f-inp" placeholder="Buscar por nome…" autocomplete="off"
+                   oninput="acBuscar(this,'f-coordenador-pid','f-coordenador-drop')"
+                   onblur="acFechar('f-coordenador-drop')">
+            <input type="hidden" id="f-coordenador-pid">
+            <div class="ac-drop" id="f-coordenador-drop"></div>
+          </div>
+        </div>
+
+        <div class="campo" id="campo-conselheiro">
+          <label>Conselheiro <span class="pend" id="badge-conselheiro">pendente</span></label>
+          <div class="ac-wrap">
+            <input type="text" id="f-conselheiro" class="f-inp" placeholder="Buscar por nome…" autocomplete="off"
+                   oninput="acBuscar(this,'f-conselheiro-pid','f-conselheiro-drop')"
+                   onblur="acFechar('f-conselheiro-drop')">
+            <input type="hidden" id="f-conselheiro-pid">
+            <div class="ac-drop" id="f-conselheiro-drop"></div>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label>Líderes de Área <span style="font-size:9px;color:#9ca3af;text-transform:none;letter-spacing:0;font-weight:400">(opcional)</span></label>
+          <div id="f-la-list"></div>
+          <button type="button" class="btn-add" onclick="addLa()">+ Adicionar líder de área</button>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-card-title">
+          Membros <span class="pend" id="badge-membros" style="font-size:9px;font-weight:700;padding:1px 6px;border-radius:8px;background:#fee2e2;color:#991b1b">pendente</span>
+        </div>
+        <div id="f-mb-list"></div>
+        <button type="button" class="btn-add" onclick="addMb()">+ Adicionar membro</button>
+      </div>
+
+      <div class="err" id="form-err"></div>
+      <button type="button" class="btn-submit" id="form-btn" onclick="enviar()">Confirmar indicações 2027</button>
+    </div>
+
+    <!-- Sucesso -->
+    <div id="form-ok" style="display:none">
+      <div class="ok-card">
+        <div class="ok-icon">✅</div>
+        <div class="ok-title">Indicações registradas!</div>
+        <div class="ok-msg" id="ok-msg">As indicações foram salvas com sucesso e já aparecem no sistema da IPPenha.</div>
+        <button class="btn-voltar" onclick="voltarLista()">← Voltar à lista</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── Constantes ────────────────────────────────────────────── */
+const SB_URL = "https://erhwryfzpycahgsohhbh.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVyaHdyeWZ6cHljYWhnc29oaGJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyNjg2MTUsImV4cCI6MjA5MTg0NDYxNX0.T0hp90Bmufj6a3oUPq1vYcLiGx9YjyMaZiE38S0e3_8";
+const HDRS  = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
+const HDR   = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY };
+const ANO   = 2027;
+
+/* ── Estado ────────────────────────────────────────────────── */
+let _mins     = [];   // { id, nome, _tipo, _orgao }
+let _nom27    = {};   // orgao_norm → { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[] }
+let _minSel   = null;
+let _laIdx    = 0;
+let _mbIdx    = 0;
+let _acTimer  = null;
+
+/* ── Normalização ──────────────────────────────────────────── */
+function _norm(s) {
+  return (s || '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+}
+
+function _titulo(s) {
+  if (!s) return '';
+  return s.toLowerCase().replace(/(?:^|\s|-)(\p{L})/gu, (_, c) => c.toUpperCase());
+}
+
+/* ── Inicialização ─────────────────────────────────────────── */
+async function init() {
+  try {
+    const [rMin, rSoc, rNom] = await Promise.all([
+      fetch(`${SB_URL}/rest/v1/ministerios?ativo=eq.true&select=id,nome&order=nome.asc`, { headers: HDR }),
+      fetch(`${SB_URL}/rest/v1/sociedades?ativo=eq.true&select=id,sigla,nome,orgao&order=nome.asc`, { headers: HDR }),
+      fetch(`${SB_URL}/rest/v1/nomeados?ano=eq.${ANO}&deleted_at=is.null&select=orgao,nivel,funcao_lider,tipo_nomeacao,nome&limit=2000`, { headers: HDR }),
+    ]);
+
+    const mins = rMin.ok ? await rMin.json() : [];
+    const socs = rSoc.ok ? await rSoc.json() : [];
+    const noms = rNom.ok ? await rNom.json() : [];
+
+    mins.forEach(m => { m._tipo = 'ministerio'; m._orgao = m.nome; });
+    socs.forEach(s => {
+      s._tipo  = 'sociedade';
+      s._orgao = s.orgao || s.nome;
+      s.nome   = s.sigla ? `${s.sigla} — ${s.nome}` : s.nome;
+    });
+    _mins = [...mins, ...socs];
+
+    // Indexa nomeados por orgao normalizado
+    _nom27 = {};
+    noms.forEach(r => {
+      const kn = _norm(r.orgao);
+      if (!_nom27[kn]) _nom27[kn] = { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[] };
+      const nivel = r.nivel || r.funcao_lider || '';
+      if      (nivel === 'supervisor')  _nom27[kn].supervisor.push(r.nome);
+      else if (nivel === 'coordenador') _nom27[kn].coordenador.push(r.nome);
+      else if (nivel === 'conselheiro') _nom27[kn].conselheiro.push(r.nome);
+      else if (nivel === 'lider_area')  _nom27[kn].lider_area.push(r.nome);
+      else if (r.tipo_nomeacao === 'membro') _nom27[kn].membro.push(r.nome);
+    });
+
+    renderLista();
+  } catch(e) {
+    document.getElementById('lista-ct').innerHTML =
+      `<div style="padding:32px;text-align:center;color:#ef4444;font-size:13px">Erro ao carregar: ${e.message}</div>`;
+  }
+}
+
+/* ── Render: lista ─────────────────────────────────────────── */
+function _dadosMin(m) {
+  const kn   = _norm(m._orgao);
+  const data = _nom27[kn] || { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[] };
+  const pend = [];
+  if (!data.supervisor.length)  pend.push('Supervisor');
+  if (!data.coordenador.length) pend.push('Coordenador');
+  if (!data.conselheiro.length) pend.push('Conselheiro');
+  if (!data.membro.length)      pend.push('Membros');
+  const temAlgum = !!_nom27[kn];
+  const preenchido = temAlgum && pend.length === 0;
+  return { data, pend, temAlgum, preenchido };
+}
+
+function renderLista() {
+  const ct = document.getElementById('lista-ct');
+
+  const pendentes  = _mins.filter(m => { const d = _dadosMin(m); return !d.preenchido; });
+  const completos  = _mins.filter(m =>  _dadosMin(m).preenchido);
+
+  let html = '';
+
+  if (pendentes.length) {
+    html += `<div class="sec-label">Aguardando indicações (${pendentes.length})</div>`;
+    html += pendentes.map(m => _cardMin(m)).join('');
+  }
+
+  if (completos.length) {
+    html += `<div class="sec-label" style="margin-top:24px">Concluídos (${completos.length})</div>`;
+    html += completos.map(m => _cardMin(m)).join('');
+  }
+
+  ct.innerHTML = html || `<div style="padding:32px;text-align:center;color:#9ca3af;font-size:13px">Nenhum ministério encontrado.</div>`;
+}
+
+function _cardMin(m) {
+  const { data, pend, preenchido } = _dadosMin(m);
+
+  let badges = '';
+  if (preenchido) {
+    badges = `<span class="badge badge-ok">Completo ✓</span>`;
+  } else {
+    const totalExist = data.supervisor.length + data.coordenador.length + data.conselheiro.length + data.membro.length;
+    if (totalExist > 0) {
+      badges += `<span class="badge badge-info">${totalExist} já registrado${totalExist !== 1 ? 's' : ''}</span> `;
+    }
+    pend.forEach(p => {
+      badges += `<span class="badge badge-miss">Sem ${p}</span> `;
+    });
+    if (!totalExist && !pend.length) {
+      badges = `<span class="badge badge-pend">Sem nomeações</span>`;
+    }
+  }
+
+  const icon  = preenchido ? '✓' : '⚑';
+  const icCls = preenchido ? 'min-card-ic-lock' : 'min-card-ic-open';
+  const click  = preenchido ? '' : `onclick="abrirForm(${m.id})"`;
+
+  return `
+    <div class="min-card ${preenchido ? 'min-card-lock' : ''}" ${click}>
+      <div class="min-card-ic ${icCls}">${icon}</div>
+      <div class="min-card-body">
+        <div class="min-card-nome">${m.nome}</div>
+        <div class="min-card-badges">${badges}</div>
+      </div>
+      ${!preenchido ? '<div class="min-card-arrow">›</div>' : ''}
+    </div>`;
+}
+
+/* ── Abrir formulário ──────────────────────────────────────── */
+function abrirForm(id) {
+  _minSel = _mins.find(m => m.id === id);
+  if (!_minSel) return;
+
+  const { data, preenchido } = _dadosMin(_minSel);
+
+  _laIdx = 0;
+  _mbIdx = 0;
+
+  document.getElementById('s-lista').style.display = 'none';
+  document.getElementById('s-form').style.display  = '';
+  document.getElementById('form-ok').style.display = 'none';
+  document.getElementById('form-preenchido').style.display = 'none';
+
+  if (preenchido) {
+    document.getElementById('form-campos').style.display = 'none';
+    document.getElementById('form-preenchido').style.display = '';
+    document.getElementById('form-min-label').textContent = _minSel.nome;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  document.getElementById('form-campos').style.display = '';
+  document.getElementById('form-min-label').textContent = _minSel.nome;
+  document.getElementById('form-err').classList.remove('show');
+  document.getElementById('form-err').textContent = '';
+  document.getElementById('f-la-list').innerHTML = '';
+  document.getElementById('f-mb-list').innerHTML = '';
+
+  // Liderança: preenche ou bloqueia campos existentes
+  ['supervisor','coordenador','conselheiro'].forEach(role => {
+    const inp   = document.getElementById(`f-${role}`);
+    const pid   = document.getElementById(`f-${role}-pid`);
+    const badge = document.getElementById(`badge-${role}`);
+    const exist = data[role];
+
+    if (exist.length) {
+      inp.value    = _titulo(exist[0]);
+      inp.readOnly = true;
+      pid.value    = '';
+      badge.textContent = 'registrado';
+      badge.style.background = '#d1fae5';
+      badge.style.color      = '#065f46';
+    } else {
+      inp.value    = '';
+      inp.readOnly = false;
+      pid.value    = '';
+      badge.textContent = 'pendente';
+      badge.style.background = '#fee2e2';
+      badge.style.color      = '#991b1b';
+    }
+  });
+
+  // Membros badge
+  const badgeMb = document.getElementById('badge-membros');
+  if (data.membro.length) {
+    badgeMb.textContent = `${data.membro.length} registrado${data.membro.length !== 1 ? 's' : ''}`;
+    badgeMb.style.background = '#d1fae5';
+    badgeMb.style.color      = '#065f46';
+  } else {
+    badgeMb.textContent = 'pendente';
+    badgeMb.style.background = '#fee2e2';
+    badgeMb.style.color      = '#991b1b';
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ── Autocomplete ──────────────────────────────────────────── */
+function acBuscar(input, pidId, dropId) {
+  clearTimeout(_acTimer);
+  document.getElementById(pidId).value = '';
+  const q = input.value.trim();
+  const drop = document.getElementById(dropId);
+  if (q.length < 2) { acFechar(dropId); return; }
+
+  _acTimer = setTimeout(async () => {
+    try {
+      const enc = encodeURIComponent(`*${q}*`);
+      const r   = await fetch(
+        `${SB_URL}/rest/v1/pessoas?nome=ilike.${enc}&deleted_at=is.null&select=id,nome&order=nome.asc&limit=10`,
+        { headers: HDR }
+      );
+      const lista = r.ok ? await r.json() : [];
+      if (!lista.length) {
+        drop.innerHTML = `<div class="ac-no">Nenhum resultado</div>`;
+      } else {
+        drop.innerHTML = lista.map(p =>
+          `<div class="ac-item" onmousedown="acSelecionar('${p.id}','${p.nome.replace(/'/g,"\\'")}','${input.id}','${pidId}','${dropId}')">${_titulo(p.nome)}</div>`
+        ).join('');
+      }
+      drop.style.display = 'block';
+    } catch { acFechar(dropId); }
+  }, 280);
+}
+
+function acSelecionar(id, nome, inpId, pidId, dropId) {
+  document.getElementById(inpId).value = _titulo(nome);
+  document.getElementById(pidId).value = id;
+  acFechar(dropId);
+}
+
+function acFechar(dropId) {
+  setTimeout(() => {
+    const d = document.getElementById(dropId);
+    if (d) d.style.display = 'none';
+  }, 150);
+}
+
+/* ── Dinâmico: Líder de área ───────────────────────────────── */
+function addLa() {
+  const idx  = ++_laIdx;
+  const list = document.getElementById('f-la-list');
+  const row  = document.createElement('div');
+  row.id = `la-row-${idx}`;
+  row.className = 'mb-row';
+  row.style.marginBottom = '8px';
+  row.innerHTML = `
+    <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+      <div class="ac-wrap">
+        <input type="text" id="f-la-${idx}" class="f-inp" placeholder="Nome da pessoa" autocomplete="off"
+               oninput="acBuscar(this,'f-la-pid-${idx}','f-la-drop-${idx}')"
+               onblur="acFechar('f-la-drop-${idx}')">
+        <input type="hidden" id="f-la-pid-${idx}">
+        <div class="ac-drop" id="f-la-drop-${idx}"></div>
+      </div>
+      <input type="text" id="f-la-area-${idx}" class="f-inp" placeholder="Área (ex: Jovens, Louvor…)" style="font-size:12px">
+    </div>
+    <button type="button" class="mb-rem" onclick="document.getElementById('la-row-${idx}').remove()" title="Remover">×</button>`;
+  list.appendChild(row);
+  document.getElementById(`f-la-${idx}`).focus();
+}
+
+/* ── Dinâmico: Membros ─────────────────────────────────────── */
+function addMb() {
+  const idx  = ++_mbIdx;
+  const list = document.getElementById('f-mb-list');
+  const row  = document.createElement('div');
+  row.id = `mb-row-${idx}`;
+  row.className = 'mb-row';
+  row.innerHTML = `
+    <div class="ac-wrap" style="flex:1">
+      <input type="text" id="f-mb-${idx}" class="f-inp" placeholder="Nome do membro" autocomplete="off"
+             oninput="acBuscar(this,'f-mb-pid-${idx}','f-mb-drop-${idx}')"
+             onblur="acFechar('f-mb-drop-${idx}')">
+      <input type="hidden" id="f-mb-pid-${idx}">
+      <div class="ac-drop" id="f-mb-drop-${idx}"></div>
+    </div>
+    <button type="button" class="mb-rem" onclick="document.getElementById('mb-row-${idx}').remove()" title="Remover">×</button>`;
+  list.appendChild(row);
+  document.getElementById(`f-mb-${idx}`).focus();
+}
+
+/* ── Envio ─────────────────────────────────────────────────── */
+function _mostrarErro(msg) {
+  const el = document.getElementById('form-err');
+  el.textContent = msg;
+  el.classList.toggle('show', !!msg);
+  if (msg) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function enviar() {
+  if (!_minSel) return;
+
+  // Verifica duplo envio — consulta novamente o banco
+  const rCheck = await fetch(
+    `${SB_URL}/rest/v1/nomeados?ano=eq.${ANO}&orgao=eq.${encodeURIComponent(_minSel._orgao)}&deleted_at=is.null&limit=1`,
+    { headers: HDR }
+  );
+  const exist = rCheck.ok ? await rCheck.json() : [];
+  if (exist.length) {
+    _mostrarErro('Este ministério já possui indicações registradas para 2027. Para alterações, entre em contato com a secretaria.');
+    return;
+  }
+
+  const rows = [];
+
+  // Lideranças (apenas campos não bloqueados e não vazios)
+  [
+    { key:'supervisor',  nivel:'supervisor',  funcao:'supervisor'  },
+    { key:'coordenador', nivel:'coordenador', funcao:'coordenador' },
+    { key:'conselheiro', nivel:'conselheiro', funcao:'conselheiro' },
+  ].forEach(({ key, nivel, funcao }) => {
+    const inp = document.getElementById(`f-${key}`);
+    if (inp.readOnly) return;
+    const nome = (inp.value || '').trim();
+    if (!nome) return;
+    rows.push({
+      nome,
+      pessoa_id:     document.getElementById(`f-${key}-pid`).value || null,
+      ano:           ANO,
+      nivel,
+      tipo_nomeacao: 'lider',
+      funcao_lider:  funcao,
+      orgao_tipo:    _minSel._tipo || 'ministerio',
+      orgao:         _minSel._orgao,
+      area:          _minSel._orgao,
+      status:        'ativo',
+    });
+  });
+
+  // Líderes de área
+  document.querySelectorAll('#f-la-list [id^="la-row-"]').forEach(row => {
+    const idx  = row.id.replace('la-row-','');
+    const nome = (document.getElementById(`f-la-${idx}`)?.value || '').trim();
+    if (!nome) return;
+    const area = (document.getElementById(`f-la-area-${idx}`)?.value || '').trim();
+    rows.push({
+      nome,
+      pessoa_id:     document.getElementById(`f-la-pid-${idx}`)?.value || null,
+      ano:           ANO,
+      nivel:         'lider_area',
+      tipo_nomeacao: 'lider',
+      funcao_lider:  'lider_area',
+      orgao_tipo:    _minSel._tipo || 'ministerio',
+      orgao:         _minSel._orgao,
+      suborgao:      area || null,
+      cargo:         area ? `Líder de Área — ${area}` : 'Líder de Área',
+      area:          _minSel._orgao,
+      status:        'ativo',
+    });
+  });
+
+  // Membros
+  document.querySelectorAll('#f-mb-list [id^="mb-row-"]').forEach(row => {
+    const idx  = row.id.replace('mb-row-','');
+    const nome = (document.getElementById(`f-mb-${idx}`)?.value || '').trim();
+    if (!nome) return;
+    rows.push({
+      nome,
+      pessoa_id:     document.getElementById(`f-mb-pid-${idx}`)?.value || null,
+      ano:           ANO,
+      nivel:         'membro',
+      tipo_nomeacao: 'membro',
+      tipo_membro:   _minSel._tipo || 'ministerio',
+      orgao_tipo:    _minSel._tipo || 'ministerio',
+      orgao:         _minSel._orgao,
+      area:          _minSel._orgao,
+      status:        'ativo',
+    });
+  });
+
+  if (!rows.length) { _mostrarErro('Adicione ao menos uma pessoa antes de confirmar.'); return; }
+
+  // Normaliza chaves (batch Supabase exige campos iguais)
+  const allKeys = [...new Set(rows.flatMap(r => Object.keys(r)))];
+  rows.forEach(r => { allKeys.forEach(k => { if (!(k in r)) r[k] = null; }); });
+
+  const btn = document.getElementById('form-btn');
+  btn.disabled    = true;
+  btn.textContent = 'Salvando…';
+  _mostrarErro('');
+
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/nomeados`, {
+      method:  'POST',
+      headers: { ...HDRS, 'Prefer': 'return=minimal' },
+      body:    JSON.stringify(rows),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || err.hint || `Erro ${res.status}`);
+    }
+
+    // Atualiza cache local para bloquear card na volta
+    const kn = _norm(_minSel._orgao);
+    if (!_nom27[kn]) _nom27[kn] = { supervisor:[], coordenador:[], conselheiro:[], lider_area:[], membro:[] };
+    rows.forEach(r => {
+      const nivel = r.nivel || r.funcao_lider || '';
+      if      (nivel === 'supervisor')  _nom27[kn].supervisor.push(r.nome);
+      else if (nivel === 'coordenador') _nom27[kn].coordenador.push(r.nome);
+      else if (nivel === 'conselheiro') _nom27[kn].conselheiro.push(r.nome);
+      else if (nivel === 'lider_area')  _nom27[kn].lider_area.push(r.nome);
+      else if (r.tipo_nomeacao === 'membro') _nom27[kn].membro.push(r.nome);
+    });
+
+    document.getElementById('ok-msg').textContent =
+      `${rows.length} indicaç${rows.length > 1 ? 'ões foram salvas' : 'ão foi salva'} para ${_minSel.nome} — 2027. Obrigado!`;
+    document.getElementById('form-campos').style.display = 'none';
+    document.getElementById('form-ok').style.display     = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch(e) {
+    _mostrarErro(e.message || 'Falha ao salvar. Tente novamente.');
+  } finally {
+    btn.disabled    = false;
+    btn.textContent = 'Confirmar indicações 2027';
+  }
+}
+
+/* ── Voltar ────────────────────────────────────────────────── */
+function voltarLista() {
+  document.getElementById('s-form').style.display  = 'none';
+  document.getElementById('s-lista').style.display = '';
+  renderLista(); // re-renderiza com estado atualizado
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ── Inicia ────────────────────────────────────────────────── */
+init();
+</script>
+</body>
+</html>
