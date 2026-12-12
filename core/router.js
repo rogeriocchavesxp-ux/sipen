@@ -304,6 +304,7 @@ async function go(id){
   const mod=id.split("-")[0];
   document.getElementById("band").style.setProperty("--mc",MC[mod]||"var(--gmd)");
   document.querySelectorAll(".l1").forEach(e=>e.classList.remove("on"));
+  document.querySelectorAll("#sb-nav .mhdr.on").forEach(e=>e.classList.remove("on"));
   if(id==="geral")document.getElementById("l1-geral").classList.add("on");
   // min-* está em Departamentos — abre ms-min
   if(mod==="min"){
@@ -316,6 +317,7 @@ async function go(id){
     const ofSub=document.getElementById("ms-oficiais");
     const ofHdr=document.querySelector("#mw-oficiais .mhdr");
     if(ofSub&&!ofSub.classList.contains("open")){ofSub.classList.add("open");if(ofHdr)ofHdr.classList.add("open");}
+    if(ofHdr)ofHdr.classList.add("on");
   }
   // jur-* permanece em Conselho e Governança (referência legada)
   if(mod==="jur"){

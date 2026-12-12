@@ -241,6 +241,7 @@ body{font-family:var(--sans);background:var(--bg-body);color:var(--tx1);display:
 }
 .mhdr:hover{color:var(--tx1);background:rgba(255,255,255,0.05)}
 .mhdr.open{color:var(--tx1);background:rgba(255,255,255,0.05);border-radius:9px 9px 0 0}
+.mhdr.on{color:var(--tx1);background:rgba(255,255,255,0.06);border-radius:9px}
 
 .micon{
   width:26px;height:26px;border-radius:7px;
