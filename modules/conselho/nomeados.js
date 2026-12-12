@@ -562,8 +562,10 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     document.querySelectorAll('.nom-tab-btn').forEach(b => b.classList.remove('on'));
     if (btn) btn.classList.add('on');
     if (aba === 'historico') {
+      ['nom-kpi-total','nom-kpi-lideres','nom-kpi-membros','nom-kpi-socs','nom-kpi-sub-lideres','nom-kpi-sub-membros'].forEach(id => _sv(id, '—'));
       _renderHistorico();
     } else {
+      _atualizarKpis();
       _renderNomeacoes();
     }
   }
@@ -1713,7 +1715,13 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
   /* ── Registro no router ───────────────────────────────────── */
 
-  VIEW_AUTOLOAD['conselho-nomeados'] = { fn: carregarNomeados };
+  function _initView() {
+    _anoAtivo = new Date().getFullYear();
+    _tabAtiva = 'nomeacoes';
+    carregarNomeados();
+  }
+
+  VIEW_AUTOLOAD['conselho-nomeados'] = { fn: _initView };
   VIEW_AUTOLOAD['conselho-dash']     = { fn: conselhoKpiLoad };
 
   /* ── Exposição global ─────────────────────────────────────── */
