@@ -71,24 +71,6 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     },
   };
 
-  /* ── Classificação de completude ──────────────────── */
-  function _status(o, idx) {
-    const kn   = _norm(o._orgao);
-    const data = idx[kn];
-    if (!data || data.total === 0) return 'vazio';
-    if (data.confirmado) return 'completo';
-    const gov = _isGoverno(o._tipo, o._orgao);
-    const ok  = gov
-      ? data.hasLider && data.hasSecundario
-      : data.hasLider && data.hasSecundario && data.hasMembros;
-    return ok ? 'completo' : 'parcial';
-  }
-
-  function _badge(status) {
-    if (status === 'completo') return `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:rgba(48,209,88,.12);color:#1a7a3a;font-weight:700">Completo ✓</span>`;
-    if (status === 'parcial')  return `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:var(--amberbg);color:#a05000;font-weight:700">Em andamento</span>`;
-    return                             `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:var(--rosebg);color:var(--rose);font-weight:700">Sem nomeações</span>`;
-  }
 
   /* ══════════════════════════════════════════════════
      PÁGINA 1 — LISTA
@@ -106,7 +88,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
           <button onclick="window._nomAno(+1)"
             style="background:var(--bg-card);border:1px solid var(--bd2);border-left:none;border-radius:0 10px 10px 0;width:40px;height:40px;font-size:18px;color:var(--tx2);cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center">›</button>
         </div>
-        <div id="nom-ano-stats" style="text-align:center;font-size:11px;color:var(--tx3);padding-bottom:12px"> </div>
+        <div style="padding-bottom:4px"></div>
         <!-- Busca -->
         <div class="mob-search-wrap" style="padding-top:0">
           <input class="mob-search" type="search" placeholder="Buscar órgão…"
@@ -143,50 +125,23 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
       const idx = {};
       noms.forEach(r => {
-        if (r.suborgao === '_confirmado_' || r.nome === '_confirmado_') {
-          const kn = _norm(r.orgao || '');
-          if (!idx[kn]) idx[kn] = { total:0, lider:null, hasLider:false, hasSecundario:false, hasMembros:false, confirmado:false };
-          idx[kn].confirmado = true;
-          return;
-        }
+        if (r.suborgao === '_confirmado_' || r.nome === '_confirmado_') return;
         const kn = _norm(r.orgao || '');
-        if (!idx[kn]) idx[kn] = { total:0, lider:null, hasLider:false, hasSecundario:false, hasMembros:false, confirmado:false };
-        idx[kn].total++;
+        if (!idx[kn]) idx[kn] = { lider: null };
         const nivel = _norm(r.nivel || '');
         if (!idx[kn].lider && ['supervisor','coordenador','presidente'].includes(nivel)) {
           idx[kn].lider = r.nome;
         }
-        if (['supervisor','coordenador','presidente'].includes(nivel))                     idx[kn].hasLider      = true;
-        if (['conselheiro','vice_presidente','secretario','tesoureiro'].includes(nivel))   idx[kn].hasSecundario = true;
-        if (nivel === 'membro' || _norm(r.tipo_nomeacao || '') === 'membro')               idx[kn].hasMembros    = true;
       });
 
       _cache = { orgaos, idx };
       _renderLista(el, '');
-      _renderStats(orgaos, idx);
     } catch (e) {
       el.innerHTML = `<div class="mob-empty"><div class="mob-empty-icon">⚠️</div><div class="mob-empty-text">Erro ao carregar.</div></div>`;
     }
   }
 
-  function _renderStats(orgaos, idx) {
-    const el = document.getElementById('nom-ano-stats');
-    if (!el) return;
-    let completos = 0, parciais = 0, vazios = 0;
-    orgaos.forEach(o => {
-      const s = _status(o, idx);
-      if (s === 'completo') completos++;
-      else if (s === 'parcial') parciais++;
-      else vazios++;
-    });
-    const parts = [];
-    if (completos) parts.push(`<span style="color:#1a7a3a;font-weight:600">${completos} completo${completos!==1?'s':''}</span>`);
-    if (parciais)  parts.push(`<span style="color:#a05000;font-weight:600">${parciais} em andamento</span>`);
-    if (vazios)    parts.push(`<span style="color:var(--rose);font-weight:600">${vazios} pendente${vazios!==1?'s':''}</span>`);
-    el.innerHTML = parts.join(' · ') || `<span>${orgaos.length} órgãos</span>`;
-  }
-
-  function _renderLista(el, busca) {
+function _renderLista(el, busca) {
     if (!_cache) return;
     const q = _norm(busca || '');
     const { orgaos, idx } = _cache;
@@ -204,12 +159,8 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     filtrados.forEach(o => {
       const key = `${o._tipo}_${o.id}`;
       _orgaoLookup[key] = o;
-      grupos[o._tipo]?.push({ ...o, _status: _status(o, idx), _lider: idx[_norm(o._orgao)]?.lider || null, _key: key });
+      grupos[o._tipo]?.push({ ...o, _lider: idx[_norm(o._orgao)]?.lider || null, _key: key });
     });
-
-    // Dentro de cada grupo: completos por último
-    const ORDER = { vazio: 0, parcial: 1, completo: 2 };
-    Object.values(grupos).forEach(g => g.sort((a, b) => ORDER[a._status] - ORDER[b._status]));
 
     let html = '';
     for (const [tipo, lista] of Object.entries(grupos)) {
@@ -238,7 +189,6 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
         <div class="mob-list-body">
           <div class="mob-list-title">${_titulo(o.nome)}</div>
           ${lider ? `<div class="mob-list-sub">${_esc(lider)}</div>` : ''}
-          <div style="margin-top:5px">${_badge(o._status)}</div>
         </div>
         <div class="mob-list-chev">›</div>
       </div>`;
