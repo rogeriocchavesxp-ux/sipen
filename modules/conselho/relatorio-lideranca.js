@@ -341,22 +341,25 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
             </div>`;
           }).join('');
 
-          const membroItems = membros.map(r =>
-            `<span class="rel-membro-chip">${_nomePessoa(r)}</span>`
-          ).join('');
+          const membroRows = membros.map(r => {
+            const niv = r.nivel || r.funcao_lider || _inferirNivel(r);
+            const lbl = CARGO_LABEL[niv] || _capitalize(niv) || 'Equipe';
+            return `<div class="rel-lider-row">
+              <span class="rel-lider-cargo">${lbl}</span>
+              <span class="rel-lider-nome">${_nomePessoa(r)}</span>
+            </div>`;
+          }).join('');
 
           if (isRoot) {
             subHtmls.push(`
               <div class="rel-lideranca-blk">
-                ${liderRows}
-                ${membroItems ? `<div class="rel-membros-wrap">${membroItems}</div>` : ''}
+                ${liderRows}${membroRows}
               </div>`);
           } else {
             subHtmls.push(`
               <div class="rel-sub-blk">
                 <div class="rel-sub-nome">${subNome}</div>
-                ${liderRows}
-                ${membroItems ? `<div class="rel-membros-wrap">${membroItems}</div>` : ''}
+                ${liderRows}${membroRows}
               </div>`);
           }
         }
@@ -571,7 +574,12 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
         }));
       }
 
-      await Promise.all(ops);
+      const results = await Promise.all(ops);
+      const failed  = results.find(r => !r.ok);
+      if (failed) {
+        const errText = await failed.text().catch(() => '');
+        throw new Error(errText || `HTTP ${failed.status}`);
+      }
       delete _editState[cid];
 
       // Manter o card expandido após recarregar
@@ -597,7 +605,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     _sugTimer = setTimeout(async () => {
       try {
         const res = await fetch(
-          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
+          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=8`,
           { headers: _hdrs() }
         );
         const list = await res.json();
@@ -807,7 +815,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     _sugTimer = setTimeout(async () => {
       try {
         const res = await fetch(
-          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
+          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=8`,
           { headers: _hdrs() }
         );
         const list = await res.json();
@@ -895,7 +903,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     _sugTimer = setTimeout(async () => {
       try {
         const res = await fetch(
-          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
+          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&deleted_at=is.null&select=id,nome&order=nome.asc&limit=8`,
           { headers: _hdrs() }
         );
         const list = await res.json();
