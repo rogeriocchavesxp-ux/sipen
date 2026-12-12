@@ -21,9 +21,10 @@
     {
       titulo: 'Conselho',
       itens: [
-        { ico:'📋', cor:'var(--violet)', bg:'var(--violetbg)', label:'Pautas',    page:'pautas-mob'   },
-        { ico:'🗳', cor:'var(--blue)',   bg:'var(--bluebg)',   label:'Eleições',  page:'eleicoes-mob' },
-        { ico:'📜', cor:'var(--gold)',   bg:'var(--goldbg)',   label:'Resoluções',page:'resolucoes-mob'},
+        { ico:'📋', cor:'var(--violet)', bg:'var(--violetbg)', label:'Pautas',      page:'pautas-mob'    },
+        { ico:'🗳', cor:'var(--blue)',   bg:'var(--bluebg)',   label:'Eleições',    page:'eleicoes-mob'  },
+        { ico:'📜', cor:'var(--gold)',   bg:'var(--goldbg)',   label:'Resoluções',  page:'resolucoes-mob'},
+        { ico:'🏷', cor:'var(--teal)',   bg:'var(--tealbg)',   label:'Nomeações',   page:'nomeacoes-mob' },
       ],
     },
     {
@@ -100,6 +101,7 @@
     'reunioes-hub':        'reunioes-hub',
     'rede-mob':            'rede-mob',
     'escala-mob':          'escala-mob',
+    'nomeacoes-mob':       'nomeacoes-mob',
   };
 
   window._maisGo = function (page) {
