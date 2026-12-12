@@ -989,9 +989,9 @@ function acBuscar(input, pidId, dropId) {
 
   _acTimer = setTimeout(async () => {
     try {
-      const enc = encodeURIComponent(`*${_ns(q)}*`);
+      const enc = encodeURIComponent(`*${q}*`);
       const r   = await fetch(
-        `${SB_URL}/rest/v1/pessoas?nome_norm=ilike.${enc}&deleted_at=is.null&select=id,nome&order=nome.asc&limit=10`,
+        `${SB_URL}/rest/v1/pessoas?nome=ilike.${enc}&deleted_at=is.null&select=id,nome&order=nome.asc&limit=10`,
         { headers: HDR }
       );
       const lista = r.ok ? await r.json() : [];
