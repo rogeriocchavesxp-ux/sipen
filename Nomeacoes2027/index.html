@@ -529,14 +529,28 @@ function _renderGrupo(titulo, lista, aberto) {
     </details>`;
 }
 
+// Ministérios que pertencem ao grupo "Diretorias e Comissões"
+const _DIRETORIAS_KEYS = [
+  'conselho','junta diaconal','administracao','controladoria',
+  'cer','educacao religiosa','gam','apoio missionario','hebron',
+  'patrimonio','orcamento','construcoes','manutencao','exame de contas',
+  'imoveis','sede campestre','ets','escola teologica'
+];
+function _isDiretoria(m) {
+  const kn = _norm(m._orgao || '');
+  return _DIRETORIAS_KEYS.some(d => kn.includes(d));
+}
+
 function renderLista() {
   const ct = document.getElementById('lista-ct');
 
-  const mins  = _mins.filter(m => m._tipo === 'ministerio');
+  const dirs  = _mins.filter(m => m._tipo === 'ministerio' && _isDiretoria(m));
+  const mins  = _mins.filter(m => m._tipo === 'ministerio' && !_isDiretoria(m));
   const socs  = _mins.filter(m => m._tipo === 'sociedade');
   const cons  = _mins.filter(m => m._tipo === 'congregacao');
 
-  let html = _renderGrupo('Ministérios', mins, true)
+  let html = _renderGrupo('Diretorias e Comissões', dirs, true)
+           + _renderGrupo('Ministérios', mins, true)
            + _renderGrupo('Sociedades Internas', socs, true)
            + _renderGrupo('Congregações', cons, false);
 
