@@ -424,7 +424,7 @@ function _aplicarModoGestor() {
   document.body.classList.remove("modo-membro", "modo-congregacao");
   document.body.classList.add("modo-gestor");
   const lbl = document.getElementById("btn-trocar-area-label");
-  if (lbl) lbl.textContent = "Trocar Área";
+  if (lbl) lbl.textContent = "Área";
 }
 
 function _aplicarModoCongregacao() {
@@ -440,7 +440,7 @@ function _aplicarModoMembro() {
   document.body.classList.remove("modo-gestor", "modo-congregacao");
   document.body.classList.add("modo-membro");
   const lbl = document.getElementById("btn-trocar-area-label");
-  if (lbl) lbl.textContent = "Trocar Área";
+  if (lbl) lbl.textContent = "Área";
   // Fechar sidebar mobile se aberta
   document.querySelector(".sb")?.classList.remove("sb-open");
   document.getElementById("sb-backdrop")?.classList.remove("sb-open");
