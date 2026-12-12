@@ -329,11 +329,15 @@ function _titulo(s) {
   }).join(' ');
 }
 
-// Sociedades e Junta Diaconal usam governo (Presidente, Vice, Secretários, Tesoureiro)
+// Sociedades e Diretorias usam governo (Presidente, Vice, Secretários, Tesoureiro)
 function _isGoverno(m) {
   if (m._tipo === 'sociedade') return true;
   const orgao = _norm(m._orgao || '');
   if (orgao.includes('junta diaconal')) return true;
+  if (orgao.includes('conselho')) return true;
+  if (orgao.includes('cer') || orgao.includes('educacao religiosa')) return true;
+  if (orgao.includes('gam') || orgao.includes('apoio missionario')) return true;
+  if (orgao.includes('hebron')) return true;
   return false;
 }
 
