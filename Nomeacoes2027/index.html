@@ -896,6 +896,7 @@ function _patchCache(nomeadoId, pessoaId, nomeNovo) {
   if (!nomeadoId) return;
   for (const kn of Object.keys(_nom27)) {
     for (const key of Object.keys(_nom27[kn])) {
+      if (!Array.isArray(_nom27[kn][key])) continue;
       for (const item of _nom27[kn][key]) {
         if (typeof item === 'object' && item && item.id === nomeadoId) {
           item.pessoa_id = pessoaId;
