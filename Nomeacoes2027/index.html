@@ -533,7 +533,7 @@ function renderLista() {
   const cons  = _mins.filter(m => m._tipo === 'congregacao');
 
   let html = _renderGrupo('Ministérios', mins, true)
-           + _renderGrupo('Sociedades', socs, true)
+           + _renderGrupo('Sociedades Internas', socs, true)
            + _renderGrupo('Congregações', cons, false);
 
   ct.innerHTML = html || `<div style="padding:32px;text-align:center;color:#9ca3af;font-size:13px">Nenhum ministério encontrado.</div>`;
