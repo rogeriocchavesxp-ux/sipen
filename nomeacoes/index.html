@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nomeações — IPPenha</title>
+<meta name="description" content="Lideranças nomeadas pelo Concílio — Igreja Presbiteriana de Penha">
+<link rel="icon" href="/icons/icon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy:    #1a3a5c;
+  --navy2:   #0f2440;
+  --green:   #2ea84f;
+  --green2:  #1e8a3a;
+  --gold:    #c8a228;
+  --goldbg:  #fef9e7;
+  --amber:   #d97706;
+  --amberbg: #fffbeb;
+  --violet:  #7c3aed;
+  --violetbg:#f5f3ff;
+  --sky:     #0369a1;
+  --skybg:   #e0f2fe;
+  --rose:    #be123c;
+  --rosebg:  #fff1f2;
+  --teal:    #0d9488;
+  --tealbg:  #f0fdfa;
+  --bg:      #f1f5f9;
+  --card:    #ffffff;
+  --border:  #e2e8f0;
+  --border2: #cbd5e1;
+  --tx1:     #0f172a;
+  --tx2:     #475569;
+  --tx3:     #94a3b8;
+  --shadow:  0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+  --shadow2: 0 4px 12px rgba(0,0,0,.12), 0 8px 32px rgba(0,0,0,.08);
+  --r:       14px;
+  --sans:    'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--tx1);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Hero ──────────────────────────────────────────── */
+.hero {
+  background: linear-gradient(135deg, var(--navy2) 0%, var(--navy) 50%, #1d4e7a 100%);
+  padding: 48px 24px 56px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 20% 50%, rgba(46,168,79,.18) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 20%, rgba(200,162,40,.12) 0%, transparent 50%);
+}
+.hero-inner { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; }
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2);
+  border-radius: 100px; padding: 5px 14px; margin-bottom: 20px;
+  font-size: 12px; font-weight: 500; color: rgba(255,255,255,.85); letter-spacing: .04em;
+}
+.hero-eyebrow svg { width: 14px; height: 14px; opacity: .8; }
+.hero h1 {
+  font-size: clamp(28px, 5vw, 44px); font-weight: 800;
+  color: #fff; line-height: 1.1; letter-spacing: -.02em; margin-bottom: 10px;
+}
+.hero h1 span { color: #6dd98c; }
+.hero p {
+  font-size: 15px; color: rgba(255,255,255,.65); font-weight: 400; margin-bottom: 32px;
+}
+.hero-stats {
+  display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;
+}
+.stat-chip {
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18);
+  border-radius: 100px; padding: 7px 18px;
+  font-size: 13px; font-weight: 500; color: rgba(255,255,255,.9);
+}
+.stat-chip strong { color: #fff; }
+
+/* ── Search ────────────────────────────────────────── */
+.search-wrap {
+  max-width: 560px; margin: -24px auto 0;
+  padding: 0 16px; position: relative; z-index: 10;
+}
+.search-box {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  background: var(--card); border: 1.5px solid var(--border2);
+  border-radius: 100px; padding: 12px 20px;
+  box-shadow: var(--shadow2); transition: border-color .2s;
+}
+.search-box:focus-within { border-color: var(--navy); }
+.search-box svg { flex-shrink: 0; color: var(--tx3); }
+.search-box input {
+  flex: 1; border: none; outline: none; font-size: 15px; font-family: var(--sans);
+  color: var(--tx1); background: transparent;
+}
+.search-box input::placeholder { color: var(--tx3); }
+.search-clear {
+  display: none; cursor: pointer; color: var(--tx3); border: none; background: none;
+  padding: 2px; border-radius: 50%; line-height: 1; font-size: 18px;
+}
+.search-clear.visible { display: flex; }
+
+/* ── Tabs ──────────────────────────────────────────── */
+.tabs-wrap { max-width: 1200px; margin: 32px auto 0; padding: 0 20px; }
+.tabs {
+  display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex-shrink: 0; padding: 7px 16px; border-radius: 100px;
+  font-size: 13px; font-weight: 500; cursor: pointer; border: 1.5px solid var(--border);
+  color: var(--tx2); background: var(--card); transition: all .18s; white-space: nowrap;
+}
+.tab:hover { border-color: var(--navy); color: var(--navy); }
+.tab.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.tab .count {
+  display: inline-block; margin-left: 5px; font-size: 11px; opacity: .7;
+}
+
+/* ── Main ──────────────────────────────────────────── */
+.main { max-width: 1200px; margin: 0 auto; padding: 28px 20px 60px; }
+
+.section-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 16px; margin-top: 32px;
+}
+.section-header:first-child { margin-top: 0; }
+.section-icon {
+  width: 32px; height: 32px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+  flex-shrink: 0;
+}
+.section-header h2 {
+  font-size: 17px; font-weight: 700; color: var(--tx1); flex: 1;
+}
+.section-header .cnt {
+  font-size: 12px; font-weight: 500; color: var(--tx3);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 100px; padding: 2px 10px;
+}
+
+/* Category colors */
+.icon-dir  { background: #dbeafe; color: #1d4ed8; }
+.icon-min  { background: #dcfce7; color: #15803d; }
+.icon-soc  { background: #fef9c3; color: #a16207; }
+.icon-pg   { background: #f3e8ff; color: #7e22ce; }
+.icon-cong { background: #ffe4e6; color: #be123c; }
+
+/* ── Grid ──────────────────────────────────────────── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.grid.grid-pg {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+/* ── Card ──────────────────────────────────────────── */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 18px 20px 16px;
+  box-shadow: var(--shadow); transition: box-shadow .2s, transform .2s;
+}
+.card:hover { box-shadow: var(--shadow2); transform: translateY(-2px); }
+.card-head {
+  display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px;
+}
+.card-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+}
+.card-title {
+  flex: 1; font-size: 14px; font-weight: 700; color: var(--tx1); line-height: 1.3;
+}
+.card-sub { font-size: 11px; color: var(--tx3); font-weight: 400; margin-top: 2px; }
+
+.card-body { display: flex; flex-direction: column; gap: 8px; }
+
+.role-row { display: flex; flex-direction: column; gap: 4px; }
+.role-label {
+  font-size: 10px; font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--tx3); margin-bottom: 2px;
+}
+.people-list { display: flex; flex-direction: column; gap: 3px; }
+.person {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 13px; color: var(--tx1); font-weight: 450;
+}
+.person-dot {
+  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  background: var(--border2);
+}
+
+/* Role badge colors */
+.role-supervisor .role-label { color: var(--sky); }
+.role-supervisor .person-dot { background: var(--sky); }
+.role-presidente .role-label { color: var(--navy); }
+.role-presidente .person-dot { background: var(--navy); }
+.role-vice .role-label { color: var(--teal); }
+.role-vice .person-dot { background: var(--teal); }
+.role-secretario .role-label { color: var(--amber); }
+.role-secretario .person-dot { background: var(--amber); }
+.role-tesoureiro .role-label { color: var(--gold); }
+.role-tesoureiro .person-dot { background: var(--gold); }
+.role-coordenador .role-label { color: var(--green); }
+.role-coordenador .person-dot { background: var(--green); }
+.role-conselheiro .role-label { color: var(--violet); }
+.role-conselheiro .person-dot { background: var(--violet); }
+.role-membro .role-label { color: var(--tx3); }
+.role-membro .person-dot { background: var(--border2); }
+
+/* PG Card (compact) */
+.card.card-pg { padding: 14px 16px 12px; }
+.card.card-pg .card-title { font-size: 13px; }
+.card.card-pg .card-icon { width: 30px; height: 30px; border-radius: 8px; font-size: 14px; }
+
+/* ── Divider ───────────────────────────────────────── */
+.card-divider { height: 1px; background: var(--border); margin: 8px 0; }
+
+/* ── Empty ─────────────────────────────────────────── */
+.empty-state {
+  text-align: center; padding: 64px 24px;
+  color: var(--tx3); font-size: 15px;
+}
+.empty-state .emoji { font-size: 40px; display: block; margin-bottom: 12px; }
+
+/* ── Loading ───────────────────────────────────────── */
+.loading {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 14px; padding: 60px;
+}
+.spinner {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 3px solid var(--border); border-top-color: var(--navy);
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading p { font-size: 14px; color: var(--tx3); }
+
+/* ── Hidden section ────────────────────────────────── */
+.section[data-hidden] { display: none; }
+
+/* ── Footer ────────────────────────────────────────── */
+footer {
+  text-align: center; padding: 24px;
+  font-size: 12px; color: var(--tx3); border-top: 1px solid var(--border);
+}
+footer a { color: var(--navy); text-decoration: none; }
+
+/* ── Responsive ────────────────────────────────────── */
+@media (max-width: 600px) {
+  .hero { padding: 36px 16px 44px; }
+  .hero-stats { gap: 10px; }
+  .main { padding: 20px 12px 48px; }
+  .grid { grid-template-columns: 1fr; }
+}
+
+/* ── Highlight ─────────────────────────────────────── */
+.hl { background: #fef08a; border-radius: 2px; padding: 0 1px; }
+</style>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+      Igreja Presbiteriana de Penha
+    </div>
+    <h1>Nomeações <span id="ano-titulo">2027</span></h1>
+    <p>Lideranças aprovadas pelo Concílio para o exercício ministerial</p>
+    <div class="hero-stats" id="hero-stats">
+      <div class="stat-chip"><strong id="stat-pessoas">—</strong> pessoas</div>
+      <div class="stat-chip"><strong id="stat-areas">—</strong> áreas</div>
+      <div class="stat-chip"><strong id="stat-pgs">—</strong> grupos</div>
+    </div>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="search-wrap">
+  <div class="search-box">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input type="search" id="search" placeholder="Buscar pessoa, área ou grupo..." autocomplete="off" autocorrect="off">
+    <button class="search-clear" id="search-clear" aria-label="Limpar">×</button>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs-wrap">
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-cat="all">Todas as áreas</div>
+    <div class="tab" data-cat="dir">Diretorias <span class="count" id="cnt-dir"></span></div>
+    <div class="tab" data-cat="min">Ministérios <span class="count" id="cnt-min"></span></div>
+    <div class="tab" data-cat="soc">Sociedades <span class="count" id="cnt-soc"></span></div>
+    <div class="tab" data-cat="pg">Pequenos Grupos <span class="count" id="cnt-pg"></span></div>
+    <div class="tab" data-cat="cong">Congregações <span class="count" id="cnt-cong"></span></div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main" id="main">
+  <div class="loading">
+    <div class="spinner"></div>
+    <p>Carregando nomeações…</p>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer>
+  <p>Nomeações <span id="ano-footer">2027</span> · Igreja Presbiteriana de Penha ·
+    <a href="/">SIPEN</a>
+  </p>
+</footer>
+
+<script>
+const SB_URL = "https://erhwryfzpycahgsohhbh.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVyaHdyeWZ6cHljYWhnc29oaGJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyNjg2MTUsImV4cCI6MjA5MTg0NDYxNX0.T0hp90Bmufj6a3oUPq1vYcLiGx9YjyMaZiE38S0e3_8";
+const HDR = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` };
+const ANO = 2027;
+
+function norm(s) {
+  return (s||'').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');
+}
+function titulo(s) {
+  if (!s) return '';
+  const prep = new Set(['de','da','do','das','dos','e','em','com','para','a','o','as','os','por','pelo','pela']);
+  return s.toLowerCase().split(' ').map((w,i) => {
+    if (!w) return w;
+    if (i>0 && prep.has(w)) return w;
+    return w.replace(/^(\p{L})/u, c => c.toUpperCase());
+  }).join(' ');
+}
+
+const DIR_KEYS = [
+  'conselho','junta diaconal','administracao','controladoria',
+  'cer','educacao religiosa','gam','apoio missionario','hebron',
+  'patrimonio','orcamento','construcoes','manutencao','exame de contas',
+  'imoveis','sede campestre','ets','escola teologica'
+];
+function isDiretoria(orgao) {
+  const kn = norm(orgao);
+  return DIR_KEYS.some(d => kn.includes(d));
+}
+
+// ── State ──
+let _all = [];   // processed: { orgao, cat, bucket }
+let _query = '';
+let _cat = 'all';
+let _searchTimer = null;
+
+// ── Fetch ──
+async function load() {
+  const r = await fetch(
+    `${SB_URL}/rest/v1/nomeados?ano=eq.${ANO}&status=eq.ativo&deleted_at=is.null` +
+    `&select=orgao,orgao_tipo,nivel,funcao_lider,tipo_nomeacao,nome,suborgao&limit=3000` +
+    `&order=orgao.asc`,
+    { headers: HDR }
+  );
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+function categorize(orgao, orgao_tipo) {
+  if (orgao_tipo === 'congregacao') return 'cong';
+  if (orgao_tipo === 'sociedade')   return 'soc';
+  if (norm(orgao) === 'pequenos grupos') return 'pg';
+  if (isDiretoria(orgao)) return 'dir';
+  return 'min';
+}
+
+function roleLabel(nivel) {
+  const n = norm(nivel||'');
+  if (n==='supervisor')      return 'Supervisor';
+  if (n==='presidente')      return 'Presidente';
+  if (n==='vice_presidente') return 'Vice-Presidente';
+  if (n==='secretario')      return 'Secretário(a)';
+  if (n==='tesoureiro')      return 'Tesoureiro(a)';
+  if (n==='coordenador')     return 'Coordenador(a)';
+  if (n==='conselheiro')     return 'Conselheiro(a)';
+  if (n==='membro')          return 'Membros';
+  return nivel||'';
+}
+function roleCls(nivel) {
+  const n = norm(nivel||'');
+  if (n==='supervisor')      return 'role-supervisor';
+  if (n==='presidente')      return 'role-presidente';
+  if (n==='vice_presidente') return 'role-vice';
+  if (n==='secretario')      return 'role-secretario';
+  if (n==='tesoureiro')      return 'role-tesoureiro';
+  if (n==='coordenador')     return 'role-coordenador';
+  if (n==='conselheiro')     return 'role-conselheiro';
+  return 'role-membro';
+}
+const ROLE_ORDER = ['supervisor','presidente','vice_presidente','secretario','tesoureiro',
+                    'coordenador','conselheiro','membro'];
+
+function buildIndex(rows) {
+  const idx = {};
+  rows.forEach(r => {
+    if (r.suborgao === '_confirmado_' || r.nome === '_confirmado_') return;
+    const cat = categorize(r.orgao, r.orgao_tipo);
+
+    // For PGs, key = suborgao name; for others key = orgao
+    const key = (cat==='pg' && r.suborgao) ? `pg::${r.suborgao}` : r.orgao;
+
+    if (!idx[key]) {
+      idx[key] = {
+        orgao: cat==='pg' ? (r.suborgao||r.orgao) : r.orgao,
+        cat,
+        buckets: {},
+      };
+    }
+    const nivel = r.nivel||'membro';
+    if (!idx[key].buckets[nivel]) idx[key].buckets[nivel] = [];
+    idx[key].buckets[nivel].push(titulo(r.nome));
+  });
+  return idx;
+}
+
+// ── Render ──
+const catMeta = {
+  dir:  { label:'Diretorias e Comissões', icon:'🏛️', cls:'icon-dir'  },
+  min:  { label:'Ministérios',            icon:'⛪', cls:'icon-min'  },
+  soc:  { label:'Sociedades',             icon:'🤝', cls:'icon-soc'  },
+  pg:   { label:'Pequenos Grupos',        icon:'👥', cls:'icon-pg'   },
+  cong: { label:'Congregações',           icon:'📍', cls:'icon-cong' },
+};
+
+function escH(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function hlTerm(s, q) {
+  if (!q) return escH(s);
+  const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+  return escH(s).replace(re, '<mark class="hl">$1</mark>');
+}
+
+function renderCard(item, q) {
+  const isPg = item.cat === 'pg';
+  const meta = catMeta[item.cat];
+  const orgaoDisplay = hlTerm(item.orgao, q);
+
+  // Sort roles
+  const orderedRoles = Object.keys(item.buckets).sort((a,b) => {
+    const ia = ROLE_ORDER.indexOf(norm(a));
+    const ib = ROLE_ORDER.indexOf(norm(b));
+    return (ia===-1?99:ia) - (ib===-1?99:ib);
+  });
+
+  let rolesHtml = '';
+  orderedRoles.forEach(nivel => {
+    const pessoas = item.buckets[nivel];
+    if (!pessoas.length) return;
+    const cls = roleCls(nivel);
+    const lbl = roleLabel(nivel);
+    const peopleHtml = pessoas.map(n =>
+      `<div class="person"><span class="person-dot"></span><span>${hlTerm(n,q)}</span></div>`
+    ).join('');
+    rolesHtml += `<div class="role-row ${cls}">
+      <div class="role-label">${lbl}</div>
+      <div class="people-list">${peopleHtml}</div>
+    </div>`;
+  });
+
+  return `<div class="card ${isPg?'card-pg':''}">
+    <div class="card-head">
+      <div class="card-icon ${meta.cls}">${meta.icon}</div>
+      <div>
+        <div class="card-title">${orgaoDisplay}</div>
+      </div>
+    </div>
+    <div class="card-body">${rolesHtml||'<span style="font-size:12px;color:var(--tx3)">—</span>'}</div>
+  </div>`;
+}
+
+function renderAll() {
+  const main = document.getElementById('main');
+  const q = norm(_query);
+
+  // Filter by query
+  const filtered = _all.filter(item => {
+    if (_cat !== 'all' && item.cat !== _cat) return false;
+    if (!q) return true;
+    if (norm(item.orgao).includes(q)) return true;
+    return Object.values(item.buckets).some(pArr =>
+      pArr.some(n => norm(n).includes(q))
+    );
+  });
+
+  if (!filtered.length) {
+    main.innerHTML = `<div class="empty-state">
+      <span class="emoji">🔍</span>
+      Nenhum resultado para "<strong>${escH(_query)}</strong>"
+    </div>`;
+    return;
+  }
+
+  // Group by category preserving section order
+  const sections = ['dir','min','soc','pg','cong'];
+  let html = '';
+
+  sections.forEach(cat => {
+    const items = filtered.filter(i => i.cat === cat);
+    if (!items.length) return;
+
+    const meta = catMeta[cat];
+    const isPg = cat === 'pg';
+    html += `<div class="section" data-cat="${cat}">
+      <div class="section-header">
+        <div class="section-icon ${meta.cls}">${meta.icon}</div>
+        <h2>${meta.label}</h2>
+        <span class="cnt">${items.length}</span>
+      </div>
+      <div class="grid ${isPg?'grid-pg':''}">
+        ${items.map(i => renderCard(i, _query)).join('')}
+      </div>
+    </div>`;
+  });
+
+  main.innerHTML = html;
+}
+
+function updateCounts(all) {
+  ['dir','min','soc','pg','cong'].forEach(cat => {
+    const n = all.filter(i=>i.cat===cat).length;
+    document.getElementById(`cnt-${cat}`).textContent = n;
+  });
+}
+
+// ── Init ──
+async function init() {
+  try {
+    const rows = await load();
+    const idx = buildIndex(rows);
+    _all = Object.values(idx);
+
+    // Sort: diretorias/ministerios alphabetically, PGs by name
+    _all.sort((a,b) => {
+      const co = ['dir','min','soc','cong','pg'];
+      const ca = co.indexOf(a.cat), cb = co.indexOf(b.cat);
+      if (ca!==cb) return ca-cb;
+      return a.orgao.localeCompare(b.orgao,'pt-BR');
+    });
+
+    // Stats
+    const totalPessoas = new Set(
+      rows.filter(r=>r.nome&&r.nome!=='_confirmado_').map(r=>norm(r.nome))
+    ).size;
+    const totalAreas = _all.filter(i=>i.cat!=='pg').length;
+    const totalPgs   = _all.filter(i=>i.cat==='pg').length;
+
+    document.getElementById('stat-pessoas').textContent = totalPessoas;
+    document.getElementById('stat-areas').textContent = totalAreas;
+    document.getElementById('stat-pgs').textContent = totalPgs;
+    updateCounts(_all);
+    renderAll();
+
+  } catch(e) {
+    document.getElementById('main').innerHTML = `
+      <div class="empty-state">
+        <span class="emoji">⚠️</span>
+        <p>Erro ao carregar: ${escH(e.message)}</p>
+      </div>`;
+  }
+}
+
+// ── Events ──
+document.getElementById('search').addEventListener('input', e => {
+  _query = e.target.value;
+  document.getElementById('search-clear').classList.toggle('visible', !!_query);
+  clearTimeout(_searchTimer);
+  _searchTimer = setTimeout(renderAll, 160);
+});
+document.getElementById('search-clear').addEventListener('click', () => {
+  _query = '';
+  document.getElementById('search').value = '';
+  document.getElementById('search-clear').classList.remove('visible');
+  renderAll();
+});
+document.getElementById('tabs').addEventListener('click', e => {
+  const tab = e.target.closest('[data-cat]');
+  if (!tab) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  _cat = tab.dataset.cat;
+  renderAll();
+});
+
+init();
+</script>
+</body>
+</html>
