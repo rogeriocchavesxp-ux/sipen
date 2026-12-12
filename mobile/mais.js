@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════
    SIPEN Mobile — Mais / Menu Completo
-   mobile/mais.js · v1.1.3
+   mobile/mais.js · v1.2.0
 ════════════════════════════════════════════════════ */
 
 (function () {
@@ -60,34 +60,50 @@
     return !!(item.href || _ROTAS[item.page]);
   }
 
+  function _rowItem(item, disabled) {
+    const click = disabled ? '' :
+      item.href ? `onclick="window.location.href='${item.href}'"` : `onclick="_maisGo('${item.page}')"`;
+    return `
+      <div class="mob-list-item" ${click} ${disabled ? 'style="cursor:default"' : ''}>
+        <div class="mob-list-ico" style="background:${item.bg};color:${item.cor}">${item.ico}</div>
+        <div class="mob-list-body">
+          <div class="mob-list-title">${item.label}</div>
+          ${disabled ? `<div class="mob-list-sub" style="font-size:10px">Em breve</div>` : ''}
+        </div>
+        <div class="mob-list-chev">${item.href ? '↗' : disabled ? '' : '›'}</div>
+      </div>`;
+  }
+
   function renderMais(el) {
-    el.innerHTML = `
-      <div style="padding-bottom:24px">
-        ${SECOES.map(s => `
-          <div class="mob-section">
-            <div class="mob-section-title">${s.titulo}</div>
-            <div class="mob-card-list">
-              ${s.itens.map(item => {
-                const impl = _isImplementado(item);
-                return `
-                <div class="mob-list-item"
-                     style="${impl ? '' : 'opacity:.5;pointer-events:none'}"
-                     onclick="${item.href ? `window.location.href='${item.href}'` : `_maisGo('${item.page}')`}">
-                  <div class="mob-list-ico" style="background:${item.bg};color:${item.cor}">
-                    ${item.ico}
-                  </div>
-                  <div class="mob-list-body">
-                    <div class="mob-list-title">${item.label}</div>
-                    ${impl ? '' : `<div class="mob-list-sub" style="font-size:10px;color:var(--tx3)">Em breve</div>`}
-                  </div>
-                  <div class="mob-list-chev">${item.href ? '↗' : impl ? '›' : ''}</div>
-                </div>`;
-              }).join('')}
-            </div>
+    const emBreve = [];
+    let html = '<div style="padding-bottom:24px">';
+
+    SECOES.forEach(s => {
+      const ativos  = s.itens.filter(_isImplementado);
+      const futuros = s.itens.filter(i => !_isImplementado(i));
+      futuros.forEach(i => emBreve.push(i));
+      if (!ativos.length) return;
+      html += `
+        <div class="mob-section">
+          <div class="mob-section-title">${s.titulo}</div>
+          <div class="mob-card-list">
+            ${ativos.map(i => _rowItem(i, false)).join('')}
           </div>
-        `).join('')}
-      </div>
-    `;
+        </div>`;
+    });
+
+    if (emBreve.length) {
+      html += `
+        <div class="mob-section">
+          <div class="mob-section-title" style="color:var(--tx4)">Em desenvolvimento</div>
+          <div class="mob-card-list" style="opacity:.45;pointer-events:none">
+            ${emBreve.map(i => _rowItem(i, true)).join('')}
+          </div>
+        </div>`;
+    }
+
+    html += '</div>';
+    el.innerHTML = html;
   }
 
   const _ROTAS = {
