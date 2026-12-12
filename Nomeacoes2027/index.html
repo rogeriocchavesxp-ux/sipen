@@ -538,16 +538,9 @@ function renderLista() {
 
   ct.innerHTML = html || `<div style="padding:32px;text-align:center;color:#9ca3af;font-size:13px">Nenhum ministério encontrado.</div>`;
 
+  // onclick em vez de addEventListener evita acúmulo a cada re-render
   ct.querySelectorAll('.min-card[data-id]').forEach(el => {
-    el.addEventListener('click', () => abrirForm(el.dataset.id));
-  });
-  // Reaplicar listener ao abrir/fechar details (re-renderiza os cards)
-  ct.querySelectorAll('details.grupo-det').forEach(det => {
-    det.addEventListener('toggle', () => {
-      det.querySelectorAll('.min-card[data-id]').forEach(el => {
-        el.onclick = () => abrirForm(el.dataset.id);
-      });
-    });
+    el.onclick = () => abrirForm(el.dataset.id);
   });
 }
 
@@ -602,6 +595,9 @@ function abrirForm(id) {
   document.getElementById('s-form').style.display  = '';
   document.getElementById('form-ok').style.display = 'none';
   document.getElementById('form-preenchido').style.display = 'none';
+
+  // Remove botões Corrigir residuais de abertura anterior
+  document.querySelectorAll('#form-campos .btn-corrigir-field').forEach(b => b.remove());
 
   // Botão de confirmação de pendências (parcial e ainda não confirmado)
   const btnConfirmar = document.getElementById('form-btn-confirmar');
@@ -910,9 +906,9 @@ function _patchCache(nomeadoId, pessoaId, nomeNovo) {
 
 /* ── Corrigir nome (amarelo → verde) ──────────────────────── */
 function _addCorrigirBtn(inp, nomeadoId, pidId) {
-  // Remove btn anterior se houver
-  const prev = inp.parentElement.querySelector('.btn-corrigir-field');
-  if (prev) prev.remove();
+  const campo = inp.closest('.campo');
+  // Remove btn anterior no nível do campo (não dentro de .ac-wrap)
+  campo.querySelectorAll('.btn-corrigir-field').forEach(b => b.remove());
 
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -925,7 +921,7 @@ function _addCorrigirBtn(inp, nomeadoId, pidId) {
     document.getElementById(pidId).value = '';
     inp.dataset.nomeadoId = nomeadoId;
     inp.dataset.corrigindo = '1';
-    inp.closest('.campo').classList.add('campo-verificar');
+    campo.classList.add('campo-verificar');
     btn.remove();
     inp.focus();
   };
