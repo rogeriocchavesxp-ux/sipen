@@ -229,11 +229,13 @@ function _renderLista(el, busca) {
     // Header imediato enquanto carrega
     el.innerHTML = `
       <div>
-        <div style="display:flex;align-items:center;gap:14px;padding:20px 16px 16px;background:var(--bg-surface);border-bottom:1px solid var(--bd1)">
-          <div style="width:52px;height:52px;border-radius:14px;background:${cfg.bg};color:${cfg.cor};display:flex;align-items:center;justify-content:center;flex-shrink:0">${cfg.svg.replace('width="18" height="18"','width="24" height="24"')}</div>
-          <div>
-            <div style="font-size:17px;font-weight:700;color:var(--tx1);line-height:1.2">${_titulo(orgao)}</div>
-            <div style="font-size:12px;color:var(--tx3);margin-top:3px">${_ano}</div>
+        <div style="padding:20px 16px 18px;background:${cfg.bg};border-bottom:1px solid var(--bd1)">
+          <div style="display:flex;align-items:center;gap:14px">
+            <div style="width:52px;height:52px;border-radius:14px;background:var(--bg-surface);color:${cfg.cor};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.08)">${cfg.svg.replace('width="18" height="18"','width="24" height="24"')}</div>
+            <div>
+              <div style="font-size:17px;font-weight:700;color:var(--tx1);line-height:1.2">${_titulo(orgao)}</div>
+              <div style="font-size:12px;color:var(--tx2);margin-top:3px;opacity:.7">${_ano}</div>
+            </div>
           </div>
         </div>
         <div id="nom-orgao-body"><div class="mob-loading-state">Carregando…</div></div>
@@ -285,7 +287,7 @@ function _renderLista(el, busca) {
       if (tappable) _contatoLookup[r.pessoa_id] = { nome: r.nome, cargo };
 
       const avatar = destaque
-        ? `<div style="width:40px;height:40px;border-radius:50%;background:${cfg.bg};color:${cfg.cor};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;box-shadow:0 0 0 2px ${cfg.cor}">${_initials(r.nome)}</div>`
+        ? `<div style="width:40px;height:40px;border-radius:50%;background:${cfg.bg};color:${cfg.cor};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;outline:2px solid ${cfg.cor};outline-offset:2px">${_initials(r.nome)}</div>`
         : `<div style="width:32px;height:32px;border-radius:50%;background:var(--bg-hover);color:var(--tx2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0">${_initials(r.nome)}</div>`;
 
       return `
