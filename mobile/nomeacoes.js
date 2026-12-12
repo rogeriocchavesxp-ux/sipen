@@ -54,10 +54,21 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     return MAP[nivel] || _titulo(r.cargo || r.nivel || '');
   }
 
+  const _SVG_TAG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`;
+
   const CFG_TIPO = {
-    ministerio:  { label: 'Ministérios',  ic: '🏛', cor: 'var(--violet)', bg: 'var(--violetbg)' },
-    sociedade:   { label: 'Sociedades',   ic: '🤝', cor: 'var(--teal)',   bg: 'var(--tealbg)'   },
-    congregacao: { label: 'Congregações', ic: '⛪', cor: 'var(--gr)',     bg: 'rgba(48,209,88,.12)' },
+    ministerio: {
+      label: 'Ministérios', cor: 'var(--violet)', bg: 'var(--violetbg)',
+      svg: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    },
+    sociedade: {
+      label: 'Sociedades Internas', cor: 'var(--teal)', bg: 'var(--tealbg)',
+      svg: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+    },
+    congregacao: {
+      label: 'Congregações', cor: 'var(--gr)', bg: 'rgba(48,209,88,.12)',
+      svg: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
+    },
   };
 
   /* ── Classificação de completude ──────────────────── */
@@ -206,7 +217,10 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       const cfg = CFG_TIPO[tipo];
       html += `
         <div class="mob-section">
-          <div class="mob-section-title">${cfg.label}</div>
+          <div class="mob-section-title" style="display:flex;align-items:center;gap:6px">
+            <span style="color:${cfg.cor};display:flex;align-items:center">${cfg.svg}</span>
+            ${cfg.label}
+          </div>
           <div class="mob-card-list">
             ${lista.map(o => _rowOrgao(o, cfg)).join('')}
           </div>
@@ -220,7 +234,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const lider = o._lider ? _titulo(o._lider).split(' ').slice(0, 2).join(' ') : null;
     return `
       <div class="mob-list-item" onclick="window._nomAbrirOrgao('${_esc(o._key)}')">
-        <div class="mob-list-ico" style="background:${cfg.bg};color:${cfg.cor}">${cfg.ic}</div>
+        <div class="mob-list-ico" style="background:${cfg.bg};color:${cfg.cor}">${_SVG_TAG}</div>
         <div class="mob-list-body">
           <div class="mob-list-title">${_titulo(o.nome)}</div>
           ${lider ? `<div class="mob-list-sub">${_esc(lider)}</div>` : ''}
@@ -265,7 +279,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     el.innerHTML = `
       <div>
         <div style="display:flex;align-items:center;gap:14px;padding:20px 16px 16px;background:var(--bg-surface);border-bottom:1px solid var(--bd1)">
-          <div style="width:52px;height:52px;border-radius:14px;background:${cfg.bg};color:${cfg.cor};display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">${cfg.ic}</div>
+          <div style="width:52px;height:52px;border-radius:14px;background:${cfg.bg};color:${cfg.cor};display:flex;align-items:center;justify-content:center;flex-shrink:0">${cfg.svg.replace('width="18" height="18"','width="24" height="24"')}</div>
           <div>
             <div style="font-size:17px;font-weight:700;color:var(--tx1);line-height:1.2">${_titulo(orgao)}</div>
             <div style="font-size:12px;color:var(--tx3);margin-top:3px">${_ano}</div>
