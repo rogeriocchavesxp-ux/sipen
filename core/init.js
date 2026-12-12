@@ -345,8 +345,29 @@ VIEW_AUTOLOAD["conselho-dash"] = { fn: () => carregarConselhoKpis() };
 async function renderOficiaisOrdenados() {
   const setV = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   try {
-    const rows = await apiFetchTable("v_oficiais", { _order: "fim_mandato.asc", _limit: 500 });
-    const ativos   = rows.filter(r => r.status === "ativo" || r.status === "especial");
+    const res = await fetch(
+      `${apiBaseUrl()}/rest/v1/oficiais?deleted_at=is.null&status=in.(ativo,especial)` +
+      `&select=id,cargo,status,posse,fim_mandato,area,obs,pessoa_id,mandato_numero,emerencia_votos,ata,pessoas!pessoa_id(nome)` +
+      `&order=cargo.asc,fim_mandato.asc&limit=500`,
+      { headers: apiHeaders() }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const raw = await res.json();
+
+    // deduplica por pessoa_id dentro de cada cargo (mesmo critério de Por Ministério)
+    const seen = {};
+    const ativos = [];
+    for (const r of raw) {
+      const cargo = r.cargo;
+      if (!seen[cargo]) seen[cargo] = new Set();
+      const pid = r.pessoa_id;
+      const key = pid ? `id:${pid}` : `nome:${(r.pessoas?.nome || r.nome || '').toLowerCase()}`;
+      if (seen[cargo].has(key)) continue;
+      seen[cargo].add(key);
+      r._nome = r.pessoas?.nome || r.nome || null;
+      ativos.push(r);
+    }
+
     const pastores = ativos.filter(r => r.cargo === "pastor");
     const presbs   = ativos.filter(r => r.cargo === "presbitero");
     const diac     = ativos.filter(r => r.cargo === "diacono");
@@ -368,7 +389,7 @@ async function renderOficiaisOrdenados() {
     const makePastoresTable = list => {
       if (!list.length) return `<p style="color:var(--tx4);font-size:12px;padding:8px">Nenhum registro.</p>`;
       return `<table class="tbl"><thead><tr><th>Nome</th><th>Posse</th><th>Ata</th><th>Obs</th><th>Status</th><th></th></tr></thead><tbody>` +
-        list.map(r => `<tr><td class="tdp">${nomePropio(r.nome)}</td><td class="tdc mono">${fmtDate(r.posse)}</td><td class="tdc mono">${r.ata||"—"}</td><td class="tdc" style="font-size:10px;color:var(--tx3)">${r.obs||"—"}</td><td>${fmtPill(r.status)}</td><td class="tdc">${btnEditar(r.id)}</td></tr>`).join("") +
+        list.map(r => `<tr><td class="tdp">${nomePropio(r._nome)}</td><td class="tdc mono">${fmtDate(r.posse)}</td><td class="tdc mono">${r.ata||"—"}</td><td class="tdc" style="font-size:10px;color:var(--tx3)">${r.obs||"—"}</td><td>${fmtPill(r.status)}</td><td class="tdc">${btnEditar(r.id)}</td></tr>`).join("") +
         `</tbody></table>`;
     };
 
@@ -389,7 +410,7 @@ async function renderOficiaisOrdenados() {
         const lbl = grp.length > 1 ? labelPlural : labelSingular;
         html += `<tr><td colspan="9" style="background:${bgLbl(yr)};font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;padding:6px 10px;font-weight:700">Mandato até ${yr} — ${grp.length} ${lbl}</td></tr>`;
         grp.forEach(r => {
-          html += `<tr><td class="tdp">${nomePropio(r.nome)}</td><td class="tdc mono">${fmtDate(r.posse)}</td><td class="tdc mono">${fmtDate(r.fim_mandato)}</td><td class="tdc mono">${r.ata||"—"}</td><td class="tdc" style="text-align:center">${fmtMand(r.mandato_numero)}</td><td class="tdc" style="text-align:center">${fmtEmer(r.emerencia_votos)}</td><td class="tdc" style="font-size:10px;color:var(--tx3)">${r.obs||"—"}</td><td>${fmtPill(r.status)}</td><td class="tdc">${btnEditar(r.id)}</td></tr>`;
+          html += `<tr><td class="tdp">${nomePropio(r._nome)}</td><td class="tdc mono">${fmtDate(r.posse)}</td><td class="tdc mono">${fmtDate(r.fim_mandato)}</td><td class="tdc mono">${r.ata||"—"}</td><td class="tdc" style="text-align:center">${fmtMand(r.mandato_numero)}</td><td class="tdc" style="text-align:center">${fmtEmer(r.emerencia_votos)}</td><td class="tdc" style="font-size:10px;color:var(--tx3)">${r.obs||"—"}</td><td>${fmtPill(r.status)}</td><td class="tdc">${btnEditar(r.id)}</td></tr>`;
         });
       }
       html += `</tbody></table>`;
