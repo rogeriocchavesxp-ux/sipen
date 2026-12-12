@@ -646,8 +646,22 @@ async function renderNomeados() {
 async function renderSeminaristas() {
   const setV = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   const el = document.getElementById("seminaristas-list-container");
+  const _empty = () => {
+    setV("sem-kpi-total",0); setV("sem-kpi-estagio",0); setV("sem-kpi-concl",0); setV("sem-kpi-semin",0);
+    if (el) el.innerHTML = `<div style="text-align:center;padding:36px 20px;color:var(--tx4)"><div style="font-size:13px">Nenhum seminarista cadastrado</div><div style="font-size:11px;margin-top:4px;color:var(--tx4)">Clique em + Novo Seminarista para adicionar</div></div>`;
+  };
   try {
-    const rows = await apiFetchTable("v_seminaristas", { _order: "nome.asc", _limit: 200 });
+    const res = await fetch(
+      `${apiBaseUrl()}/rest/v1/seminaristas?deleted_at=is.null` +
+      `&select=id,status,seminario,curso,ano_curso,supervisor,tem_estagio,area_estagio,pessoas!pessoa_id(nome)` +
+      `&order=status.asc&limit=200`,
+      { headers: apiHeaders() }
+    );
+    if (!res.ok) { _empty(); return; }
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) { _empty(); return; }
+
+    rows.forEach(r => r._nome = r.pessoas?.nome || null);
     const ativos  = rows.filter(r => r.status === "ativo");
     const estagio = ativos.filter(r => r.tem_estagio);
     const concl   = rows.filter(r => r.status === "concluido");
@@ -656,23 +670,22 @@ async function renderSeminaristas() {
     setV("sem-kpi-total", ativos.length);
     setV("sem-kpi-estagio", estagio.length);
     setV("sem-kpi-concl", concl.length);
-    setV("sem-kpi-semin", semin);
+    setV("sem-kpi-semin", semin||0);
 
-    const fmtPill = s => s === "ativo" ? `<span class="pill pd">Ativo</span>` : s === "concluido" ? `<span class="pill pp">Concluído</span>` : `<span class="pill pz">${s}</span>`;
-
-    if (!rows.length) { if (el) el.innerHTML = `<p style="color:var(--tx4);font-size:12px;padding:8px">Nenhum registro.</p>`; return; }
+    const fmtPill = s => s === "ativo" ? `<span class="pill pd">Ativo</span>` : s === "concluido" ? `<span class="pill pp">Concluído</span>` : `<span class="pill pz">${s||"—"}</span>`;
     let html = `<table class="tbl"><thead><tr><th>Nome</th><th>Seminário</th><th>Curso</th><th>Ano</th><th>Supervisor</th><th>Estágio</th><th>Status</th></tr></thead><tbody>`;
     rows.forEach(r => {
       const est = r.tem_estagio ? `<span class="pill pd">Sim · ${r.area_estagio||""}</span>` : `<span class="pill pz">Não</span>`;
-      html += `<tr><td class="tdp">${nomePropio(r.nome)}</td><td class="tdc">${r.seminario||"—"}</td><td>${r.curso||"—"}</td><td class="tdc mono">${r.ano_curso||"—"}</td><td>${r.supervisor||"—"}</td><td>${est}</td><td>${fmtPill(r.status)}</td></tr>`;
+      html += `<tr><td class="tdp">${nomePropio(r._nome||"—")}</td><td class="tdc">${r.seminario||"—"}</td><td>${r.curso||"—"}</td><td class="tdc mono">${r.ano_curso||"—"}</td><td>${r.supervisor||"—"}</td><td>${est}</td><td>${fmtPill(r.status)}</td></tr>`;
     });
     html += `</tbody></table>`;
     if (el) el.innerHTML = html;
   } catch(e) {
-    if (el) el.innerHTML = `<p style="color:var(--rose);font-size:12px;padding:8px">Erro: ${e.message}</p>`;
+    _empty();
   }
 }
 VIEW_AUTOLOAD["conselho-seminaristas"] = { fn: () => renderSeminaristas() };
+VIEW_AUTOLOAD["conselho-dash"] = { fn: () => go("conselho-relatorio") };
 
 /* ── CONTRATADOS ────────────────────────────── */
 async function renderContratados() {
