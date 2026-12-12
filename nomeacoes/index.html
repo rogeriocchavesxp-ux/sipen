@@ -192,21 +192,25 @@ body {
 }
 .card-sub { font-size: 11px; color: var(--tx3); font-weight: 400; margin-top: 2px; }
 
-.card-body { display: flex; flex-direction: column; gap: 8px; }
+.card-body { display: flex; flex-direction: column; gap: 14px; }
 
-.role-row { display: flex; flex-direction: column; gap: 4px; }
+.role-row { display: flex; flex-direction: column; gap: 6px; }
 .role-label {
-  font-size: 10px; font-weight: 600; letter-spacing: .05em;
+  font-size: 10px; font-weight: 700; letter-spacing: .06em;
   text-transform: uppercase; color: var(--tx3); margin-bottom: 2px;
 }
-.people-list { display: flex; flex-direction: column; gap: 3px; }
+.people-list { display: flex; flex-direction: column; gap: 7px; }
 .person {
-  display: flex; align-items: center; gap: 7px;
-  font-size: 13px; color: var(--tx1); font-weight: 450;
+  display: flex; align-items: baseline; gap: 8px;
+  font-size: 14px; line-height: 1.4; color: var(--tx1); font-weight: 450;
 }
 .person-dot {
   width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
-  background: var(--border2);
+  background: var(--border2); margin-top: 5px;
+}
+.person-area {
+  font-size: 11px; color: var(--tx3); font-weight: 400;
+  background: var(--bg); border-radius: 4px; padding: 1px 6px;
 }
 
 /* Role badge colors */
@@ -399,6 +403,7 @@ function roleLabel(nivel) {
   if (n==='tesoureiro')      return 'Tesoureiro(a)';
   if (n==='coordenador')     return 'Coordenador(a)';
   if (n==='conselheiro')     return 'Conselheiro(a)';
+  if (n==='lider_area' || n==='lider de area' || n==='lideranca') return 'Líderes de Área';
   if (n==='membro')          return 'Membros';
   return nivel||'';
 }
@@ -411,6 +416,7 @@ function roleCls(nivel) {
   if (n==='tesoureiro')      return 'role-tesoureiro';
   if (n==='coordenador')     return 'role-coordenador';
   if (n==='conselheiro')     return 'role-conselheiro';
+  if (n==='lider_area' || n==='lider de area') return 'role-coordenador';
   return 'role-membro';
 }
 const ROLE_ORDER = ['supervisor','presidente','vice_presidente','secretario','tesoureiro',
@@ -434,7 +440,12 @@ function buildIndex(rows) {
     }
     const nivel = r.nivel||'membro';
     if (!idx[key].buckets[nivel]) idx[key].buckets[nivel] = [];
-    idx[key].buckets[nivel].push(titulo(r.nome));
+    // Dedup: skip if same (nome, suborgao) already added
+    const nomeFmt = titulo(r.nome);
+    const area = (cat !== 'pg' && r.suborgao && r.suborgao !== '_confirmado_') ? r.suborgao : '';
+    const bucket = idx[key].buckets[nivel];
+    const isDup = bucket.some(x => x.nome === nomeFmt && x.area === area);
+    if (!isDup) bucket.push({ nome: nomeFmt, area });
   });
   return idx;
 }
@@ -475,9 +486,11 @@ function renderCard(item, q) {
     if (!pessoas.length) return;
     const cls = roleCls(nivel);
     const lbl = roleLabel(nivel);
-    const peopleHtml = pessoas.map(n =>
-      `<div class="person"><span class="person-dot"></span><span>${hlTerm(n,q)}</span></div>`
-    ).join('');
+    const peopleHtml = pessoas.map(p => {
+      const nome = typeof p === 'string' ? p : p.nome;
+      const area = typeof p === 'object' && p.area ? ` <span class="person-area">${escH(p.area)}</span>` : '';
+      return `<div class="person"><span class="person-dot"></span><span>${hlTerm(nome,q)}${area}</span></div>`;
+    }).join('');
     rolesHtml += `<div class="role-row ${cls}">
       <div class="role-label">${lbl}</div>
       <div class="people-list">${peopleHtml}</div>
