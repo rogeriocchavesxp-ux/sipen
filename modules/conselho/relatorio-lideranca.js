@@ -1436,6 +1436,19 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   window.relLidSelecionarSugNivel   = relLidSelecionarSugNivel;
   window.relLidAddManualNivel       = relLidAddManualNivel;
   window.relLidToggleSec            = relLidToggleSec;
+  window.relLidExpandirTodos        = relLidExpandirTodos;
+
+  function relLidExpandirTodos(abrir) {
+    document.querySelectorAll('#rel-lid-ct .rel-secao').forEach(sec => {
+      const body = sec.querySelector('.rel-sec-body');
+      const chev = sec.querySelector('.rel-secao-chev');
+      if (!body) return;
+      body.hidden = !abrir;
+      if (chev) chev.style.transform = abrir ? 'rotate(90deg)' : '';
+      if (sec.id) _secColState[sec.id] = abrir;
+    });
+    try { localStorage.setItem('sipen-rl-sec', JSON.stringify(_secColState)); } catch {}
+  }
 
   function relLidToggleSec(id) {
     const sec  = document.getElementById(id);

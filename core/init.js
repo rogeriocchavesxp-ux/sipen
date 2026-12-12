@@ -379,17 +379,18 @@ async function renderOficiaisOrdenados() {
     setV("ord-kpi-diac",     diac.length);
     setV("ord-kpi-diac-d",   "quadro oficial AGE 28/04/2024");
 
-    const fmtDate = d => d ? d.split("-").reverse().join("/") : "—";
+    const _vazio = `<span style="font-size:9px;color:var(--tx4);background:var(--bg-hover);border:1px solid var(--bd1);border-radius:3px;padding:1px 6px" title="Dado não registrado">—</span>`;
+    const fmtDate = d => d ? d.split("-").reverse().join("/") : _vazio;
     const fmtPill = s => s === "ativo" ? `<span class="pill pd">Ativo</span>` : `<span class="pill pz">${s}</span>`;
-    const fmtEmer = v => v ? `<span style="font-size:9px;background:rgba(212,168,67,0.15);color:var(--gold);border:1px solid rgba(212,168,67,0.3);border-radius:3px;padding:1px 5px">${v} vts</span>` : "—";
-    const fmtMand = n => n ? `<span style="font-size:9px;color:var(--tx3)">${n}º</span>` : "—";
+    const fmtEmer = v => v ? `<span style="font-size:9px;background:rgba(212,168,67,0.15);color:var(--gold);border:1px solid rgba(212,168,67,0.3);border-radius:3px;padding:1px 5px">${v} vts</span>` : _vazio;
+    const fmtMand = n => n ? `<span style="font-size:9px;color:var(--tx3)">${n}º</span>` : _vazio;
 
     const btnEditar = id => `<button onclick="oficialNovoRegistro('${id}')" style="background:none;border:1px solid var(--bd2);border-radius:4px;padding:2px 7px;font-size:10px;color:var(--tx3);cursor:pointer" title="Editar">✏</button>`;
 
     const makePastoresTable = list => {
       if (!list.length) return `<p style="color:var(--tx4);font-size:12px;padding:8px">Nenhum registro.</p>`;
       return `<table class="tbl"><thead><tr><th>Nome</th><th>Posse</th><th>Ata</th><th>Obs</th><th>Status</th><th></th></tr></thead><tbody>` +
-        list.map(r => `<tr><td class="tdp">${nomePropio(r._nome)}</td><td class="tdc mono">${fmtDate(r.posse)}</td><td class="tdc mono">${r.ata||"—"}</td><td class="tdc" style="font-size:10px;color:var(--tx3)">${r.obs||"—"}</td><td>${fmtPill(r.status)}</td><td class="tdc">${btnEditar(r.id)}</td></tr>`).join("") +
+        list.map(r => `<tr><td class="tdp">${nomePropio(r._nome)}</td><td class="tdc mono">${fmtDate(r.posse)}</td><td class="tdc mono">${r.ata||_vazio}</td><td class="tdc" style="font-size:10px;color:var(--tx3)">${r.obs||''}</td><td>${fmtPill(r.status)}</td><td class="tdc">${btnEditar(r.id)}</td></tr>`).join("") +
         `</tbody></table>`;
     };
 
@@ -410,7 +411,7 @@ async function renderOficiaisOrdenados() {
         const lbl = grp.length > 1 ? labelPlural : labelSingular;
         html += `<tr><td colspan="9" style="background:${bgLbl(yr)};font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;padding:6px 10px;font-weight:700">Mandato até ${yr} — ${grp.length} ${lbl}</td></tr>`;
         grp.forEach(r => {
-          html += `<tr><td class="tdp">${nomePropio(r._nome)}</td><td class="tdc mono">${fmtDate(r.posse)}</td><td class="tdc mono">${fmtDate(r.fim_mandato)}</td><td class="tdc mono">${r.ata||"—"}</td><td class="tdc" style="text-align:center">${fmtMand(r.mandato_numero)}</td><td class="tdc" style="text-align:center">${fmtEmer(r.emerencia_votos)}</td><td class="tdc" style="font-size:10px;color:var(--tx3)">${r.obs||"—"}</td><td>${fmtPill(r.status)}</td><td class="tdc">${btnEditar(r.id)}</td></tr>`;
+          html += `<tr><td class="tdp">${nomePropio(r._nome)}</td><td class="tdc mono">${fmtDate(r.posse)}</td><td class="tdc mono">${fmtDate(r.fim_mandato)}</td><td class="tdc mono">${r.ata||_vazio}</td><td class="tdc" style="text-align:center">${fmtMand(r.mandato_numero)}</td><td class="tdc" style="text-align:center">${fmtEmer(r.emerencia_votos)}</td><td class="tdc" style="font-size:10px;color:var(--tx3)">${r.obs||''}</td><td>${fmtPill(r.status)}</td><td class="tdc">${btnEditar(r.id)}</td></tr>`;
         });
       }
       html += `</tbody></table>`;
