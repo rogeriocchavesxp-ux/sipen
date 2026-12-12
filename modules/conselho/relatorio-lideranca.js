@@ -16,9 +16,21 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   let _filtroTipo   = 'todos';   // todos | ordenados | nomeados
   let _filtroOrg    = '';
   let _busca        = '';
-  let _cardExpanded = {};        // { cardId: bool } — estado de colapso
-  let _editState    = {};        // { cardId: { deleted: Set<id>, added: [] } }
-  let _sugTimer     = null;      // debounce para autocomplete
+  let _cardExpanded = {};
+  let _editState    = {};
+  let _sugTimer     = null;
+  let _secColState  = {};
+  try { _secColState = JSON.parse(localStorage.getItem('sipen-rl-sec') || '{}'); } catch {}
+
+  const TIPO_IC = {
+    governo:     `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+    ministerio:  `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+    comissao:    `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    sociedade:   `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+    congregacao: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M8 10h.01M16 10h.01"/></svg>`,
+    grupo:       `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+    departamento:`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`,
+  };
 
   const TIPO_LABEL = {
     ministerio:  'Ministérios',
@@ -239,17 +251,21 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       </div>`;
     };
 
+    const _ordOpen = _secColState['rel-sec-ordenados'] !== false;
     return `
       <div class="rel-secao" id="rel-sec-ordenados">
-        <div class="rel-secao-hdr">
-          <span class="rel-secao-ic" style="background:rgba(88,152,212,0.12);color:var(--sky)">✠</span>
+        <div class="rel-secao-hdr rel-secao-toggle" onclick="relLidToggleSec('rel-sec-ordenados')">
+          <span class="rel-secao-ic" style="background:rgba(88,152,212,0.12);color:var(--sky)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="8" x2="22" y2="8"/></svg></span>
           <span class="rel-secao-ttl">Ordenados</span>
           <span class="rel-secao-cnt">${totalUnicos} oficial${totalUnicos !== 1 ? 'is' : ''}</span>
+          <span class="rel-secao-chev" style="${_ordOpen ? 'transform:rotate(90deg)' : ''}">›</span>
         </div>
-        <div class="rel-ordenados-grid">
-          ${_cardCargo('pastor',     'Pastores')}
-          ${_cardCargo('presbitero', 'Presbíteros')}
-          ${_cardCargo('diacono',    'Diáconos')}
+        <div class="rel-sec-body"${_ordOpen ? '' : ' hidden'}>
+          <div class="rel-ordenados-grid">
+            ${_cardCargo('pastor',     'Pastores')}
+            ${_cardCargo('presbitero', 'Presbíteros')}
+            ${_cardCargo('diacono',    'Diáconos')}
+          </div>
         </div>
       </div>`;
   }
@@ -363,14 +379,19 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
         totalSecaoDedup += totalDedup;
       }
 
+      const _sid  = `rel-sec-${tipo}`;
+      const _sOpen = _secColState[_sid] !== false;
       secoes.push(`
-        <div class="rel-secao">
-          <div class="rel-secao-hdr">
-            <span class="rel-secao-ic" style="background:var(--skybg);color:var(--sky)">◎</span>
+        <div class="rel-secao" id="${_sid}">
+          <div class="rel-secao-hdr rel-secao-toggle" onclick="relLidToggleSec('${_sid}')">
+            <span class="rel-secao-ic" style="background:var(--skybg);color:var(--sky)">${TIPO_IC[tipo] || TIPO_IC.ministerio}</span>
             <span class="rel-secao-ttl">${TIPO_LABEL[tipo] || tipo}</span>
             <span class="rel-secao-cnt">${Object.keys(ministerios).length} · ${totalSecaoDedup} nomeados</span>
+            <span class="rel-secao-chev" style="${_sOpen ? 'transform:rotate(90deg)' : ''}">›</span>
           </div>
-          <div class="rel-min-grid">${blocos.join('')}</div>
+          <div class="rel-sec-body"${_sOpen ? '' : ' hidden'}>
+            <div class="rel-min-grid">${blocos.join('')}</div>
+          </div>
         </div>`);
     }
 
@@ -1414,5 +1435,18 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   window.relLidSugerirNivel         = relLidSugerirNivel;
   window.relLidSelecionarSugNivel   = relLidSelecionarSugNivel;
   window.relLidAddManualNivel       = relLidAddManualNivel;
+  window.relLidToggleSec            = relLidToggleSec;
+
+  function relLidToggleSec(id) {
+    const sec  = document.getElementById(id);
+    if (!sec) return;
+    const body = sec.querySelector('.rel-sec-body');
+    const chev = sec.querySelector('.rel-secao-chev');
+    const wasOpen = !body.hidden;
+    body.hidden = wasOpen;
+    if (chev) chev.style.transform = wasOpen ? '' : 'rotate(90deg)';
+    _secColState[id] = !wasOpen;
+    try { localStorage.setItem('sipen-rl-sec', JSON.stringify(_secColState)); } catch {}
+  }
 
 })();
