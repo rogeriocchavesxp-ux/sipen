@@ -991,11 +991,15 @@ function acBuscar(input, pidId, dropId) {
   _acTimer = setTimeout(async () => {
     try {
       const enc = encodeURIComponent(`*${q}*`);
-      const r   = await fetch(
-        `${SB_URL}/rest/v1/pessoas?nome=ilike.${enc}&deleted_at=is.null&select=id,nome&order=nome.asc&limit=10`,
-        { headers: HDR }
-      );
-      const lista = r.ok ? await r.json() : [];
+      const url = `${SB_URL}/rest/v1/pessoas?nome=ilike.${enc}&select=id,nome&order=nome.asc&limit=10`;
+      const r   = await fetch(url, { headers: HDR });
+      if (!r.ok) {
+        const err = await r.text();
+        drop.innerHTML = `<div class="ac-no">Erro: ${err.slice(0,80)}</div>`;
+        drop.style.display = 'block';
+        return;
+      }
+      const lista = await r.json();
       if (!lista.length) {
         drop.innerHTML = `<div class="ac-no">Nenhum resultado</div>`;
       } else {
@@ -1004,7 +1008,10 @@ function acBuscar(input, pidId, dropId) {
         ).join('');
       }
       drop.style.display = 'block';
-    } catch { acFechar(dropId); }
+    } catch(e) {
+      drop.innerHTML = `<div class="ac-no">Erro JS: ${e.message}</div>`;
+      drop.style.display = 'block';
+    }
   }, 280);
 }
 
