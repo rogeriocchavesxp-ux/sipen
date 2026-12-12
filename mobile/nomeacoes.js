@@ -66,7 +66,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       svg: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
     },
     congregacao: {
-      label: 'Congregações', cor: 'var(--gr)', bg: 'rgba(48,209,88,.12)',
+      label: 'Congregações', cor: 'var(--gr)', bg: 'rgba(48,209,88,.10)',
       svg: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
     },
   };
@@ -394,7 +394,7 @@ function _renderLista(el, busca) {
             <div><div>Ligar</div><div style="font-size:11px;font-weight:400;color:var(--tx3)">${_esc(fone)}</div></div>
           </a>
           <a href="https://wa.me/${_esc(waNum)}" target="_blank" rel="noopener"
-             style="display:flex;align-items:center;gap:12px;padding:13px 14px;background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);border-radius:12px;text-decoration:none;color:#0a7c3a;font-size:14px;font-weight:600;margin-bottom:8px">
+             style="display:flex;align-items:center;gap:12px;padding:13px 14px;background:rgba(48,209,88,.1);border:1px solid rgba(48,209,88,.3);border-radius:12px;text-decoration:none;color:var(--gr);font-size:14px;font-weight:600;margin-bottom:8px">
             <span style="font-size:20px;flex-shrink:0">💬</span>
             <div><div>WhatsApp</div><div style="font-size:11px;font-weight:400;color:var(--tx3)">${_esc(fone)}</div></div>
           </a>`;
