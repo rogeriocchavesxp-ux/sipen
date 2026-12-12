@@ -80,15 +80,16 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     el.innerHTML = `
       <div style="padding-bottom:24px">
         <!-- Seletor de ano -->
-        <div style="display:flex;justify-content:center;align-items:center;gap:0;padding:20px 16px 6px">
+        <div style="display:flex;justify-content:center;align-items:center;gap:20px;padding:24px 16px 8px">
           <button onclick="window._nomAno(-1)"
-            style="background:var(--bg-card);border:1px solid var(--bd2);border-right:none;border-radius:10px 0 0 10px;width:40px;height:40px;font-size:18px;color:var(--tx2);cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center">‹</button>
-          <div id="nom-ano-label"
-            style="background:var(--bg-card);border-top:1px solid var(--bd2);border-bottom:1px solid var(--bd2);height:40px;padding:0 20px;font-size:16px;font-weight:700;color:var(--tx1);display:flex;align-items:center;min-width:70px;justify-content:center">${_ano}</div>
+            style="background:none;border:none;font-size:22px;color:var(--tx3);cursor:pointer;padding:8px;line-height:1;border-radius:8px;transition:color .15s"
+            onmouseenter="this.style.color='var(--tx1)'" onmouseleave="this.style.color='var(--tx3)'">‹</button>
+          <span id="nom-ano-label"
+            style="font-size:28px;font-weight:700;color:var(--tx1);min-width:72px;text-align:center;letter-spacing:-.5px">${_ano}</span>
           <button onclick="window._nomAno(+1)"
-            style="background:var(--bg-card);border:1px solid var(--bd2);border-left:none;border-radius:0 10px 10px 0;width:40px;height:40px;font-size:18px;color:var(--tx2);cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center">›</button>
+            style="background:none;border:none;font-size:22px;color:var(--tx3);cursor:pointer;padding:8px;line-height:1;border-radius:8px;transition:color .15s"
+            onmouseenter="this.style.color='var(--tx1)'" onmouseleave="this.style.color='var(--tx3)'">›</button>
         </div>
-        <div style="padding-bottom:4px"></div>
         <!-- Busca -->
         <div class="mob-search-wrap" style="padding-top:0">
           <input class="mob-search" type="search" placeholder="Buscar órgão…"
@@ -172,7 +173,7 @@ function _renderLista(el, busca) {
             <span style="color:${cfg.cor};display:flex;align-items:center">${cfg.svg}</span>
             ${cfg.label}
           </div>
-          <div class="mob-card-list">
+          <div class="mob-card-list" style="border-left:3px solid ${cfg.cor}">
             ${lista.map(o => _rowOrgao(o, cfg)).join('')}
           </div>
         </div>`;
@@ -276,27 +277,29 @@ function _renderLista(el, busca) {
       }
     });
 
-    function _personRow(r) {
-      const cargo = _nivelLabel(r);
-      const area  = r.suborgao && r.suborgao !== '_confirmado_'
+    function _personRow(r, destaque) {
+      const cargo    = _nivelLabel(r);
+      const area     = r.suborgao && r.suborgao !== '_confirmado_'
         ? `<span style="font-size:11px;color:var(--tx3);font-weight:400"> — ${_esc(r.suborgao)}</span>` : '';
       const tappable = !!r.pessoa_id;
       if (tappable) _contatoLookup[r.pessoa_id] = { nome: r.nome, cargo };
 
+      const avatar = destaque
+        ? `<div style="width:40px;height:40px;border-radius:50%;background:${cfg.bg};color:${cfg.cor};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;box-shadow:0 0 0 2px ${cfg.cor}">${_initials(r.nome)}</div>`
+        : `<div style="width:32px;height:32px;border-radius:50%;background:var(--bg-hover);color:var(--tx2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0">${_initials(r.nome)}</div>`;
+
       return `
         <div class="mob-list-item" ${tappable ? `onclick="window._nomContato('${_esc(r.pessoa_id)}')"` : 'style="cursor:default"'}>
-          <div style="width:36px;height:36px;border-radius:50%;background:${cfg.bg};color:${cfg.cor};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">
-            ${_initials(r.nome)}
-          </div>
+          ${avatar}
           <div class="mob-list-body">
-            <div class="mob-list-title">${_titulo(r.nome)}${area}</div>
+            <div class="mob-list-title" style="${destaque ? 'font-weight:600' : ''}">${_titulo(r.nome)}${area}</div>
             <div class="mob-list-sub">${_esc(cargo)}</div>
           </div>
           ${tappable ? '<div class="mob-list-chev" style="font-size:13px;color:var(--tx3)">✆</div>' : ''}
         </div>`;
     }
 
-    function _secao(title, items) {
+    function _secao(title, items, destaque) {
       if (!items.length) return '';
       return `
         <div class="mob-section">
@@ -304,15 +307,15 @@ function _renderLista(el, busca) {
             <span>${title}</span>
             <span style="font-size:10px;padding:1px 8px;border-radius:12px;background:var(--bg-hover);color:var(--tx2);font-weight:700;text-transform:none;letter-spacing:0">${items.length}</span>
           </div>
-          <div class="mob-card-list">${items.map(_personRow).join('')}</div>
+          <div class="mob-card-list">${items.map(r => _personRow(r, destaque)).join('')}</div>
         </div>`;
     }
 
     el.innerHTML = `
       <div style="padding-bottom:24px">
-        ${_secao('Liderança', lideranca)}
-        ${_secao('Líderes de Área', liderArea)}
-        ${_secao('Membros', membros)}
+        ${_secao('Liderança', lideranca, true)}
+        ${_secao('Líderes de Área', liderArea, false)}
+        ${_secao('Membros', membros, false)}
       </div>`;
   }
 
