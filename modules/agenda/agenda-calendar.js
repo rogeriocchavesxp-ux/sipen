@@ -48,9 +48,10 @@ async function carregarAgendaDash() {
     const ocorrSemana = rows.flatMap(r => agGerarOcorrencias(r, hoje, prox7));
     const ocorrP30    = rows.flatMap(r => agGerarOcorrencias(r, hoje, prox30str));
 
+    const anoStr     = String(anoAtual);
     const total      = todasAnuais.length;
-    const semana     = ocorrSemana.length;
-    const p30        = ocorrP30.length;
+    const semana     = ocorrSemana.filter(r=>(r.data||"").startsWith(anoStr)).length;
+    const p30        = ocorrP30.filter(r=>(r.data||"").startsWith(anoStr)).length;
     const conf       = todasAnuais.filter(r=>r.status==="confirmado").length;
     const recorrentes= rows.filter(r=>r.recorrencia && r.recorrencia!=="Único").length;
     const espacosSet = new Set(todasAnuais.map(r=>r.espaco).filter(Boolean));
