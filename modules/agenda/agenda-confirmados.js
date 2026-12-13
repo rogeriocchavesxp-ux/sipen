@@ -4,13 +4,12 @@ let _agConfMesSalvo  = "";
 let _agConfTipoSalvo = "";
 let _agConfSortCol   = "data";
 let _agConfSortDir   = "asc";
+let _agConfAnoSalvo  = "";
 
 async function agCarregarConfirmados() {
   const el = document.getElementById("ag-conf-list");
   if (!el) return;
-  // Salva o mês antes de destruir o DOM com o spinner (_agConfTipoSalvo e sort já são state puro)
-  const mesSel = document.getElementById("ag-conf-mes-sel");
-  if (mesSel?.value) _agConfMesSalvo = mesSel.value;
+  // Estado é mantido em variáveis puras (_agConfMesSalvo, _agConfAnoSalvo, _agConfTipoSalvo, sort)
   el.innerHTML = `<div style="color:var(--tx3);font-size:11px">${typeof spinner==="function"?spinner():"⏳"} Carregando...</div>`;
   try {
     const url = `${apiBaseUrl()}/rest/v1/agenda?status=eq.confirmado&deleted_at=is.null&or=(recorrencia.neq.Data%20Especial,recorrencia.is.null)&order=data.desc&select=*`;
@@ -68,36 +67,8 @@ function _agRenderConfirmados() {
   if (!el) return;
   const _hoje = new Date();
   const _mesCorrente = `${_hoje.getFullYear()}-${String(_hoje.getMonth()+1).padStart(2,"0")}`;
-  const mesSel  = (document.getElementById("ag-conf-mes-sel") || {}).value || _agConfMesSalvo || _mesCorrente;
-  const tipoSel = _agConfTipoSalvo;
 
-  const rowsMes = mesSel ? _agConfRows.flatMap(r => {
-    if (!r.data) return [];
-    if (r.data.slice(0,7) === mesSel) return [r];
-    if (!_REC_INDEF.includes(r.recorrencia)) return [];
-    return _ocorrenciasNoMes(r, mesSel).map(d => ({ ...r, data: d }));
-  }) : _agConfRows;
-
-  const rowsFiltrados = tipoSel ? rowsMes.filter(r => r.tipo === tipoSel) : rowsMes;
-
-  // Sort
-  const _cmpVal = (r, col) => {
-    if (col === "data")           return r.data || "";
-    if (col === "titulo")         return (r.titulo || "").toLowerCase();
-    if (col === "hora_inicio")    return r.hora_inicio || "";
-    if (col === "espaco")         return (r.espaco || "").toLowerCase();
-    if (col === "solicitante_txt") return (r.solicitante_txt || "").toLowerCase();
-    return "";
-  };
-  const rows = [...rowsFiltrados].sort((a, b) => {
-    const va = _cmpVal(a, _agConfSortCol), vb = _cmpVal(b, _agConfSortCol);
-    return _agConfSortDir === "asc" ? va.localeCompare(vb, "pt") : vb.localeCompare(va, "pt");
-  });
-
-  // Lista fixa de tipos do sistema (chips sempre visíveis independente de dados)
-  const tiposNoMes = typeof AG_TIPOS_COR !== "undefined" ? Object.keys(AG_TIPOS_COR) : [];
-
-  // Meses com eventos (datas de início) + próximos 12 meses se há recorrentes
+  // Meses com eventos + próximos 12 meses se há recorrentes
   const temRecorrente = _agConfRows.some(r => _REC_INDEF.includes(r.recorrencia));
   const mesesSet = new Set(_agConfRows.map(r => r.data ? r.data.slice(0,7) : "").filter(Boolean));
   if (temRecorrente) {
@@ -107,12 +78,65 @@ function _agRenderConfirmados() {
     }
   }
   const meses = [...mesesSet].sort().reverse();
-  const nomeMes = m => { const [y,mo] = m.split("-"); return ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"][parseInt(mo)-1] + " " + y; };
+  const nomeMesAbrev = m => ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"][parseInt(m.split("-")[1])-1];
+
+  // Anos disponíveis
+  const anos = [...new Set(meses.map(m => m.slice(0,4)))].sort();
+  if (!_agConfAnoSalvo || !anos.includes(_agConfAnoSalvo)) {
+    _agConfAnoSalvo = _agConfMesSalvo ? _agConfMesSalvo.slice(0,4) : _mesCorrente.slice(0,4);
+    if (!anos.includes(_agConfAnoSalvo)) _agConfAnoSalvo = anos[anos.length - 1] || _mesCorrente.slice(0,4);
+  }
+  const anoSel    = _agConfAnoSalvo;
+  const idxAno    = anos.indexOf(anoSel);
+  const isPrimeiro = idxAno <= 0;
+  const isUltimo   = idxAno >= anos.length - 1;
+
+  // Meses do ano selecionado
+  const mesesDoAno = meses.filter(m => m.startsWith(anoSel)).sort();
+
+  // Mês selecionado (só válido se pertence ao ano)
+  const mesSel  = (_agConfMesSalvo && _agConfMesSalvo.startsWith(anoSel)) ? _agConfMesSalvo : "";
+  const tipoSel = _agConfTipoSalvo;
+
+  // Filtragem por ano ou mês específico
+  const rowsMes = _agConfRows.flatMap(r => {
+    if (!r.data) return [];
+    const dataMes = r.data.slice(0,7);
+    if (mesSel) {
+      if (dataMes === mesSel) return [r];
+      if (!_REC_INDEF.includes(r.recorrencia)) return [];
+      return _ocorrenciasNoMes(r, mesSel).map(d => ({ ...r, data: d }));
+    } else {
+      if (dataMes.startsWith(anoSel)) return [r];
+      if (!_REC_INDEF.includes(r.recorrencia)) return [];
+      return mesesDoAno.flatMap(m => _ocorrenciasNoMes(r, m).map(d => ({ ...r, data: d })));
+    }
+  });
+
+  const rowsFiltrados = tipoSel ? rowsMes.filter(r => r.tipo === tipoSel) : rowsMes;
+
+  // Sort
+  const _cmpVal = (r, col) => {
+    if (col === "data")            return r.data || "";
+    if (col === "titulo")          return (r.titulo || "").toLowerCase();
+    if (col === "hora_inicio")     return r.hora_inicio || "";
+    if (col === "espaco")          return (r.espaco || "").toLowerCase();
+    if (col === "solicitante_txt") return (r.solicitante_txt || "").toLowerCase();
+    return "";
+  };
+  const rows = [...rowsFiltrados].sort((a, b) => {
+    const va = _cmpVal(a, _agConfSortCol), vb = _cmpVal(b, _agConfSortCol);
+    return _agConfSortDir === "asc" ? va.localeCompare(vb, "pt") : vb.localeCompare(va, "pt");
+  });
+
+  const tiposNoMes = typeof AG_TIPOS_COR !== "undefined" ? Object.keys(AG_TIPOS_COR) : [];
 
   if (!_agConfRows.length) {
     el.innerHTML = `<div style="text-align:center;padding:32px 0;color:var(--tx3)"><div style="font-size:28px;margin-bottom:8px">📭</div><div style="font-size:12px">Nenhum agendamento confirmado</div></div>`;
     return;
   }
+
+  const _btnAno = (dir, disabled) => `<button onclick="_agConfSetAno('${dir}')" ${disabled?"disabled":""} style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:6px;border:1px solid var(--bd2);background:transparent;color:var(--tx2);font-size:16px;cursor:${disabled?"not-allowed":"pointer"};opacity:${disabled?".3":"1"};transition:all .15s;line-height:1" onmouseover="if(!this.disabled)this.style.background='var(--bg-hover)'" onmouseout="this.style.background='transparent'">${dir==="prev"?"←":"→"}</button>`;
 
   const termoBadge = st => {
     if (st === "aceito")     return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:12px;font-size:9.5px;font-weight:700;background:rgba(42,158,82,.12);color:var(--gr);border:1px solid rgba(42,158,82,.3)">✅ Termo aceito</span>`;
@@ -123,14 +147,18 @@ function _agRenderConfirmados() {
   const fmtH = h => h ? String(h).slice(0,5) : "";
 
   el.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;flex-wrap:wrap">
-      <div style="font-size:10px;color:var(--tx3)">${rows.length} de ${_agConfRows.length} confirmado${_agConfRows.length!==1?"s":""}</div>
-      <select id="ag-conf-mes-sel" onchange="_agRenderConfirmados()" style="background:var(--bg-card);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:11.5px;padding:5px 10px;outline:none;cursor:pointer">
-        <option value="">Todos os meses</option>
-        ${meses.map(m => `<option value="${m}" ${m===mesSel?"selected":""}>${nomeMes(m)}</option>`).join("")}
-      </select>
+    <div style="text-align:center;margin-bottom:12px">
+      <div style="display:inline-flex;align-items:center;gap:14px">
+        ${_btnAno("prev", isPrimeiro)}
+        <span style="font-size:24px;font-weight:700;color:var(--tx1);letter-spacing:-.5px;min-width:56px;text-align:center;font-variant-numeric:tabular-nums">${anoSel}</span>
+        ${_btnAno("next", isUltimo)}
+      </div>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px">
+      <button onclick="_agConfSetMes('')" style="padding:3px 12px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid ${!mesSel?"var(--teal)":"var(--bd2)"};background:${!mesSel?"rgba(42,181,192,.12)":"var(--bg-card)"};color:${!mesSel?"var(--teal)":"var(--tx2)"}">Todos</button>
+      ${mesesDoAno.map(m => { const ativo = mesSel===m; return `<button onclick="_agConfSetMes('${m}')" style="padding:3px 12px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid ${ativo?"var(--teal)":"var(--bd2)"};background:${ativo?"rgba(42,181,192,.12)":"var(--bg-card)"};color:${ativo?"var(--teal)":"var(--tx2)"}">${nomeMesAbrev(m)}</button>`; }).join("")}
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
       <button class="ag-conf-tipo-chip${!tipoSel?" ativo":""}" data-tipo=""
         onclick="_agConfSetTipo('')"
         style="padding:3px 10px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid ${!tipoSel?"var(--teal)":"var(--bd2)"};background:${!tipoSel?"rgba(42,181,192,.12)":"var(--bg-card)"};color:${!tipoSel?"var(--teal)":"var(--tx2)"}">
@@ -146,6 +174,7 @@ function _agRenderConfirmados() {
         </button>`;
       }).join("")}
     </div>
+    <div style="font-size:10px;color:var(--tx3);margin-bottom:8px">${rows.length} confirmado${rows.length!==1?"s":""} neste período</div>
     ${rows.length ? `
     <div style="overflow-x:auto">
       <table style="width:100%;border-collapse:collapse;font-size:11.5px">
@@ -182,9 +211,35 @@ function _agRenderConfirmados() {
             </tr>`).join("")}
         </tbody>
       </table>
-    </div>` : `<div style="text-align:center;padding:24px 0;color:var(--tx3);font-size:12px">Nenhum evento neste mês.</div>`}`;
+    </div>` : `<div style="text-align:center;padding:24px 0;color:var(--tx3);font-size:12px">Nenhum evento neste período.</div>`}`;
 }
 window._agRenderConfirmados = _agRenderConfirmados;
+
+function _agConfSetAno(dir) {
+  const temRecorrente = _agConfRows.some(r => _REC_INDEF.includes(r.recorrencia));
+  const _hoje = new Date();
+  const mesesSet = new Set(_agConfRows.map(r => r.data ? r.data.slice(0,7) : "").filter(Boolean));
+  if (temRecorrente) {
+    for (let i = 0; i <= 11; i++) {
+      const d = new Date(_hoje.getFullYear(), _hoje.getMonth() + i, 1);
+      mesesSet.add(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`);
+    }
+  }
+  const anos = [...new Set([...mesesSet].map(m => m.slice(0,4)))].sort();
+  const idx = anos.indexOf(_agConfAnoSalvo);
+  const newIdx = dir === "prev" ? idx - 1 : idx + 1;
+  if (newIdx < 0 || newIdx >= anos.length) return;
+  _agConfAnoSalvo = anos[newIdx];
+  _agConfMesSalvo = "";
+  _agRenderConfirmados();
+}
+window._agConfSetAno = _agConfSetAno;
+
+function _agConfSetMes(mes) {
+  _agConfMesSalvo = mes;
+  _agRenderConfirmados();
+}
+window._agConfSetMes = _agConfSetMes;
 
 function _agConfSetTipo(tipo) {
   _agConfTipoSalvo = tipo;
