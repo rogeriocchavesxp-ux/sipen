@@ -146,35 +146,36 @@ function _agRenderConfirmados() {
   const fmtD = d => { if(!d)return"—"; const[y,m,dia]=String(d).slice(0,10).split("-"); return`${dia}/${m}/${y}`; };
   const fmtH = h => h ? String(h).slice(0,5) : "";
 
+  const _chip = (label, onclick, ativo, cor) => {
+    const bd  = ativo ? (cor||"var(--teal)") : "var(--bd2)";
+    const bg  = ativo ? (cor ? cor+"20" : "rgba(42,181,192,.12)") : "var(--bg-card)";
+    const tx  = ativo ? (cor||"var(--teal)") : "var(--tx2)";
+    return `<button onclick="${onclick}" style="padding:3px 11px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid ${bd};background:${bg};color:${tx};transition:all .12s">${label}</button>`;
+  };
+
   el.innerHTML = `
-    <div style="text-align:center;margin-bottom:12px">
-      <div style="display:inline-flex;align-items:center;gap:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:10px">
         ${_btnAno("prev", isPrimeiro)}
-        <span style="font-size:24px;font-weight:700;color:var(--tx1);letter-spacing:-.5px;min-width:56px;text-align:center;font-variant-numeric:tabular-nums">${anoSel}</span>
+        <span style="font-size:22px;font-weight:700;color:var(--tx1);letter-spacing:-.5px;font-variant-numeric:tabular-nums">${anoSel}</span>
         ${_btnAno("next", isUltimo)}
       </div>
+      <span style="font-size:10px;color:var(--tx3)">${rows.length} confirmado${rows.length!==1?"s":""} neste período</span>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px">
-      <button onclick="_agConfSetMes('')" style="padding:3px 12px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid ${!mesSel?"var(--teal)":"var(--bd2)"};background:${!mesSel?"rgba(42,181,192,.12)":"var(--bg-card)"};color:${!mesSel?"var(--teal)":"var(--tx2)"}">Todos</button>
-      ${mesesDoAno.map(m => { const ativo = mesSel===m; return `<button onclick="_agConfSetMes('${m}')" style="padding:3px 12px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid ${ativo?"var(--teal)":"var(--bd2)"};background:${ativo?"rgba(42,181,192,.12)":"var(--bg-card)"};color:${ativo?"var(--teal)":"var(--tx2)"}">${nomeMesAbrev(m)}</button>`; }).join("")}
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <span style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);white-space:nowrap;margin-right:2px">Mês</span>
+      ${_chip("Todos","_agConfSetMes('')",!mesSel,null)}
+      ${mesesDoAno.map(m => _chip(nomeMesAbrev(m),`_agConfSetMes('${m}')`,mesSel===m,null)).join("")}
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-      <button class="ag-conf-tipo-chip${!tipoSel?" ativo":""}" data-tipo=""
-        onclick="_agConfSetTipo('')"
-        style="padding:3px 10px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid ${!tipoSel?"var(--teal)":"var(--bd2)"};background:${!tipoSel?"rgba(42,181,192,.12)":"var(--bg-card)"};color:${!tipoSel?"var(--teal)":"var(--tx2)"}">
-        Todos
-      </button>
+    <div style="height:1px;background:var(--bd1);margin-bottom:8px"></div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+      <span style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);white-space:nowrap;margin-right:2px">Tipo</span>
+      ${_chip("Todos","_agConfSetTipo('')",!tipoSel,null)}
       ${tiposNoMes.map(t => {
         const cor = (typeof AG_TIPOS_COR !== "undefined" && AG_TIPOS_COR[t]) || "#6b7280";
-        const ativo = tipoSel === t;
-        return `<button class="ag-conf-tipo-chip${ativo?" ativo":""}" data-tipo="${escapeHtmlAttr(t)}"
-          onclick="_agConfSetTipo('${escapeHtmlAttr(t)}')"
-          style="padding:3px 10px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid ${ativo?cor:cor+"40"};background:${ativo?cor+"20":"var(--bg-card)"};color:${ativo?cor:cor}">
-          ${escapeHtml(t)}
-        </button>`;
+        return _chip(escapeHtml(t),`_agConfSetTipo('${escapeHtmlAttr(t)}')`,tipoSel===t,cor);
       }).join("")}
     </div>
-    <div style="font-size:10px;color:var(--tx3);margin-bottom:8px">${rows.length} confirmado${rows.length!==1?"s":""} neste período</div>
     ${rows.length ? `
     <div style="overflow-x:auto">
       <table style="width:100%;border-collapse:collapse;font-size:11.5px">
