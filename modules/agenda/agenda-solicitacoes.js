@@ -1,13 +1,13 @@
 /* ── SOLICITAÇÕES DE AGENDAMENTO ─────────────────────────────── */
 
 const AG_STATUS = {
-  "pendente":             { label: "Aguardando aprovação", cor: "var(--amber)"  },
-  "aguardando_aprovacao": { label: "Aguardando aprovação", cor: "var(--amber)"  },
-  "em_analise":           { label: "Em análise",           cor: "var(--sky)"    },
-  "ajuste_solicitado":    { label: "Ajuste solicitado",    cor: "var(--orange)" },
-  "confirmado":           { label: "Aprovada",             cor: "var(--gr)"     },
-  "recusado":             { label: "Recusada",             cor: "var(--rose)"   },
-  "cancelado":            { label: "Cancelada",            cor: "var(--tx3)"    },
+  "pendente":             { label: "Pendente",   cor: "var(--amber)"  },
+  "aguardando_aprovacao": { label: "Pendente",   cor: "var(--amber)"  },
+  "em_analise":           { label: "Em análise", cor: "var(--sky)"    },
+  "ajuste_solicitado":    { label: "Ajuste",     cor: "var(--orange)" },
+  "confirmado":           { label: "Aprovada",   cor: "var(--gr)"     },
+  "recusado":             { label: "Recusada",   cor: "var(--rose)"   },
+  "cancelado":            { label: "Cancelada",  cor: "var(--tx3)"    },
 };
 
 function _agPill(status) {
@@ -71,16 +71,22 @@ function _agRenderSolTabela() {
     return;
   }
   const thStyle = `text-align:left;padding:7px 10px;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3)`;
+  const temTermo = rows.some(r => r.status_termo && r.status_termo !== "—");
+  const termoBadge = st => {
+    if (st === "aceito")     return `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(42,158,82,.12);color:var(--gr);border:1px solid rgba(42,158,82,.28)">✅ Aceito</span>`;
+    if (st === "aguardando") return `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(176,125,16,.10);color:#b07d10;border:1px solid rgba(176,125,16,.22)">⏳ Pend.</span>`;
+    return `<span style="color:var(--tx3);font-size:10px">—</span>`;
+  };
 
   el.innerHTML = `<div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;font-size:11.5px;table-layout:fixed">
       <colgroup>
         <col style="width:130px">
-        <col style="width:220px">
+        <col style="width:${temTermo?'200px':'240px'}">
         <col style="width:150px">
         <col style="width:180px">
-        <col style="width:110px">
-        <col style="width:120px">
+        <col style="width:100px">
+        ${temTermo ? `<col style="width:100px">` : ""}
         <col style="width:160px">
       </colgroup>
       <thead><tr style="border-bottom:1px solid var(--bd2);background:var(--bg-surface)">
@@ -89,16 +95,11 @@ function _agRenderSolTabela() {
         <th style="${thStyle}">Solicitante</th>
         <th style="${thStyle}">Data / Espaço</th>
         <th style="${thStyle}">Status</th>
-        <th style="${thStyle}">Termo</th>
+        ${temTermo ? `<th style="${thStyle}">Termo</th>` : ""}
         <th style="text-align:right;padding:7px 10px;font-size:9.5px;color:var(--tx3)">Ações</th>
       </tr></thead>
       <tbody>${rows.map(r => {
         const ativa = pendente(r.status);
-        const termoBadge = st => {
-          if (st === "aceito")     return `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(42,158,82,.12);color:var(--gr);border:1px solid rgba(42,158,82,.28)">✅ Aceito</span>`;
-          if (st === "aguardando") return `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(176,125,16,.10);color:#b07d10;border:1px solid rgba(176,125,16,.22)">⏳ Pendente</span>`;
-          return `<span style="color:var(--tx3);font-size:10px">—</span>`;
-        };
         return `<tr style="border-bottom:1px solid var(--bd1)" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background=''">
           <td style="padding:8px 10px;font-family:var(--mono);font-size:10px;color:var(--tx3)">${escapeHtml(r.protocolo||"—")}</td>
           <td style="padding:8px 10px;color:var(--tx1);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(r.titulo||'')}">${escapeHtml(r.titulo||"—")}</td>
@@ -109,7 +110,7 @@ function _agRenderSolTabela() {
             ${r.espaco ? `<div style="font-size:10px;color:var(--tx3)">${escapeHtml(r.espaco)}</div>` : ""}
           </td>
           <td style="padding:8px 10px">${_agPill(r.status)}</td>
-          <td style="padding:8px 10px">${termoBadge(r.status_termo)}</td>
+          ${temTermo ? `<td style="padding:8px 10px">${termoBadge(r.status_termo)}</td>` : ""}
           <td style="padding:8px 10px;text-align:right;white-space:nowrap">
             <div style="display:flex;gap:4px;justify-content:flex-end;align-items:center">
               <button onclick='agAnalisarSolicitacao("${r.id}")' style="padding:3px 9px;border-radius:4px;border:1px solid var(--bd1);background:var(--bg-card);color:var(--tx2);font-size:10px;cursor:pointer">Analisar</button>
