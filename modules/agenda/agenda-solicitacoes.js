@@ -566,8 +566,9 @@ async function agAvaliarConflitosPendentes() {
     </div>`;
   }
 
-  // Seção 4: Conflitos entre eventos já confirmados
-  const paresConfirmados = [];
+  // Seção 4: Conflitos entre eventos já confirmados (com suporte a "ignorar")
+  const ignoradoEm = localStorage.getItem("ag_conf_confirmados_ignorados_em") || "";
+  const todosParesConf = [];
   for (let i = 0; i < aprovados.length; i++) {
     for (let j = i + 1; j < aprovados.length; j++) {
       const a = aprovados[i], b = aprovados[j];
@@ -577,10 +578,16 @@ async function agAvaliarConflitosPendentes() {
       const aFim = (a.data_encerramento || a.data || "") + "T" + (a.hora_fim || "23:59");
       const bIni = (b.data || "") + "T" + (b.hora_inicio || "00:00");
       const bFim = (b.data_encerramento || b.data || "") + "T" + (b.hora_fim || "23:59");
-      if (aIni < bFim && bIni < aFim) paresConfirmados.push([a, b]);
+      if (aIni < bFim && bIni < aFim) todosParesConf.push([a, b]);
     }
   }
-  if (paresConfirmados.length) {
+  // Filtra pares onde ambos os eventos foram criados antes do momento em que o usuário clicou "ignorar todos"
+  const paresConfirmados = ignoradoEm
+    ? todosParesConf.filter(([a, b]) => (a.created_at || "") > ignoradoEm || (b.created_at || "") > ignoradoEm)
+    : todosParesConf;
+
+  if (todosParesConf.length) {
+    const ignorados = todosParesConf.length - paresConfirmados.length;
     const cardConf = (r) => `
       <div style="background:var(--bg-surface);border:1px solid var(--bd1);border-radius:7px;padding:9px 12px">
         <div style="font-size:11.5px;font-weight:700;color:var(--tx1);margin-bottom:2px">${escapeHtml(r.titulo||"—")}</div>
@@ -588,8 +595,11 @@ async function agAvaliarConflitosPendentes() {
         <div style="font-size:10px;color:var(--tx3)">${escapeHtml(r.organizador||r.solicitante_txt||"")}</div>
       </div>`;
     html += `<div style="margin-bottom:20px">
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--sky);margin-bottom:10px">📅 Conflitos entre eventos confirmados futuros (${paresConfirmados.length} ${paresConfirmados.length===1?"par":"pares"})</div>
-      <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--sky);flex:1">📅 Conflitos entre confirmados (${paresConfirmados.length} visíveis${ignorados ? ` · ${ignorados} ignorados` : ""})</div>
+        ${paresConfirmados.length ? `<button onclick="agIgnorarConflitosConfirmados()" style="font-size:10px;padding:3px 10px;border-radius:5px;border:1px solid var(--bd1);background:var(--bg-surface);color:var(--tx3);cursor:pointer">Ignorar todos</button>` : `<button onclick="agIgnorarConflitosConfirmados(true)" style="font-size:10px;padding:3px 10px;border-radius:5px;border:1px solid var(--bd1);background:var(--bg-surface);color:var(--tx3);cursor:pointer">Restaurar</button>`}
+      </div>
+      ${paresConfirmados.length ? `<div style="display:flex;flex-direction:column;gap:10px">
         ${paresConfirmados.map(([a,b]) => `
           <div style="border:1px solid rgba(56,189,248,.25);border-radius:9px;padding:12px;background:rgba(56,189,248,.04)">
             <div style="font-size:10px;color:var(--sky);font-weight:600;margin-bottom:8px">📍 ${escapeHtml(a.espaco||"Mesmo espaço")} · ${fmtD(a.data)}</div>
@@ -597,7 +607,7 @@ async function agAvaliarConflitosPendentes() {
               ${cardConf(a)} ${cardConf(b)}
             </div>
           </div>`).join("")}
-      </div>
+      </div>` : `<div style="font-size:11px;color:var(--tx3);padding:10px 0">Todos os conflitos entre confirmados foram ignorados.</div>`}
     </div>`;
   }
 
@@ -624,6 +634,13 @@ async function agAvaliarConflitosPendentes() {
     </div>`;
 }
 window.agAvaliarConflitosPendentes = agAvaliarConflitosPendentes;
+
+function agIgnorarConflitosConfirmados(restaurar = false) {
+  if (restaurar) localStorage.removeItem("ag_conf_confirmados_ignorados_em");
+  else localStorage.setItem("ag_conf_confirmados_ignorados_em", new Date().toISOString());
+  agAvaliarConflitosPendentes();
+}
+window.agIgnorarConflitosConfirmados = agIgnorarConflitosConfirmados;
 
 async function detectarConflitos() {
   const el = document.getElementById("ag-conflitos-list");
