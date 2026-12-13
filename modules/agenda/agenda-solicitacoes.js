@@ -566,13 +566,11 @@ async function agAvaliarConflitosPendentes() {
     </div>`;
   }
 
-  // Seção 4: Conflitos entre eventos já confirmados (apenas futuros)
-  const hoje = new Date().toISOString().slice(0, 10);
-  const confirmadosFuturos = aprovados.filter(r => (r.data || "") >= hoje);
+  // Seção 4: Conflitos entre eventos já confirmados
   const paresConfirmados = [];
-  for (let i = 0; i < confirmadosFuturos.length; i++) {
-    for (let j = i + 1; j < confirmadosFuturos.length; j++) {
-      const a = confirmadosFuturos[i], b = confirmadosFuturos[j];
+  for (let i = 0; i < aprovados.length; i++) {
+    for (let j = i + 1; j < aprovados.length; j++) {
+      const a = aprovados[i], b = aprovados[j];
       if (!a.espaco || !b.espaco) continue;
       if (a.espaco.trim().toLowerCase() !== b.espaco.trim().toLowerCase()) continue;
       const aIni = (a.data || "") + "T" + (a.hora_inicio || "00:00");
