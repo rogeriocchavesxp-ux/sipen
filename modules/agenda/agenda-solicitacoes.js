@@ -142,6 +142,7 @@ async function carregarSolicitacoesAgenda() {
     _agKpiSol(_agSolRows);
     _agKpiReq(_agReqRows);
     _agRenderSolTabela();
+    if (document.getElementById("ag-conflitos-modal")) agAvaliarConflitosPendentes();
   } catch(e) {
     el.innerHTML = `<div style="color:var(--rose);font-size:11.5px">Erro: ${escapeHtml(e.message)}</div>`;
   }
