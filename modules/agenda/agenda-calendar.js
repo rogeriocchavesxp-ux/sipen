@@ -1,6 +1,7 @@
 /* ── CACHE E DADOS DA AGENDA ─────────────────────────────────── */
 const fmtDataBrCurto = d => { if(!d) return ""; const [,m,dia] = String(d).slice(0,10).split("-"); return `${dia}/${m}`; };
 let _agendaCache = null;
+let _agDashAno = new Date().getFullYear();
 
 async function getAgenda() {
   if (_agendaCache) return _agendaCache;
@@ -19,11 +20,20 @@ let _agCalAno = new Date().getFullYear();
 let _agCalMes = new Date().getMonth();
 
 /* ── DASHBOARD ───────────────────────────────────────────────── */
+function agDashSetAno(delta) {
+  _agDashAno += delta;
+  _agendaCache = null;
+  carregarAgendaDash();
+}
+window.agDashSetAno = agDashSetAno;
+
 async function carregarAgendaDash() {
   _agendaCache = null;
-  const anoAtual = new Date().getFullYear();
+  const anoAtual = _agDashAno;
   const elTitulo = document.getElementById("ag-hero-titulo");
   if (elTitulo) elTitulo.textContent = `Agenda ${anoAtual}`;
+  const elAnoSel = document.getElementById("ag-dash-ano");
+  if (elAnoSel) elAnoSel.textContent = anoAtual;
   try {
     const rows = await getAgenda();
     const hoje = new Date().toISOString().split("T")[0];

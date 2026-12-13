@@ -13,6 +13,12 @@
       <div class="bni" onclick="go('agenda-ambientes')">Por Espaço</div>
     </div>
     <div class="ct">
+      <!-- Seletor de ano -->
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+        <button onclick="agDashSetAno(-1)" style="background:none;border:1px solid var(--bd1);border-radius:5px;color:var(--tx2);font-size:13px;padding:3px 10px;cursor:pointer">‹</button>
+        <span id="ag-dash-ano" style="font-size:13px;font-weight:700;color:var(--tx1);min-width:36px;text-align:center">—</span>
+        <button onclick="agDashSetAno(1)" style="background:none;border:1px solid var(--bd1);border-radius:5px;color:var(--tx2);font-size:13px;padding:3px 10px;cursor:pointer">›</button>
+      </div>
       <!-- KPIs linha 1 -->
       <div class="kpis c4" id="agenda-kpis">
         <div class="kpi"><div class="kpi-ico" style="background:var(--tealbg);color:var(--teal)">📅</div><div class="kpi-body"><div class="kpi-lbl">Total de Eventos</div><div class="kpi-val" id="ag-total">—</div></div></div>
