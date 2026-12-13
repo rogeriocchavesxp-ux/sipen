@@ -456,10 +456,14 @@ function _agConflitam(a, b, bufMin = 30) {
   return aIni < bE && bIni < aE;
 }
 
-function agAvaliarConflitosPendentes() {
+async function agAvaliarConflitosPendentes() {
   const IS_PEND = s => ["pendente","aguardando_aprovacao","em_analise","ajuste_solicitado"].includes(s);
   const pendentes  = _agSolRows.filter(r => IS_PEND(r.status));
-  const aprovados  = _agSolRows.filter(r => r.status === "confirmado");
+
+  // Load all confirmed events (not just _agSolRows) for full conflict detection
+  let todosConfirmados = [];
+  try { todosConfirmados = await getAgenda(); } catch(_) { todosConfirmados = []; }
+  const aprovados = todosConfirmados.length ? todosConfirmados : _agSolRows.filter(r => r.status === "confirmado");
 
   const fmtD = d => { if (!d) return "—"; const [y,m,dia] = String(d).slice(0,10).split("-"); return `${dia}/${m}/${y}`; };
   const fmtH = h => h ? String(h).slice(0,5) : "—";
@@ -562,10 +566,47 @@ function agAvaliarConflitosPendentes() {
     </div>`;
   }
 
+  // Seção 4: Conflitos entre eventos já confirmados (apenas futuros)
+  const hoje = new Date().toISOString().slice(0, 10);
+  const confirmadosFuturos = aprovados.filter(r => (r.data || "") >= hoje);
+  const paresConfirmados = [];
+  for (let i = 0; i < confirmadosFuturos.length; i++) {
+    for (let j = i + 1; j < confirmadosFuturos.length; j++) {
+      const a = confirmadosFuturos[i], b = confirmadosFuturos[j];
+      if (!a.espaco || !b.espaco) continue;
+      if (a.espaco.trim().toLowerCase() !== b.espaco.trim().toLowerCase()) continue;
+      const aIni = (a.data || "") + "T" + (a.hora_inicio || "00:00");
+      const aFim = (a.data_encerramento || a.data || "") + "T" + (a.hora_fim || "23:59");
+      const bIni = (b.data || "") + "T" + (b.hora_inicio || "00:00");
+      const bFim = (b.data_encerramento || b.data || "") + "T" + (b.hora_fim || "23:59");
+      if (aIni < bFim && bIni < aFim) paresConfirmados.push([a, b]);
+    }
+  }
+  if (paresConfirmados.length) {
+    const cardConf = (r) => `
+      <div style="background:var(--bg-surface);border:1px solid var(--bd1);border-radius:7px;padding:9px 12px">
+        <div style="font-size:11.5px;font-weight:700;color:var(--tx1);margin-bottom:2px">${escapeHtml(r.titulo||"—")}</div>
+        <div style="font-size:10px;color:var(--tx3)">${fmtD(r.data)} · ${fmtH(r.hora_inicio)} → ${fmtH(r.hora_fim)}</div>
+        <div style="font-size:10px;color:var(--tx3)">${escapeHtml(r.organizador||r.solicitante_txt||"")}</div>
+      </div>`;
+    html += `<div style="margin-bottom:20px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--sky);margin-bottom:10px">📅 Conflitos entre eventos confirmados futuros (${paresConfirmados.length} ${paresConfirmados.length===1?"par":"pares"})</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${paresConfirmados.map(([a,b]) => `
+          <div style="border:1px solid rgba(56,189,248,.25);border-radius:9px;padding:12px;background:rgba(56,189,248,.04)">
+            <div style="font-size:10px;color:var(--sky);font-weight:600;margin-bottom:8px">📍 ${escapeHtml(a.espaco||"Mesmo espaço")} · ${fmtD(a.data)}</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              ${cardConf(a)} ${cardConf(b)}
+            </div>
+          </div>`).join("")}
+      </div>
+    </div>`;
+  }
+
   if (!html) {
     html = `<div style="text-align:center;padding:40px;color:var(--tx3)">
       <div style="font-size:32px;margin-bottom:10px">📭</div>
-      <div style="font-size:13px;font-weight:600">Nenhum pedido pendente</div>
+      <div style="font-size:13px;font-weight:600">Nenhum pedido pendente e nenhum conflito entre confirmados</div>
     </div>`;
   }
 
@@ -577,7 +618,7 @@ function agAvaliarConflitosPendentes() {
       <div style="padding:18px 24px 14px;border-bottom:1px solid var(--bd1);display:flex;align-items:center;gap:12px">
         <div style="flex:1">
           <div style="font-size:17px;font-weight:800;color:var(--tx1)">Avaliação de Conflitos</div>
-          <div style="font-size:11px;color:var(--tx3);margin-top:2px">${pendentes.length} pendentes · buffer de 30 min entre eventos</div>
+          <div style="font-size:11px;color:var(--tx3);margin-top:2px">${pendentes.length} pendentes · ${paresConfirmados.length} conflito${paresConfirmados.length!==1?"s":""} em confirmados futuros</div>
         </div>
         <button onclick="document.getElementById('ag-conflitos-modal')?.remove()" style="background:none;border:none;color:var(--tx3);font-size:20px;cursor:pointer;line-height:1">✕</button>
       </div>
