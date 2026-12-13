@@ -49,12 +49,30 @@ function _agKpiSol(rows) {
   }
 }
 
+let _agSolBusca = "";
+window.agSolBuscar = function(v) { _agSolBusca = v.toLowerCase(); _agRenderSolTabela(); };
+
+function _agComConfl(allRows) {
+  const IS_PEND = s => ["pendente","aguardando_aprovacao","em_analise","ajuste_solicitado"].includes(s);
+  const pendentes = allRows.filter(r => IS_PEND(r.status));
+  const aprovados  = allRows.filter(r => r.status === "confirmado");
+  const set = new Set();
+  for (let i = 0; i < pendentes.length; i++) {
+    for (let j = i + 1; j < pendentes.length; j++)
+      if (_agConflitam(pendentes[i], pendentes[j])) { set.add(pendentes[i].id); set.add(pendentes[j].id); }
+    if (aprovados.some(a => _agConflitam(pendentes[i], a))) set.add(pendentes[i].id);
+  }
+  return set;
+}
+
 function _agRenderSolTabela() {
   const el = document.getElementById("agenda-sol-list");
   if (!el) return;
   const fmtD = d => { if (!d) return "—"; const [y,m,dia] = String(d).slice(0,10).split("-"); return `${dia}/${m}/${y}`; };
   const pendente = s => ["pendente","aguardando_aprovacao","em_analise","ajuste_solicitado"].includes(s);
-  const rows = _agSolFiltro === "__todas"
+  const nomFmt = s => { try { return nomePropio(s); } catch { return s; } };
+
+  let rows = _agSolFiltro === "__todas"
     ? _agSolRows
     : _agSolFiltro
     ? _agSolRows.filter(r => {
@@ -63,31 +81,49 @@ function _agRenderSolTabela() {
       })
     : _agSolRows.filter(r => pendente(r.status));
 
+  if (_agSolBusca) {
+    const q = _agSolBusca;
+    rows = rows.filter(r =>
+      (r.titulo||"").toLowerCase().includes(q) ||
+      (r.protocolo||"").toLowerCase().includes(q) ||
+      (r.solicitante_txt||r.solicitante||"").toLowerCase().includes(q) ||
+      (r.espaco||"").toLowerCase().includes(q)
+    );
+  }
+
+  const conflitos = _agComConfl(_agSolRows);
+
+  const searchBar = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+    <input type="search" placeholder="Buscar por título, protocolo, solicitante ou espaço…" oninput="agSolBuscar(this.value)"
+      style="flex:1;background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:11.5px;padding:6px 10px;outline:none">
+    <span style="font-size:11px;color:var(--tx3);white-space:nowrap">${rows.length} registro${rows.length!==1?'s':''}</span>
+  </div>`;
+
   if (!rows.length) {
-    el.innerHTML = `<div style="text-align:center;padding:28px;color:var(--tx3)">
-      <div style="font-size:28px;margin-bottom:8px">📭</div>
-      <div style="font-size:12px">Nenhuma solicitação ${_agSolFiltro ? "com esse status " : ""}pendente encontrada.</div>
+    el.innerHTML = searchBar + `<div style="text-align:center;padding:28px;color:var(--tx3)">
+      <div style="font-size:12px">Nenhuma solicitação encontrada.</div>
     </div>`;
     return;
   }
+
   const thStyle = `text-align:left;padding:7px 10px;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3)`;
   const temTermo = rows.some(r => r.status_termo && r.status_termo !== "—");
   const termoBadge = st => {
-    if (st === "aceito")     return `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(42,158,82,.12);color:var(--gr);border:1px solid rgba(42,158,82,.28)">✅ Aceito</span>`;
-    if (st === "aguardando") return `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(176,125,16,.10);color:#b07d10;border:1px solid rgba(176,125,16,.22)">⏳ Pend.</span>`;
+    if (st === "aceito")     return `<span style="padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(42,158,82,.12);color:var(--gr);border:1px solid rgba(42,158,82,.28)">✅ Aceito</span>`;
+    if (st === "aguardando") return `<span style="padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(176,125,16,.10);color:#b07d10;border:1px solid rgba(176,125,16,.22)">⏳ Pend.</span>`;
     return `<span style="color:var(--tx3);font-size:10px">—</span>`;
   };
 
-  el.innerHTML = `<div style="overflow-x:auto">
+  el.innerHTML = searchBar + `<div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;font-size:11.5px;table-layout:fixed">
       <colgroup>
-        <col style="width:130px">
-        <col style="width:${temTermo?'200px':'240px'}">
-        <col style="width:150px">
-        <col style="width:180px">
-        <col style="width:100px">
-        ${temTermo ? `<col style="width:100px">` : ""}
-        <col style="width:160px">
+        <col style="width:120px">
+        <col style="width:${temTermo?'190px':'220px'}">
+        <col style="width:140px">
+        <col style="width:170px">
+        <col style="width:88px">
+        ${temTermo ? `<col style="width:88px">` : ""}
+        <col style="width:170px">
       </colgroup>
       <thead><tr style="border-bottom:1px solid var(--bd2);background:var(--bg-surface)">
         <th style="${thStyle}">Protocolo</th>
@@ -100,13 +136,22 @@ function _agRenderSolTabela() {
       </tr></thead>
       <tbody>${rows.map(r => {
         const ativa = pendente(r.status);
-        return `<tr style="border-bottom:1px solid var(--bd1)" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background=''">
-          <td style="padding:8px 10px;font-family:var(--mono);font-size:10px;color:var(--tx3)">${escapeHtml(r.protocolo||"—")}</td>
-          <td style="padding:8px 10px;color:var(--tx1);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(r.titulo||'')}">${escapeHtml(r.titulo||"—")}</td>
-          <td style="padding:8px 10px;color:var(--tx2);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(r.solicitante_txt||r.solicitante||"—")}</td>
+        const emConflito = conflitos.has(r.id);
+        const conflBadge = emConflito
+          ? `<span title="Em conflito com outro agendamento" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rose);margin-left:5px;vertical-align:middle;flex-shrink:0"></span>`
+          : "";
+        const nomSol = nomFmt(r.solicitante_txt||r.solicitante||"—");
+        return `<tr style="border-bottom:1px solid var(--bd1)${emConflito?';background:rgba(224,85,85,0.03)':''}" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background='${emConflito?'rgba(224,85,85,0.03)':''}'">
+          <td style="padding:8px 10px;font-family:var(--mono);font-size:10px;color:var(--tx2)">${escapeHtml(r.protocolo||"—")}</td>
+          <td style="padding:8px 10px;overflow:hidden" title="${escapeHtml(r.titulo||'')}">
+            <div style="display:flex;align-items:center;gap:0">
+              <span style="color:var(--tx1);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${escapeHtml(r.titulo||"—")}</span>${conflBadge}
+            </div>
+          </td>
+          <td style="padding:8px 10px;color:var(--tx2);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(nomSol)}">${escapeHtml(nomSol)}</td>
           <td style="padding:8px 10px;color:var(--tx2);font-size:11px;white-space:nowrap">
             ${r.data ? fmtD(r.data) : "—"}
-            ${r.hora_inicio ? `<div style="font-size:10px;color:var(--tx3)">${String(r.hora_inicio).slice(0,5)}${r.hora_fim ? " → " + String(r.hora_fim).slice(0,5) : ""}</div>` : ""}
+            ${r.hora_inicio ? `<div style="font-size:10px;color:var(--tx3)">${String(r.hora_inicio).slice(0,5)}${r.hora_fim ? " → " + String(r.hora_fim).slice(0,5) : " <span style='color:var(--rose);font-size:9px'>sem término</span>"}</div>` : ""}
             ${r.espaco ? `<div style="font-size:10px;color:var(--tx3)">${escapeHtml(r.espaco)}</div>` : ""}
           </td>
           <td style="padding:8px 10px">${_agPill(r.status)}</td>
@@ -116,6 +161,7 @@ function _agRenderSolTabela() {
               <button onclick='agAnalisarSolicitacao("${r.id}")' style="padding:3px 9px;border-radius:4px;border:1px solid var(--bd1);background:var(--bg-card);color:var(--tx2);font-size:10px;cursor:pointer">Analisar</button>
               ${ativa ? `
                 <button onclick='agAprovarAgendamento("${r.id}")' style="padding:3px 9px;border-radius:4px;border:1px solid rgba(58,170,92,.4);background:rgba(58,170,92,.1);color:var(--gr);font-size:10px;font-weight:700;cursor:pointer">✓ Aprovar</button>
+                <span style="display:inline-block;width:1px;height:16px;background:var(--bd2);flex-shrink:0"></span>
                 <button onclick='agRejeitarAgendamento("${r.id}")' style="padding:3px 9px;border-radius:4px;border:1px solid rgba(224,85,85,.35);background:rgba(224,85,85,.08);color:var(--rose);font-size:10px;font-weight:700;cursor:pointer">✕ Recusar</button>
               ` : ""}
               <div style="position:relative;display:inline-block">
