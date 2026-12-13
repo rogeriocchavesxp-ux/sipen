@@ -21,6 +21,9 @@ let _agCalMes = new Date().getMonth();
 /* ── DASHBOARD ───────────────────────────────────────────────── */
 async function carregarAgendaDash() {
   _agendaCache = null;
+  const anoAtual = new Date().getFullYear();
+  const elTitulo = document.getElementById("ag-hero-titulo");
+  if (elTitulo) elTitulo.textContent = `Agenda ${anoAtual}`;
   try {
     const rows = await getAgenda();
     const hoje = new Date().toISOString().split("T")[0];
@@ -28,7 +31,6 @@ async function carregarAgendaDash() {
     const prox7 = d7.toISOString().split("T")[0];
     const d30 = new Date(); d30.setDate(d30.getDate()+30);
     const prox30str = d30.toISOString().split("T")[0];
-    const anoAtual = new Date().getFullYear();
     const anoInicio = `${anoAtual}-01-01`;
     const anoFim    = `${anoAtual}-12-31`;
 
