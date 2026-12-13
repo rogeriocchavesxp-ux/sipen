@@ -51,6 +51,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 /* ── Calendário ── */
 #view-cal{display:block}
 #view-list{display:none}
+@media(max-width:640px){#view-cal{display:none}#view-list{display:block}}
 
 .cal-grid{background:var(--card);border-radius:12px;border:1px solid var(--bd);overflow:hidden}
 .cal-head{display:grid;grid-template-columns:repeat(7,1fr);background:var(--gr);color:#fff}
@@ -134,7 +135,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     </div>
     <span class="month-label" id="mes-label"></span>
     <div class="view-toggle">
-      <button class="vtog active" id="btn-cal" onclick="setView('cal')">Calendário</button>
+      <button class="vtog" id="btn-cal" onclick="setView('cal')">Calendário</button>
       <button class="vtog" id="btn-list" onclick="setView('list')">Lista</button>
     </div>
   </div>
@@ -221,7 +222,7 @@ const DIAS  = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 let _todos = [];
 let _ano   = new Date().getFullYear();
 let _mes   = new Date().getMonth();
-let _view  = "cal";
+let _view  = window.innerWidth <= 640 ? "list" : "cal";
 
 async function carregar() {
   try {
@@ -232,6 +233,7 @@ async function carregar() {
     _todos = res.ok ? await res.json() : [];
   } catch(_) { _todos = []; }
   document.getElementById("state-loading").style.display = "none";
+  setView(_view);
   renderLegenda();
   renderizar();
 }
