@@ -30,6 +30,23 @@ function _agKpiSol(rows) {
   s("sol-ajuste",  rows.filter(r => r.status === "ajuste_solicitado").length);
   s("sol-aprov",   rows.filter(r => r.status === "confirmado").length);
   s("sol-recus",   rows.filter(r => r.status === "recusado").length);
+
+  // Atualiza badge de conflitos
+  const IS_PEND = st => ["pendente","aguardando_aprovacao","em_analise","ajuste_solicitado"].includes(st);
+  const pendentes = rows.filter(r => IS_PEND(r.status));
+  const aprovados = rows.filter(r => r.status === "confirmado");
+  const comConfl  = new Set();
+  for (let i = 0; i < pendentes.length; i++) {
+    for (let j = i + 1; j < pendentes.length; j++) {
+      if (_agConflitam(pendentes[i], pendentes[j])) { comConfl.add(pendentes[i].id); comConfl.add(pendentes[j].id); }
+    }
+    if (aprovados.some(a => _agConflitam(pendentes[i], a))) comConfl.add(pendentes[i].id);
+  }
+  const badge = document.getElementById("ag-conflitos-badge");
+  if (badge) {
+    if (comConfl.size > 0) { badge.textContent = comConfl.size; badge.style.display = "inline"; }
+    else badge.style.display = "none";
+  }
 }
 
 function _agRenderSolTabela() {
@@ -371,6 +388,155 @@ async function _agSalvarDetalhesEAprovar(agendaId) {
   } catch(e) { T("Erro ao aprovar", e.message); }
 }
 window._agSalvarDetalhesEAprovar = _agSalvarDetalhesEAprovar;
+
+/* ── AVALIAÇÃO DE CONFLITOS DE PENDENTES ─────────────────────── */
+
+function _agToMin(h) {
+  if (!h) return -1;
+  const p = String(h).slice(0, 5).split(':');
+  return parseInt(p[0]) * 60 + parseInt(p[1] || 0);
+}
+
+function _agConflitam(a, b, bufMin = 30) {
+  if (!a.data || !b.data || a.data !== b.data) return false;
+  if (a.espaco && b.espaco && a.espaco.trim().toLowerCase() !== b.espaco.trim().toLowerCase()) return false;
+  const aIni = _agToMin(a.hora_inicio), aFim = _agToMin(a.hora_fim);
+  const bIni = _agToMin(b.hora_inicio), bFim = _agToMin(b.hora_fim);
+  if (aIni < 0 || bIni < 0) return false;
+  const aE = aFim >= 0 ? aFim + bufMin : 1440;
+  const bE = bFim >= 0 ? bFim + bufMin : 1440;
+  return aIni < bE && bIni < aE;
+}
+
+function agAvaliarConflitosPendentes() {
+  const IS_PEND = s => ["pendente","aguardando_aprovacao","em_analise","ajuste_solicitado"].includes(s);
+  const pendentes  = _agSolRows.filter(r => IS_PEND(r.status));
+  const aprovados  = _agSolRows.filter(r => r.status === "confirmado");
+
+  const fmtD = d => { if (!d) return "—"; const [y,m,dia] = String(d).slice(0,10).split("-"); return `${dia}/${m}/${y}`; };
+  const fmtH = h => h ? String(h).slice(0,5) : "—";
+
+  // Detecta conflitos entre pendentes
+  const conflitoEntrePend = new Set();
+  const pares = [];
+  for (let i = 0; i < pendentes.length; i++) {
+    for (let j = i + 1; j < pendentes.length; j++) {
+      if (_agConflitam(pendentes[i], pendentes[j])) {
+        conflitoEntrePend.add(pendentes[i].id);
+        conflitoEntrePend.add(pendentes[j].id);
+        pares.push([pendentes[i], pendentes[j]]);
+      }
+    }
+  }
+
+  // Detecta pendentes que conflitam com aprovados
+  const conflitoComAprov = new Map(); // pend.id → [aprovados conflitantes]
+  for (const p of pendentes) {
+    const hits = aprovados.filter(a => _agConflitam(p, a));
+    if (hits.length) conflitoComAprov.set(p.id, hits);
+  }
+
+  const semConflito = pendentes.filter(r => !conflitoEntrePend.has(r.id) && !conflitoComAprov.has(r.id));
+
+  // Badge
+  const totalConfl = conflitoEntrePend.size + conflitoComAprov.size;
+  const badge = document.getElementById("ag-conflitos-badge");
+  if (badge) {
+    if (totalConfl > 0) { badge.textContent = totalConfl; badge.style.display = "inline"; }
+    else badge.style.display = "none";
+  }
+
+  const cardPend = (r, extraStyle = "") => `
+    <div style="background:var(--bg-surface);border:1px solid var(--bd1);border-radius:7px;padding:9px 12px;${extraStyle}">
+      <div style="font-size:11.5px;font-weight:700;color:var(--tx1);margin-bottom:2px">${escapeHtml(r.titulo||"—")}</div>
+      <div style="font-size:10px;color:var(--tx3)">${fmtD(r.data)} · ${fmtH(r.hora_inicio)} → ${fmtH(r.hora_fim)} · ${escapeHtml(r.espaco||"Espaço não inf.")}</div>
+      <div style="font-size:10px;color:var(--tx3)">${escapeHtml(r.solicitante_txt||r.solicitante||"")}</div>
+      <div style="display:flex;gap:5px;margin-top:7px">
+        <button onclick="agAnalisarSolicitacao('${r.id}')" style="padding:3px 9px;border-radius:5px;border:1px solid var(--bd1);background:var(--bg-card);color:var(--tx2);font-size:10px;cursor:pointer">Analisar</button>
+        <button onclick="agAprovarAgendamento('${r.id}')" style="padding:3px 9px;border-radius:5px;border:1px solid rgba(58,170,92,.4);background:rgba(58,170,92,.1);color:var(--gr);font-size:10px;font-weight:700;cursor:pointer">✓ Aprovar</button>
+        <button onclick="agRejeitarAgendamento('${r.id}')" style="padding:3px 9px;border-radius:5px;border:1px solid rgba(224,85,85,.35);background:rgba(224,85,85,.08);color:var(--rose);font-size:10px;font-weight:700;cursor:pointer">✕ Recusar</button>
+      </div>
+    </div>`;
+
+  const cardAprov = (r) => `
+    <div style="background:rgba(58,170,92,.06);border:1px solid rgba(58,170,92,.25);border-radius:7px;padding:9px 12px">
+      <div style="font-size:10px;font-weight:700;color:var(--gr);margin-bottom:2px">✅ Já aprovado</div>
+      <div style="font-size:11.5px;font-weight:700;color:var(--tx1)">${escapeHtml(r.titulo||"—")}</div>
+      <div style="font-size:10px;color:var(--tx3)">${fmtD(r.data)} · ${fmtH(r.hora_inicio)} → ${fmtH(r.hora_fim)} · ${escapeHtml(r.espaco||"")}</div>
+    </div>`;
+
+  let html = "";
+
+  // Seção 1: Conflito entre pendentes
+  if (pares.length) {
+    html += `<div style="margin-bottom:20px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--rose);margin-bottom:10px">⚠️ Conflito entre pedidos pendentes (${pares.length} ${pares.length===1?"par":"pares"})</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${pares.map(([a,b]) => `
+          <div style="border:1px solid rgba(224,85,85,.25);border-radius:9px;padding:12px;background:rgba(224,85,85,.04)">
+            <div style="font-size:10px;color:var(--rose);font-weight:600;margin-bottom:8px">📍 ${escapeHtml(a.espaco||b.espaco||"Mesmo espaço")} · ${fmtD(a.data)}</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              ${cardPend(a)} ${cardPend(b)}
+            </div>
+          </div>`).join("")}
+      </div>
+    </div>`;
+  }
+
+  // Seção 2: Pendente conflita com aprovado
+  if (conflitoComAprov.size) {
+    const items = [...conflitoComAprov.entries()];
+    html += `<div style="margin-bottom:20px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--amber);margin-bottom:10px">🔶 Pedido conflita com evento já aprovado (${items.length})</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${items.map(([pid, aprs]) => {
+          const pend = pendentes.find(r => r.id === pid);
+          return `
+            <div style="border:1px solid rgba(217,119,6,.25);border-radius:9px;padding:12px;background:rgba(217,119,6,.04)">
+              <div style="font-size:10px;color:var(--amber);font-weight:600;margin-bottom:8px">📍 ${escapeHtml(pend?.espaco||"Mesmo espaço")} · ${fmtD(pend?.data)}</div>
+              <div style="display:grid;grid-template-columns:1fr;gap:8px">
+                ${cardPend(pend)}
+                ${aprs.map(cardAprov).join("")}
+              </div>
+            </div>`;
+        }).join("")}
+      </div>
+    </div>`;
+  }
+
+  // Seção 3: Sem conflito
+  if (semConflito.length) {
+    html += `<div>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--gr);margin-bottom:10px">✅ Sem conflito — podem ser aprovados (${semConflito.length})</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${semConflito.map(r => cardPend(r)).join("")}
+      </div>
+    </div>`;
+  }
+
+  if (!html) {
+    html = `<div style="text-align:center;padding:40px;color:var(--tx3)">
+      <div style="font-size:32px;margin-bottom:10px">📭</div>
+      <div style="font-size:13px;font-weight:600">Nenhum pedido pendente</div>
+    </div>`;
+  }
+
+  let modal = document.getElementById("ag-conflitos-modal");
+  if (!modal) { modal = document.createElement("div"); modal.id = "ag-conflitos-modal"; document.body.appendChild(modal); }
+  modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:340;display:flex;align-items:flex-start;justify-content:center;padding:20px 0;overflow-y:auto";
+  modal.innerHTML = `
+    <div style="width:min(760px,96vw);background:var(--bg-card);border:1px solid var(--bd2);border-radius:12px;box-shadow:0 10px 50px rgba(0,0,0,.3)">
+      <div style="padding:18px 24px 14px;border-bottom:1px solid var(--bd1);display:flex;align-items:center;gap:12px">
+        <div style="flex:1">
+          <div style="font-size:17px;font-weight:800;color:var(--tx1)">Avaliação de Conflitos</div>
+          <div style="font-size:11px;color:var(--tx3);margin-top:2px">${pendentes.length} pendentes · buffer de 30 min entre eventos</div>
+        </div>
+        <button onclick="document.getElementById('ag-conflitos-modal')?.remove()" style="background:none;border:none;color:var(--tx3);font-size:20px;cursor:pointer;line-height:1">✕</button>
+      </div>
+      <div style="padding:20px 24px;display:flex;flex-direction:column;gap:4px;max-height:76vh;overflow-y:auto">${html}</div>
+    </div>`;
+}
+window.agAvaliarConflitosPendentes = agAvaliarConflitosPendentes;
 
 async function detectarConflitos() {
   const el = document.getElementById("ag-conflitos-list");

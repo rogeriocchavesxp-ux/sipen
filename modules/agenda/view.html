@@ -151,7 +151,15 @@
         <div class="kpi" style="cursor:pointer" onclick="agFiltrarSolStatus('recusado')"><div class="kpi-ico" style="background:var(--rosebg)">🚫</div><div class="kpi-body"><div class="kpi-lbl">Recusadas</div><div class="kpi-val" id="sol-recus">—</div></div></div>
       </div>
       <div class="card">
-        <div class="ctit">Solicitações de Agendamento <span class="cact" onclick="carregarSolicitacoesAgenda()">↻ Atualizar</span></div>
+        <div class="ctit">
+          Solicitações de Agendamento
+          <span style="display:inline-flex;gap:6px;align-items:center">
+            <button onclick="agAvaliarConflitosPendentes()" style="padding:4px 12px;border-radius:6px;border:1px solid rgba(224,85,85,.4);background:rgba(224,85,85,.08);color:var(--rose);font-size:10.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px">
+              ⚠️ Avaliar Conflitos <span id="ag-conflitos-badge" style="display:none;background:var(--rose);color:#fff;border-radius:10px;padding:1px 6px;font-size:9px"></span>
+            </button>
+            <span class="cact" onclick="carregarSolicitacoesAgenda()">↻ Atualizar</span>
+          </span>
+        </div>
         <div id="agenda-sol-list"><div style="color:var(--tx3);font-size:11.5px">Carregando...</div></div>
       </div>
     </div>
