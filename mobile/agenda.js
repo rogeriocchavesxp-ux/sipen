@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════
    SIPEN Mobile — Módulo Agenda
-   mobile/agenda.js · v1.3.1
+   mobile/agenda.js · v1.4.0
 ════════════════════════════════════════════════════ */
 
 (function () {
@@ -20,24 +20,34 @@
     'Aniversário':  { ico:'🎂', cor:'var(--gold)'   },
   };
 
-  const FILTROS = [
-    { key:'semana',   label:'Esta semana',   dias:7  },
-    { key:'mes',      label:'Este mês',      dias:30 },
-    { key:'proximos', label:'Próximos 90d',  dias:90 },
-  ];
-  let _filtroAtivo  = 'semana';
-  let _espacos      = null;
-  let _eventoAtual  = null;
+  const MESES_ABR = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  let _anoAtivo   = new Date().getFullYear();
+  let _mesAtivo   = new Date().getMonth() + 1; // 1–12
+  let _espacos    = null;
+  let _eventoAtual = null;
 
   /* ── Lista ─────────────────────────────────────────── */
+  function _btnAnoMob(dir) {
+    return `<button onclick="_agNavAno(${dir})" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:7px;border:1px solid var(--bd2);background:transparent;color:var(--tx2);font-size:17px;cursor:pointer;line-height:1;-webkit-tap-highlight-color:transparent">${dir<0?'←':'→'}</button>`;
+  }
+
+  function _chipMes(i) {
+    const ativo = i + 1 === _mesAtivo;
+    return `<button onclick="_agNavMes(${i+1})" style="flex-shrink:0;padding:5px 12px;border-radius:16px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid ${ativo?'var(--teal)':'var(--bd2)'};background:${ativo?'rgba(42,181,192,.15)':'transparent'};color:${ativo?'var(--teal)':'var(--tx3)'};-webkit-tap-highlight-color:transparent">${MESES_ABR[i]}</button>`;
+  }
+
   async function renderAgenda(el) {
     el.innerHTML = `
       <div style="padding-bottom:80px">
-        <div class="mob-chips" id="ag-chips">
-          ${FILTROS.map(f => `
-            <button class="mob-chip ${f.key===_filtroAtivo?'active':''}"
-                    onclick="_agFiltro('${f.key}')">${f.label}</button>
-          `).join('')}
+        <div style="text-align:center;padding:14px 0 10px">
+          <div style="display:inline-flex;align-items:center;gap:14px">
+            ${_btnAnoMob(-1)}
+            <span id="ag-ano-txt" style="font-size:22px;font-weight:700;color:var(--tx1);min-width:52px;text-align:center;letter-spacing:-.5px;font-variant-numeric:tabular-nums">${_anoAtivo}</span>
+            ${_btnAnoMob(1)}
+          </div>
+        </div>
+        <div id="ag-mes-chips" style="display:flex;gap:6px;padding:0 16px 12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch">
+          ${MESES_ABR.map((_, i) => _chipMes(i)).join('')}
         </div>
         <div id="ag-lista"></div>
       </div>
@@ -77,13 +87,14 @@
     if (!el) return;
     el.innerHTML = `<div class="mob-loading-state">Carregando…</div>`;
 
-    const f    = FILTROS.find(x => x.key === _filtroAtivo) || FILTROS[0];
-    const hoje = _isoDate(0);
-    const fim  = _isoDate(f.dias);
+    const mesStr  = String(_mesAtivo).padStart(2, '0');
+    const ultimo  = new Date(_anoAtivo, _mesAtivo, 0).getDate();
+    const dataIni = `${_anoAtivo}-${mesStr}-01`;
+    const dataFim = `${_anoAtivo}-${mesStr}-${String(ultimo).padStart(2,'0')}`;
 
     try {
       const res  = await fetch(
-        `${apiBaseUrl()}/rest/v1/agenda?deleted_at=is.null&data=gte.${hoje}&data=lte.${fim}&status=not.in.(cancelado,recusado,arquivado)&select=id,titulo,tipo,data,hora_inicio,hora_fim,espaco,organizador,status&order=data.asc,hora_inicio.asc&limit=300`,
+        `${apiBaseUrl()}/rest/v1/agenda?deleted_at=is.null&data=gte.${dataIni}&data=lte.${dataFim}&status=not.in.(cancelado,recusado,arquivado)&select=id,titulo,tipo,data,hora_inicio,hora_fim,espaco,organizador,status&order=data.asc,hora_inicio.asc&limit=300`,
         { headers: apiHeaders() }
       );
       const data = await res.json();
@@ -130,12 +141,32 @@
     `;
   }
 
-  window._agFiltro = function (key) {
-    _filtroAtivo = key;
-    document.querySelectorAll('#ag-chips .mob-chip').forEach((c, i) => {
-      c.classList.toggle('active', FILTROS[i].key === key);
+  function _agAtualizarNav() {
+    const anoEl = document.getElementById('ag-ano-txt');
+    if (anoEl) anoEl.textContent = _anoAtivo;
+    document.querySelectorAll('#ag-mes-chips button').forEach((btn, i) => {
+      const ativo = i + 1 === _mesAtivo;
+      btn.style.borderColor  = ativo ? 'var(--teal)' : 'var(--bd2)';
+      btn.style.background   = ativo ? 'rgba(42,181,192,.15)' : 'transparent';
+      btn.style.color        = ativo ? 'var(--teal)' : 'var(--tx3)';
     });
+  }
+
+  window._agNavAno = function (dir) {
+    _anoAtivo += dir;
+    _agAtualizarNav();
     _carregarAgenda();
+  };
+
+  window._agNavMes = function (mes) {
+    _mesAtivo = mes;
+    _agAtualizarNav();
+    _carregarAgenda();
+
+    // Rola o chip selecionado para o centro
+    const chips = document.getElementById('ag-mes-chips');
+    const btn   = chips?.querySelectorAll('button')[mes - 1];
+    if (chips && btn) btn.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' });
   };
 
   /* ── Detalhe ───────────────────────────────────────── */
