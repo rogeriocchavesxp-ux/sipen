@@ -494,12 +494,15 @@ async function _agVerificarDisponibilidadeForm(modal) {
           occ.title = "Clique para liberar (admin)";
           occ.style.cursor = "pointer";
           occ.style.fontSize = "13px";
+          // mousedown com preventDefault impede o label de ativar o checkbox
+          occ.onmousedown = (e) => { e.preventDefault(); };
           occ.onclick = (e) => {
-            e.preventDefault(); e.stopPropagation();
+            e.stopPropagation();
             const titulo = c?.titulo ? `"${c.titulo}"` : "outro evento";
             if (!confirm(`Liberar este espaço?\n\nEle está em uso por ${titulo}. Ao confirmar, o conflito será ignorado e o espaço ficará selecionável.`)) return;
             delete inp.dataset.ocupado;
             occ.style.display = "none";
+            occ.onmousedown = null;
             lbl.style.borderColor = inp.checked ? "var(--gr)" : "var(--bd2)";
             lbl.style.background  = inp.checked ? "rgba(52,199,89,.08)" : "var(--bg-input)";
             lbl.title = "";
