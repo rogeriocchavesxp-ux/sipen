@@ -43,7 +43,7 @@
 
   function _podeGerenciarAcessoFacial() {
     const p = String(USUARIO_ATUAL?.perfil || '').toUpperCase();
-    return ['ADMINISTRADOR_GERAL', 'ADM_OPERACIONAL', 'ADMIN_GERAL'].includes(p) || p.includes('ADMIN');
+    return ['ADMINISTRADOR_GERAL', 'SUPERVISOR'].includes(p);
   }
 
   async function _carregarStatusFacial(pessoaId) {

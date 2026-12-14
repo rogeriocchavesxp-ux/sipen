@@ -11,12 +11,12 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
   function _isAdmin() {
     const p = USUARIO_ATUAL?.perfil;
-    return ['ADMINISTRADOR_GERAL', 'CONSELHO'].includes(p);
+    return ['ADMINISTRADOR_GERAL', 'SUPERVISOR'].includes(p);
   }
 
   function _podeGerirRede() {
     const p = USUARIO_ATUAL?.perfil;
-    return ['ADMINISTRADOR_GERAL', 'PASTORAL'].includes(p);
+    return ['ADMINISTRADOR_GERAL', 'SUPERVISOR'].includes(p);
   }
 
   // Qualquer usuário autenticado pode ver sua própria rede

@@ -164,7 +164,7 @@
 
   function _isAdmin() {
     const u = _usr();
-    return u && ["ADMINISTRADOR_GERAL","CONSELHO","PASTORAL","ADM_OPERACIONAL"].includes(u.perfil);
+    return u && ["ADMINISTRADOR_GERAL","SUPERVISOR"].includes(u.perfil);
   }
 
   function _esc(s) {

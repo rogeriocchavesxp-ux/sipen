@@ -854,7 +854,7 @@
   function _iso(d){ return d.toISOString().slice(0,10); }
   function _addM(d,n){ const r=new Date(d); r.setMonth(r.getMonth()+n); r.setDate(1); return r; }
   function _fmtMes(d){ return d.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}); }
-  function _isAdmin(){return typeof USUARIO_ATUAL!=="undefined"&&(USUARIO_ATUAL?.perfil==="admin_geral"||USUARIO_ATUAL?.perfil==="ADMINISTRADOR_GERAL"||USUARIO_ATUAL?.perfil==="pastoral"||USUARIO_ATUAL?.perfil==="PASTORAL");}
+  function _isAdmin(){return typeof USUARIO_ATUAL!=="undefined"&&(USUARIO_ATUAL?.perfil==="ADMINISTRADOR_GERAL"||USUARIO_ATUAL?.perfil==="SUPERVISOR");}
   function _mesFmt(mesKey){ const [y,m]=mesKey.split("-"); return new Date(+y,+m-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"}); }
   function _mesKey(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; }
   function _slotsDoMes(d){

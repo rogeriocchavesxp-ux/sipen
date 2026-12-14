@@ -58,7 +58,7 @@ const DEPT_ADM = (function(){
 
   function _isAdmin(){
     const p = String(typeof USUARIO_ATUAL!=="undefined" ? (USUARIO_ATUAL?.perfil||"") : "").toUpperCase();
-    return ["ADMINISTRADOR_GERAL","ADM_OPERACIONAL","ADMIN_GERAL"].includes(p) || p.includes("ADMIN");
+    return ["ADMINISTRADOR_GERAL","SUPERVISOR"].includes(p);
   }
 
   function _authId(){ return typeof USUARIO_ATUAL!=="undefined" ? (USUARIO_ATUAL?.auth_user_id||null) : null; }

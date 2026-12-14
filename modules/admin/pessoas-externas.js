@@ -24,7 +24,7 @@
   function _pode() {
     if (typeof USUARIO_ATUAL === "undefined") return false;
     const p = USUARIO_ATUAL?.perfil || "";
-    return ["ADMINISTRADOR_GERAL","ADM_OPERACIONAL","SECRETARIA"].includes(p);
+    return ["ADMINISTRADOR_GERAL","SUPERVISOR"].includes(p);
   }
 
   function _badgeTipo(t) {

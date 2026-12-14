@@ -73,11 +73,10 @@ function prioBadge(p){
 function _podeEditar(congId){
   if(typeof USUARIO_ATUAL==="undefined"||!USUARIO_ATUAL) return false;
   const p=USUARIO_ATUAL?.perfil||"";
-  if(["ADMINISTRADOR_GERAL","GESTOR"].includes(p)) return true;
-  if(p==="LIDER_CONGREGACAO") return String(USUARIO_ATUAL.congregacao_id)===String(congId);
+  if(["ADMINISTRADOR_GERAL","SUPERVISOR","COORDENADOR"].includes(p)) return true;
   return false;
 }
-function _isLiderCong(){ return typeof USUARIO_ATUAL!=="undefined"&&USUARIO_ATUAL?.perfil==="LIDER_CONGREGACAO"; }
+function _isLiderCong(){ return false; }
 
 // ── Sidebar dinâmica ──────────────────────────────────
 function buildCongMenu(){
@@ -2018,7 +2017,7 @@ async function renderTab_financeiro(cong, el) {
 
 function _renderFinanceiroPorMes(cong, el) {
   const podeEditar = typeof USUARIO_ATUAL !== "undefined" &&
-    (USUARIO_ATUAL?.perfil === "ADMINISTRADOR_GERAL" || USUARIO_ATUAL?.perfil === "LIDER_CONGREGACAO");
+    (USUARIO_ATUAL?.perfil === "ADMINISTRADOR_GERAL" || USUARIO_ATUAL?.perfil === "SUPERVISOR" || USUARIO_ATUAL?.perfil === "COORDENADOR");
 
   const lancs = _finAllLancs || [];
   const fmt = v => `R$ ${Number(v).toLocaleString("pt-BR",{minimumFractionDigits:2})}`;
@@ -2600,7 +2599,7 @@ window.excluirDeptCong=excluirDeptCong;
   window._congOrigGo=_orig;
   window.go=async function(id){
     const perfil=typeof USUARIO_ATUAL!=="undefined"?USUARIO_ATUAL?.perfil:null;
-    const isCongUser=perfil==="LIDER_CONGREGACAO"||perfil==="MEMBRO_CONGREGACAO";
+    const isCongUser=false; // Congregação não tem mais ambiente isolado
     if(isCongUser){
       if(id==="cong-dash"){
         const congId=USUARIO_ATUAL?.congregacao_id;

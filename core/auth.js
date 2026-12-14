@@ -3,19 +3,14 @@
    Perfis, permissões, login e controle por módulo
 ══════════════════════════════════════════════════════ */
 
-/* 7 perfis conforme documento institucional (padronização com complemento funcional) */
+/* 6 perfis institucionais */
 const PERFIS = {
-  admin_geral:          { nome:"Administrador Geral",                   icon:"👑", cor:"var(--gold)",   nivel:7 },
-  conselho:             { nome:"Membro do Conselho (Supervisor)",        icon:"🏛", cor:"var(--blue)",   nivel:6 },
-  pastoral:             { nome:"Pastoral",                               icon:"✝️", cor:"var(--teal)",   nivel:5 },
-  adm_operacional:      { nome:"Adm. Operacional",                       icon:"💼", cor:"var(--amber)",  nivel:4 },
-  lider_ministerio:     { nome:"Líder de Ministério (Coordenador)",      icon:"🎯", cor:"var(--violet)", nivel:3 },
-  lider_area:           { nome:"Líder de Área (Líder Setorial)",         icon:"📍", cor:"var(--amber)",  nivel:3 },
-  membro_ministerio:    { nome:"Membro de Ministério (Sacerdote)",       icon:"🙌", cor:"var(--gr)",     nivel:2 },
-  operacional_servicos: { nome:"Operacional Serviços (Contratados)",     icon:"🔧", cor:"var(--tx2)",    nivel:1 },
-  membro_igreja:        { nome:"Membro da Igreja",                       icon:"⛪", cor:"var(--sky)",    nivel:0 },
-  lider_congregacao:    { nome:"Líder de Congregação",                   icon:"⛪", cor:"var(--gr)",     nivel:2 },
-  membro_congregacao:   { nome:"Membro de Congregação",                  icon:"⛪", cor:"var(--sky)",    nivel:1 },
+  admin_geral:  { nome:"Administrador Geral", icon:"👑", cor:"var(--gold)",   nivel:5 },
+  supervisor:   { nome:"Supervisor",          icon:"🏛", cor:"var(--blue)",   nivel:4 },
+  coordenador:  { nome:"Coordenador",         icon:"🎯", cor:"var(--violet)", nivel:3 },
+  lider_area:   { nome:"Líder de Área",       icon:"📍", cor:"var(--amber)",  nivel:2 },
+  membro:       { nome:"Membro",              icon:"⛪", cor:"var(--sky)",    nivel:1 },
+  convidado:    { nome:"Convidado",           icon:"🪪", cor:"var(--tx3)",    nivel:0 },
 };
 
 /* Matriz de permissões por módulo e perfil
@@ -82,40 +77,23 @@ let _perfisUuidMap = {};
 
 /* Mapeamento chave JS ↔ nome no banco */
 const PERFIL_KEY_TO_DB_NOME = {
-  admin_geral:          "ADMINISTRADOR_GERAL",
-  conselho:             "CONSELHO",
-  pastoral:             "PASTORAL",
-  adm_operacional:      "ADM_OPERACIONAL",
-  lider_ministerio:     "LIDER_MINISTERIO",
-  lider_area:           "LIDER_AREA",
-  membro_ministerio:    "MEMBRO_MINISTERIO",
-  operacional_servicos: "OPERACIONAL_SERVICOS",
-  membro_igreja:        "MEMBRO_IGREJA",
-  lider_congregacao:    "LIDER_CONGREGACAO",
-  membro_congregacao:   "MEMBRO_CONGREGACAO",
+  admin_geral:  "ADMINISTRADOR_GERAL",
+  supervisor:   "SUPERVISOR",
+  coordenador:  "COORDENADOR",
+  lider_area:   "LIDER_AREA",
+  membro:       "MEMBRO",
+  convidado:    "CONVIDADO",
 };
 
 /* Mapeamento nome visual (UI) ↔ nome exato no banco — usado no fallback de UUID */
 const PERFIS_MAP = {
-  "Administrador Geral":                  "ADMINISTRADOR_GERAL",
-  "Administrativo Geral":                 "ADMINISTRADOR_GERAL",
-  "Membro do Conselho (Supervisor)":      "CONSELHO",
-  "Conselho":                             "CONSELHO",
-  "Pastoral":                             "PASTORAL",
-  "Adm. Operacional":                     "ADM_OPERACIONAL",
-  "Líder de Ministério (Coordenador)":    "LIDER_MINISTERIO",
-  "Líder de Ministério":                  "LIDER_MINISTERIO",
-  "Líder de Área (Líder Setorial)":       "LIDER_AREA",
-  "Membro de Ministério (Sacerdote)":     "MEMBRO_MINISTERIO",
-  "Membro de Ministério":                 "MEMBRO_MINISTERIO",
-  "Operacional Serviços (Contratados)":   "OPERACIONAL_SERVICOS",
-  "Operacional Serviços":                 "OPERACIONAL_SERVICOS",
-  "Membro da Igreja":                     "MEMBRO_IGREJA",
-  "Membro Igreja":                        "MEMBRO_IGREJA",
-  "Líder de Congregação":                 "LIDER_CONGREGACAO",
-  "Líder Congregação":                    "LIDER_CONGREGACAO",
-  "Membro de Congregação":                "MEMBRO_CONGREGACAO",
-  "Membro Congregação":                   "MEMBRO_CONGREGACAO",
+  "Administrador Geral":  "ADMINISTRADOR_GERAL",
+  "Administrativo Geral": "ADMINISTRADOR_GERAL",
+  "Supervisor":           "SUPERVISOR",
+  "Coordenador":          "COORDENADOR",
+  "Líder de Área":        "LIDER_AREA",
+  "Membro":               "MEMBRO",
+  "Convidado":            "CONVIDADO",
 };
 
 /* Mapeamento módulo display ↔ módulo DB */
@@ -172,20 +150,25 @@ let usuarioLogado  = null;  // referência canônica das novas funções de auth
 /* ── NORMALIZAÇÃO DE PERFIL ─────────────────── */
 function normalizarPerfil(funcao) {
   const mapa = {
-    admin_geral:"ADMINISTRADOR_GERAL", administrador_geral:"ADMINISTRADOR_GERAL", ADMINISTRADOR_GERAL:"ADMINISTRADOR_GERAL",
-    "ADMINISTRADOR GERAL":"ADMINISTRADOR_GERAL", administrador:"ADMINISTRADOR_GERAL",
-    pastoral:"PASTORAL", PASTORAL:"PASTORAL",
-    conselho:"CONSELHO", CONSELHO:"CONSELHO",
-    adm_operacional:"ADM_OPERACIONAL", ADM_OPERACIONAL:"ADM_OPERACIONAL",
-    lider_ministerio:"LIDER_MINISTERIO", LIDER_MINISTERIO:"LIDER_MINISTERIO",
+    // Novos perfis
+    admin_geral:"ADMINISTRADOR_GERAL", administrador_geral:"ADMINISTRADOR_GERAL",
+    ADMINISTRADOR_GERAL:"ADMINISTRADOR_GERAL", "ADMINISTRADOR GERAL":"ADMINISTRADOR_GERAL", administrador:"ADMINISTRADOR_GERAL",
+    supervisor:"SUPERVISOR", SUPERVISOR:"SUPERVISOR",
+    coordenador:"COORDENADOR", COORDENADOR:"COORDENADOR",
     lider_area:"LIDER_AREA", LIDER_AREA:"LIDER_AREA",
-    membro_ministerio:"MEMBRO_MINISTERIO", MEMBRO_MINISTERIO:"MEMBRO_MINISTERIO",
-    operacional_servicos:"OPERACIONAL_SERVICOS", OPERACIONAL_SERVICOS:"OPERACIONAL_SERVICOS",
-    membro_igreja:"MEMBRO_IGREJA", MEMBRO_IGREJA:"MEMBRO_IGREJA",
-    lider_congregacao:"LIDER_CONGREGACAO", LIDER_CONGREGACAO:"LIDER_CONGREGACAO",
-    membro_congregacao:"MEMBRO_CONGREGACAO", MEMBRO_CONGREGACAO:"MEMBRO_CONGREGACAO",
+    membro:"MEMBRO", MEMBRO:"MEMBRO",
+    convidado:"CONVIDADO", CONVIDADO:"CONVIDADO",
+    // Perfis legados → mapeados para novos
+    conselho:"SUPERVISOR", CONSELHO:"SUPERVISOR",
+    pastoral:"SUPERVISOR", PASTORAL:"SUPERVISOR",
+    adm_operacional:"SUPERVISOR", ADM_OPERACIONAL:"SUPERVISOR",
+    lider_ministerio:"COORDENADOR", LIDER_MINISTERIO:"COORDENADOR",
+    lider_congregacao:"COORDENADOR", LIDER_CONGREGACAO:"COORDENADOR",
+    operacional_servicos:"LIDER_AREA", OPERACIONAL_SERVICOS:"LIDER_AREA",
+    membro_ministerio:"MEMBRO", MEMBRO_MINISTERIO:"MEMBRO",
+    membro_igreja:"MEMBRO", MEMBRO_IGREJA:"MEMBRO",
+    membro_congregacao:"MEMBRO", MEMBRO_CONGREGACAO:"MEMBRO",
   };
-  // Tenta mapa direto → PERFIS_MAP (nomes em linguagem natural do banco) → fallback uppercase
   return mapa[funcao] || PERFIS_MAP[funcao] || String(funcao || "").toUpperCase();
 }
 
@@ -326,22 +309,19 @@ function _aplicarModoMobile() {
 
 function _isMembroComum() {
   const p = USUARIO_ATUAL?.perfil;
-  return p === "MEMBRO_IGREJA" || p === "MEMBRO_MINISTERIO";
+  return p === "MEMBRO" || p === "CONVIDADO";
 }
 
 function _isCongregacaoUser() {
-  const p = USUARIO_ATUAL?.perfil;
-  return p === "LIDER_CONGREGACAO" || p === "MEMBRO_CONGREGACAO";
+  return false; // Congregação não tem mais ambiente isolado — Coordenador acessa normalmente
 }
 
-/* Retorna true para perfis com acesso a módulos de gestão (nível ≥ lider_area).
-   Esses usuários verão a tela de escolha de área ao entrar. */
+/* Retorna true para perfis com acesso a módulos de gestão. */
 function _isGestor() {
   const p = USUARIO_ATUAL?.perfil;
   if (!p) return false;
-  const GESTORES = ["ADMINISTRADOR_GERAL","ADMIN_GERAL","CONSELHO","PASTORAL",
-                    "ADM_OPERACIONAL","LIDER_MINISTERIO","LIDER_AREA"];
-  return GESTORES.includes(p.toUpperCase()) || GESTORES.some(g => p.toUpperCase().includes(g));
+  const GESTORES = ["ADMINISTRADOR_GERAL","SUPERVISOR","COORDENADOR","LIDER_AREA"];
+  return GESTORES.includes(p.toUpperCase());
 }
 
 function _lerRotaSalva() {
@@ -801,16 +781,9 @@ function aplicarPermissoes() {
   // Cada perfil tem acesso garantido ao módulo correspondente,
   // independente do que estiver cadastrado na tabela perfis_permissoes.
   const _PERFIL_MODULO_NATIVO = {
-    "PASTORAL":             "PASTORAL",
-    "CONSELHO":             "CONSELHO",
-    "JUNTA_DIACONAL":       "JUNTA_DIACONAL",
-    "ADM_OPERACIONAL":      "ADMINISTRATIVO",
-    "LIDER_MINISTERIO":     "MINISTERIAL",
-    "LIDER_AREA":           "MINISTERIAL",
-    "MEMBRO_MINISTERIO":    "MINISTERIAL",
-    "OPERACIONAL_SERVICOS":  "INFRAESTRUTURA",
-    "LIDER_CONGREGACAO":     "CONGREGACOES",
-    "MEMBRO_CONGREGACAO":    "CONGREGACOES",
+    "SUPERVISOR":   "CONSELHO",
+    "COORDENADOR":  "MINISTERIAL",
+    "LIDER_AREA":   "MINISTERIAL",
   };
   const _moduloNativo = _PERFIL_MODULO_NATIVO[USUARIO_ATUAL.perfil];
   if (_moduloNativo && (!permissoesUsuario[_moduloNativo] || permissoesUsuario[_moduloNativo] === "SEM_ACESSO")) {
@@ -861,8 +834,8 @@ document.querySelectorAll(".mwrap:not([data-modulo])").forEach(mw => {
 function _aplicarPermissoesMinisterial() {
   if (!USUARIO_ATUAL) return;
   const p = USUARIO_ATUAL.perfil;
-  const isGestor = p === "ADMINISTRADOR_GERAL" || p === "CONSELHO" || p === "PASTORAL" || p === "ADM_OPERACIONAL";
-  const isLider  = p === "LIDER_MINISTERIO" || p === "LIDER_AREA";
+  const isGestor = p === "ADMINISTRADOR_GERAL" || p === "SUPERVISOR";
+  const isLider  = p === "COORDENADOR" || p === "LIDER_AREA";
 
   const btnEscala   = document.getElementById("min-btn-nova-escala-wrap");
   const kpisGlobais = document.getElementById("min-kpis-globais");
@@ -994,13 +967,7 @@ function _minFmtData(data) {
 // Retorna true para perfis que têm acesso pleno ao módulo de Membresia
 function _podeMembresiaPlena() {
   const p = USUARIO_ATUAL?.perfil;
-  return (
-    p === "ADMINISTRADOR_GERAL" ||
-    p === "PASTORAL"            ||
-    p === "ADM_OPERACIONAL"     ||
-    p === "CONSELHO"            ||
-    p === "JUNTA_DIACONAL"
-  );
+  return p === "ADMINISTRADOR_GERAL" || p === "SUPERVISOR";
 }
 
 // Aplica restrições visuais de Membresia: oculta/exibe elementos [data-memb-adm]
@@ -2142,7 +2109,10 @@ const _MEMB_ROTAS_RESTRITAS = ["memb-dash","memb-com","memb-ncom","memb-vis","me
 
 const _goBase = window.go;
 window.go = async function(id) {
-  if (USUARIO_ATUAL && _MEMB_ROTAS_RESTRITAS.includes(id) && !_podeMembresiaPlena()) {
+  const _PERFIS_SEM_MEMBRESIA = new Set(["MEMBRO","CONVIDADO"]);
+  if (USUARIO_ATUAL && _PERFIS_SEM_MEMBRESIA.has(USUARIO_ATUAL.perfil) && id.startsWith("memb-")) {
+    id = "area-dash";
+  } else if (USUARIO_ATUAL && _MEMB_ROTAS_RESTRITAS.includes(id) && !_podeMembresiaPlena()) {
     id = "memb-aniv";
   }
   await _goBase(id);

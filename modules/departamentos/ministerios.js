@@ -9,11 +9,11 @@
   /* ══ PERFIL / PERMISSÃO ══════════════════════════════════════ */
   function _isGestor() {
     const p = USUARIO_ATUAL?.perfil;
-    return ['ADMINISTRADOR_GERAL','CONSELHO','PASTORAL','ADM_OPERACIONAL'].includes(p);
+    return ['ADMINISTRADOR_GERAL','SUPERVISOR'].includes(p);
   }
   function _isLider() {
     const p = USUARIO_ATUAL?.perfil;
-    return p === 'LIDER_MINISTERIO' || p === 'LIDER_AREA';
+    return p === 'COORDENADOR' || p === 'LIDER_AREA';
   }
   function _podeEditar() { return _isGestor() || _isLider(); }
   function _podeEditarSetor() {

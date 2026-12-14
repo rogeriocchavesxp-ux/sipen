@@ -111,8 +111,8 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     try {
       if (typeof USUARIO_ATUAL === "undefined" || !USUARIO_ATUAL) return true; // sem auth = dev mode
       if (USUARIO_ATUAL.perfil === "ADMINISTRADOR_GERAL") return true;
-      // Pastoral vê apenas area=Pastoral + suas próprias demandas — nunca tudo
-      if (USUARIO_ATUAL.perfil === "PASTORAL") return false;
+      // Supervisor sem admin_geral vê tudo mas pode ser filtrado por área
+      if (USUARIO_ATUAL.perfil === "SUPERVISOR") return true;
       if (typeof PERFIS === "undefined") return false;
       /* PERFIS usa chaves minúsculas (lider_ministerio) mas USUARIO_ATUAL.perfil é maiúsculo */
       const chave = (USUARIO_ATUAL.perfil || "").toLowerCase();
@@ -371,9 +371,9 @@ function fmtD(d) {
         orParts.push(`solicitante_txt.ilike.*${encodeURIComponent(_ns(nomeU))}*`);
         orParts.push(`responsavel_txt.ilike.*${encodeURIComponent(_ns(nomeU))}*`);
       }
-      /* Pastores veem todas as demandas da área Pastoral */
-      if ((u.perfil || "").toUpperCase() === "PASTORAL") {
-        orParts.push(`area.eq.Pastoral`);
+      /* Supervisores veem todas as demandas */
+      if ((u.perfil || "").toUpperCase() === "SUPERVISOR") {
+        return; // sem filtro adicional
       }
 
       /* Áreas vinculadas aos ministérios do usuário */
@@ -2937,7 +2937,7 @@ function fmtD(d) {
       // Adicionar "Pauta de Reunião" apenas para membros do Conselho e Admin
       if (catNome === "Conselho") {
         const perfil = typeof USUARIO_ATUAL !== "undefined" ? USUARIO_ATUAL?.perfil : "";
-        if (perfil === "CONSELHO" || perfil === "ADMINISTRADOR_GERAL") {
+        if (perfil === "SUPERVISOR" || perfil === "ADMINISTRADOR_GERAL") {
           subcats = [...subcats, "Pauta de Reunião"];
         }
       }
@@ -4691,7 +4691,7 @@ ${linhas}
     if (hero) hero.textContent = label;
   };
 
-  const _PERFIS_RESTRITOS_DEM = ["MEMBRO_IGREJA", "MEMBRO_MINISTERIO", "LIDER_MINISTERIO"];
+  const _PERFIS_RESTRITOS_DEM = ["MEMBRO", "CONVIDADO"];
 
   function _aplicarMenuDem() {
     if (typeof USUARIO_ATUAL === "undefined" || !USUARIO_ATUAL) return;
