@@ -484,9 +484,32 @@ async function _agVerificarDisponibilidadeForm(modal) {
       inp.dataset.ocupado = "true";
       lbl.style.borderColor = inp.checked ? "#C07700" : "rgba(192,119,0,.4)";
       lbl.style.background  = inp.checked ? "rgba(192,119,0,.08)" : "var(--bg-input)";
-      if (occ) occ.style.display = "";
       const c = info.conflito;
       lbl.title = c ? `Em uso: "${c.titulo}"${c.hora_inicio ? " · " + String(c.hora_inicio).slice(0,5) + (c.hora_fim ? "–" + String(c.hora_fim).slice(0,5) : "") : ""}` : "Em uso neste horário";
+      if (occ) {
+        occ.style.display = "";
+        const isAdmin = USUARIO_ATUAL?.perfil === "ADMINISTRADOR_GERAL";
+        if (isAdmin) {
+          occ.textContent = "🔒";
+          occ.title = "Clique para liberar (admin)";
+          occ.style.cursor = "pointer";
+          occ.style.fontSize = "13px";
+          occ.onclick = (e) => {
+            e.preventDefault(); e.stopPropagation();
+            const titulo = c?.titulo ? `"${c.titulo}"` : "outro evento";
+            if (!confirm(`Liberar este espaço?\n\nEle está em uso por ${titulo}. Ao confirmar, o conflito será ignorado e o espaço ficará selecionável.`)) return;
+            delete inp.dataset.ocupado;
+            occ.style.display = "none";
+            lbl.style.borderColor = inp.checked ? "var(--gr)" : "var(--bd2)";
+            lbl.style.background  = inp.checked ? "rgba(52,199,89,.08)" : "var(--bg-input)";
+            lbl.title = "";
+          };
+        } else {
+          occ.textContent = "EM USO";
+          occ.style.cursor = "default";
+          occ.onclick = null;
+        }
+      }
     });
     const livres = dados.filter(d => d.disponivel).length;
     statusEl.textContent = ocupados > 0
