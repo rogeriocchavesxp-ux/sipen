@@ -567,7 +567,7 @@ async function agAvaliarConflitosPendentes() {
   }
 
   // Seção 4: Conflitos entre eventos já confirmados (com suporte a "ignorar")
-  const ignoradoEm = localStorage.getItem("ag_conf_confirmados_ignorados_em") || "";
+  const _confIgnorados = localStorage.getItem("ag_conf_ignorados") === "1";
   const todosParesConf = [];
   for (let i = 0; i < aprovados.length; i++) {
     for (let j = i + 1; j < aprovados.length; j++) {
@@ -581,10 +581,7 @@ async function agAvaliarConflitosPendentes() {
       if (aIni < bFim && bIni < aFim) todosParesConf.push([a, b]);
     }
   }
-  // Filtra pares onde ambos os eventos foram criados antes do momento em que o usuário clicou "ignorar todos"
-  const paresConfirmados = ignoradoEm
-    ? todosParesConf.filter(([a, b]) => (a.created_at || "") > ignoradoEm || (b.created_at || "") > ignoradoEm)
-    : todosParesConf;
+  const paresConfirmados = _confIgnorados ? [] : todosParesConf;
 
   if (todosParesConf.length) {
     const ignorados = todosParesConf.length - paresConfirmados.length;
@@ -636,8 +633,8 @@ async function agAvaliarConflitosPendentes() {
 window.agAvaliarConflitosPendentes = agAvaliarConflitosPendentes;
 
 function agIgnorarConflitosConfirmados(restaurar = false) {
-  if (restaurar) localStorage.removeItem("ag_conf_confirmados_ignorados_em");
-  else localStorage.setItem("ag_conf_confirmados_ignorados_em", new Date().toISOString());
+  if (restaurar) localStorage.removeItem("ag_conf_ignorados");
+  else localStorage.setItem("ag_conf_ignorados", "1");
   agAvaliarConflitosPendentes();
 }
 window.agIgnorarConflitosConfirmados = agIgnorarConflitosConfirmados;
@@ -648,7 +645,7 @@ async function detectarConflitos() {
   el.innerHTML = `<div style="color:var(--tx3);font-size:11px">${spinner()} Verificando conflitos...</div>`;
   try {
     const rows = await getAgenda();
-    const ignoradoEm = localStorage.getItem("ag_conf_confirmados_ignorados_em") || "";
+    const ignorados_flag = localStorage.getItem("ag_conf_ignorados") === "1";
     const todosConflitos = [];
     for (let i = 0; i < rows.length; i++) {
       for (let j = i+1; j < rows.length; j++) {
@@ -662,10 +659,8 @@ async function detectarConflitos() {
         if (aIni < bFim && bIni < aFim) todosConflitos.push([a,b]);
       }
     }
-    const conflitos = ignoradoEm
-      ? todosConflitos.filter(([a, b]) => (a.created_at || "") > ignoradoEm || (b.created_at || "") > ignoradoEm)
-      : todosConflitos;
-    const ignorados = todosConflitos.length - conflitos.length;
+    const conflitos = ignorados_flag ? [] : todosConflitos;
+    const ignorados = ignorados_flag ? todosConflitos.length : 0;
     if (!conflitos.length) {
       el.innerHTML = `<div style="text-align:center;padding:24px;color:var(--gr)">
         <div style="font-size:28px;margin-bottom:8px">✅</div>
