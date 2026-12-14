@@ -648,7 +648,8 @@ async function detectarConflitos() {
   el.innerHTML = `<div style="color:var(--tx3);font-size:11px">${spinner()} Verificando conflitos...</div>`;
   try {
     const rows = await getAgenda();
-    const conflitos = [];
+    const ignoradoEm = localStorage.getItem("ag_conf_confirmados_ignorados_em") || "";
+    const todosConflitos = [];
     for (let i = 0; i < rows.length; i++) {
       for (let j = i+1; j < rows.length; j++) {
         const a = rows[i], b = rows[j];
@@ -658,9 +659,13 @@ async function detectarConflitos() {
         const aFim = (a.data_encerramento || a.data || "") + "T" + (a.hora_fim || "23:59");
         const bIni = (b.data || "") + "T" + (b.hora_inicio || "00:00");
         const bFim = (b.data_encerramento || b.data || "") + "T" + (b.hora_fim || "23:59");
-        if (aIni < bFim && bIni < aFim) conflitos.push([a,b]);
+        if (aIni < bFim && bIni < aFim) todosConflitos.push([a,b]);
       }
     }
+    const conflitos = ignoradoEm
+      ? todosConflitos.filter(([a, b]) => (a.created_at || "") > ignoradoEm || (b.created_at || "") > ignoradoEm)
+      : todosConflitos;
+    const ignorados = todosConflitos.length - conflitos.length;
     if (!conflitos.length) {
       el.innerHTML = `<div style="text-align:center;padding:24px;color:var(--gr)">
         <div style="font-size:28px;margin-bottom:8px">✅</div>
@@ -670,7 +675,11 @@ async function detectarConflitos() {
       return;
     }
     el.innerHTML = `
-      <div style="font-size:10px;color:var(--rose);margin-bottom:10px;font-weight:600">⚠️ ${conflitos.length} conflito${conflitos.length>1?"s":""} encontrado${conflitos.length>1?"s":""}</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="font-size:10px;color:var(--rose);font-weight:600;flex:1">⚠️ ${conflitos.length} conflito${conflitos.length>1?"s":""} encontrado${conflitos.length>1?"s":""}${ignorados ? ` · <span style="color:var(--tx3)">${ignorados} ignorado${ignorados!==1?"s":""}</span>` : ""}</div>
+        <button onclick="agIgnorarConflitosConfirmados(); detectarConflitos()" style="font-size:10px;padding:3px 10px;border-radius:5px;border:1px solid var(--bd1);background:var(--bg-surface);color:var(--tx3);cursor:pointer">Ignorar todos</button>
+        ${ignorados ? `<button onclick="agIgnorarConflitosConfirmados(true); detectarConflitos()" style="font-size:10px;padding:3px 10px;border-radius:5px;border:1px solid var(--bd1);background:var(--bg-surface);color:var(--tx3);cursor:pointer">Restaurar</button>` : ""}
+      </div>
       ${conflitos.map(([a,b])=>`
         <div style="background:rgba(224,85,85,0.07);border:1px solid rgba(224,85,85,0.2);border-radius:6px;padding:10px 12px;margin-bottom:8px">
           <div style="font-size:10px;color:var(--rose);font-weight:600;margin-bottom:6px">📍 ${escapeHtml(a.espaco)} · ${a.data}</div>
