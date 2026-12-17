@@ -459,7 +459,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       const entries = (byNivel[nivel] || []).map(r =>
         `<div class="rel-edit-entry" id="rle-${r.id}" data-nid="${r.id}">
           <span class="rel-edit-nome">${_nomePessoa(r)}</span>
-          <button class="rel-edit-del" onclick="relLidRemoverEdit('${_ea(cid)}',${r.id})" title="Remover">×</button>
+          <button class="rel-edit-del" onclick="relLidRemoverEdit('${_ea(cid)}','${r.id}')" title="Remover">×</button>
         </div>`
       ).join('');
 
