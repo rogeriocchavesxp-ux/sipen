@@ -541,12 +541,12 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     try {
       const ops = [];
 
-      // Soft delete dos removidos
+      // Desativar removidos (sem alterar deleted_at para não bloquear RLS)
       for (const id of st.deleted) {
         ops.push(fetch(`${api}/rest/v1/nomeados?id=eq.${id}`, {
           method:  'PATCH',
           headers: { ...hdrs, Prefer: 'return=minimal' },
-          body:    JSON.stringify({ status: 'inativo', deleted_at: now }),
+          body:    JSON.stringify({ status: 'inativo' }),
         }));
       }
 
