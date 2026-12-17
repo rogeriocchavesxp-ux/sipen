@@ -601,11 +601,12 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
     _sugTimer = setTimeout(async () => {
       try {
+        const t   = encodeURIComponent(`*${_ns(val)}*`);
         const res = await fetch(
-          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
+          `${_api()}/rest/v1/pessoas?nome_norm=ilike.${t}&select=id,nome&order=nome.asc&limit=8`,
           { headers: _hdrs() }
         );
-        const list = await res.json();
+        const list = res.ok ? await res.json() : [];
         if (!list.length) { sugEl.hidden = true; return; }
         sugEl.innerHTML = list.map(p =>
           `<div class="rel-edit-sug-item"
@@ -811,11 +812,12 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
     _sugTimer = setTimeout(async () => {
       try {
+        const t   = encodeURIComponent(`*${_ns(val)}*`);
         const res = await fetch(
-          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
+          `${_api()}/rest/v1/pessoas?nome_norm=ilike.${t}&select=id,nome&order=nome.asc&limit=8`,
           { headers: _hdrs() }
         );
-        const list = await res.json();
+        const list = res.ok ? await res.json() : [];
         if (!list.length) { sugEl.hidden = true; return; }
         sugEl.innerHTML = list.map(p =>
           `<div class="rel-edit-sug-item"
@@ -899,11 +901,12 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
     _sugTimer = setTimeout(async () => {
       try {
+        const t   = encodeURIComponent(`*${_ns(val)}*`);
         const res = await fetch(
-          `${_api()}/rest/v1/pessoas?nome_norm=ilike.*${encodeURIComponent(_ns(val))}*&status=eq.ativo&select=id,nome&order=nome.asc&limit=8`,
+          `${_api()}/rest/v1/pessoas?nome_norm=ilike.${t}&select=id,nome&order=nome.asc&limit=8`,
           { headers: _hdrs() }
         );
-        const list = await res.json();
+        const list = res.ok ? await res.json() : [];
         if (!list.length) { sugEl.hidden = true; return; }
         sugEl.innerHTML = list.map(p =>
           `<div class="rel-edit-sug-item"
