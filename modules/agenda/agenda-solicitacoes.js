@@ -463,7 +463,9 @@ async function agAvaliarConflitosPendentes() {
   // Load all confirmed events (not just _agSolRows) for full conflict detection
   let todosConfirmados = [];
   try { todosConfirmados = await getAgenda(); } catch(_) { todosConfirmados = []; }
-  const aprovados = todosConfirmados.length ? todosConfirmados : _agSolRows.filter(r => r.status === "confirmado");
+  const _pendIds = new Set(pendentes.map(r => r.id));
+  const aprovados = (todosConfirmados.length ? todosConfirmados : _agSolRows)
+    .filter(r => r.status === "confirmado" && !_pendIds.has(r.id));
 
   const fmtD = d => { if (!d) return "—"; const [y,m,dia] = String(d).slice(0,10).split("-"); return `${dia}/${m}/${y}`; };
   const fmtH = h => h ? String(h).slice(0,5) : "—";
