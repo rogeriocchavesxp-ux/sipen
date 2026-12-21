@@ -105,15 +105,24 @@ function _agRenderConfirmados() {
     if (mesSel) {
       if (dataMes === mesSel) return [r];
       if (!_REC_INDEF.includes(r.recorrencia)) return [];
-      return _ocorrenciasNoMes(r, mesSel).map(d => ({ ...r, data: d }));
+      return _ocorrenciasNoMes(r, mesSel).map(d => ({ ...r, data: d, _expanded: true }));
     } else {
       if (dataMes.startsWith(anoSel)) return [r];
       if (!_REC_INDEF.includes(r.recorrencia)) return [];
-      return mesesDoAno.flatMap(m => _ocorrenciasNoMes(r, m).map(d => ({ ...r, data: d })));
+      return mesesDoAno.flatMap(m => _ocorrenciasNoMes(r, m).map(d => ({ ...r, data: d, _expanded: true })));
     }
   });
 
-  const rowsFiltrados = tipoSel ? rowsMes.filter(r => r.tipo === tipoSel) : rowsMes;
+  // Deduplicar: se mesmo (titulo+data+hora_inicio), preferir entrada direta sobre expansão
+  const _dedupMap = new Map();
+  for (const r of rowsMes) {
+    const k = `${r.titulo}||${r.data}||${r.hora_inicio||""}`;
+    const ex = _dedupMap.get(k);
+    if (!ex || (ex._expanded && !r._expanded)) _dedupMap.set(k, r);
+  }
+  const rowsDedup = [..._dedupMap.values()];
+
+  const rowsFiltrados = tipoSel ? rowsDedup.filter(r => r.tipo === tipoSel) : rowsDedup;
 
   // Sort
   const _cmpVal = (r, col) => {
