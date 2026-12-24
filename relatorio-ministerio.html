@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatório Anual de Ministério — IPPenha</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+<style>
+:root {
+  --acc:   #4a9cf5;
+  --gr:    #3aaa5c;
+  --rose:  #e05555;
+  --amber: #d09040;
+  --tx1:   #1a1d21; --tx2: #4a5260; --tx3: #8a919e;
+  --bg:    #f4f6f9; --card: #ffffff; --bd: #e2e6ec;
+  --inp:   #f8fafc; --inpbd: #cdd3da;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tx1: #e8eaed; --tx2: #9aa0ac; --tx3: #5c6370;
+    --bg:  #12151a; --card: #1e2128; --bd: #2c3040;
+    --inp: #272b34; --inpbd: #3a4050;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--tx1); min-height: 100vh; }
+
+.wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
+
+/* Header */
+.hdr { display:flex; align-items:center; gap:12px; padding:20px 0 24px; border-bottom:1px solid var(--bd); margin-bottom:28px; }
+.hdr img { width:40px; height:40px; }
+.hdr-title { font-size:18px; font-weight:700; }
+.hdr-sub { font-size:12px; color:var(--tx3); margin-top:2px; }
+
+/* Badge de status */
+.badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+.badge-rascunho { background:rgba(212,168,67,.15); color:#d09040; }
+.badge-enviado  { background:rgba(74,156,245,.15); color:#4a9cf5; }
+.badge-revisao  { background:rgba(224,85,85,.12); color:#e05555; }
+.badge-aprovado { background:rgba(58,170,92,.15); color:#3aaa5c; }
+
+/* Progresso */
+.prog-bar { height:4px; background:var(--bd); border-radius:2px; margin-bottom:28px; }
+.prog-fill { height:100%; border-radius:2px; background:var(--acc); transition:width .4s; }
+
+/* Nav de seções */
+.sec-nav { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:24px; }
+.sec-btn { padding:5px 12px; border:1px solid var(--bd); border-radius:20px; font-size:12px; cursor:pointer; background:var(--card); color:var(--tx2); transition:.2s; }
+.sec-btn:hover { border-color:var(--acc); color:var(--acc); }
+.sec-btn.ativa { background:var(--acc); color:#fff; border-color:var(--acc); }
+.sec-btn.ok { border-color:var(--gr); color:var(--gr); }
+.sec-btn.ok.ativa { background:var(--gr); color:#fff; }
+
+/* Seção */
+.secao { display:none; }
+.secao.visivel { display:block; }
+.sec-titulo { font-size:17px; font-weight:700; margin-bottom:4px; }
+.sec-desc { font-size:13px; color:var(--tx2); margin-bottom:20px; }
+
+/* Campos */
+.campo { margin-bottom:16px; }
+.campo label { display:block; font-size:12px; font-weight:600; color:var(--tx2); margin-bottom:5px; text-transform:uppercase; letter-spacing:.5px; }
+.campo input, .campo textarea, .campo select {
+  width:100%; padding:9px 12px; border:1px solid var(--inpbd); border-radius:8px;
+  background:var(--inp); color:var(--tx1); font-size:14px; font-family:inherit;
+  transition:border-color .2s;
+}
+.campo input:focus, .campo textarea:focus { outline:none; border-color:var(--acc); }
+.campo textarea { resize:vertical; min-height:100px; }
+.campo-row { display:grid; gap:12px; }
+.campo-row.c2 { grid-template-columns:1fr 1fr; }
+
+/* Tabelas dinâmicas */
+.tabela-din { border:1px solid var(--bd); border-radius:10px; overflow:hidden; margin-bottom:12px; }
+.tabela-din table { width:100%; border-collapse:collapse; }
+.tabela-din th { background:var(--bd); padding:8px 10px; font-size:11px; font-weight:600; color:var(--tx2); text-align:left; text-transform:uppercase; letter-spacing:.4px; }
+.tabela-din td { padding:7px 8px; border-top:1px solid var(--bd); }
+.tabela-din td input {
+  width:100%; padding:5px 7px; border:1px solid transparent; border-radius:5px;
+  background:transparent; color:var(--tx1); font-size:13px; font-family:inherit;
+}
+.tabela-din td input:focus { border-color:var(--acc); background:var(--inp); outline:none; }
+.tabela-din .del-row { cursor:pointer; color:var(--rose); font-size:16px; padding:4px 8px; background:none; border:none; }
+.add-row { font-size:13px; color:var(--acc); cursor:pointer; background:none; border:none; padding:6px 0; }
+.add-row:hover { text-decoration:underline; }
+
+/* Nota de revisão */
+.revisao-box { background:rgba(224,85,85,.08); border:1px solid rgba(224,85,85,.25); border-radius:8px; padding:14px; margin-bottom:20px; }
+.revisao-box .r-tit { font-weight:600; color:var(--rose); font-size:13px; margin-bottom:6px; }
+.revisao-box p { font-size:13px; color:var(--tx1); }
+
+/* Botões */
+.btns { display:flex; gap:10px; margin-top:28px; flex-wrap:wrap; }
+.btn { padding:10px 20px; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; border:none; transition:.2s; }
+.btn-prim { background:var(--acc); color:#fff; }
+.btn-prim:hover { opacity:.88; }
+.btn-sec { background:var(--bd); color:var(--tx2); }
+.btn-sec:hover { background:var(--inpbd); }
+.btn-suc { background:var(--gr); color:#fff; }
+.btn-suc:hover { opacity:.88; }
+.btn:disabled { opacity:.45; cursor:default; }
+
+/* Navegação entre seções */
+.nav-sec { display:flex; justify-content:space-between; margin-top:28px; }
+
+/* Estado */
+.estado-wrap { text-align:center; padding:60px 20px; }
+.estado-ic { font-size:48px; margin-bottom:12px; }
+.estado-titulo { font-size:20px; font-weight:700; margin-bottom:8px; }
+.estado-desc { color:var(--tx2); font-size:14px; max-width:400px; margin:0 auto; }
+
+/* Auto-save indicator */
+.saving { position:fixed; bottom:16px; right:16px; background:var(--card); border:1px solid var(--bd); border-radius:8px; padding:8px 14px; font-size:12px; color:var(--tx3); display:none; box-shadow:0 2px 8px rgba(0,0,0,.1); }
+
+/* Readonly overlay */
+.readonly-banner { background:rgba(58,170,92,.1); border:1px solid rgba(58,170,92,.3); border-radius:8px; padding:12px 16px; margin-bottom:20px; font-size:13px; color:var(--gr); font-weight:600; }
+
+@media (max-width:500px) {
+  .campo-row.c2 { grid-template-columns:1fr; }
+  .nav-sec { flex-direction:column; gap:8px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="estado-wrap">
+    <div class="estado-ic">⏳</div>
+    <div class="estado-titulo">Carregando...</div>
+  </div>
+</div>
+<div class="saving" id="saving-ind">Salvando...</div>
+
+<script>
+const SB_URL = "https://erhwryfzpycahgsohhbh.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVyaHdyeWZ6cHljYWhnc29oaGJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyNjg2MTUsImV4cCI6MjA5MTg0NDYxNX0.T0hp90Bmufj6a3oUPq1vYcLiGx9YjyMaZiE38S0e3_8";
+const HDRS = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
+
+/* ── Templates por tipo de ministério ───────────────────────── */
+const TEMPLATES = {
+
+  geral: {
+    nome: 'Ministérios',
+    secoes: [
+      { id:'id', num:'1', titulo:'Identificação', campos:[
+        { id:'departamento',  label:'Departamento / Ministério',  tipo:'text' },
+        { id:'ano',           label:'Ano',                        tipo:'text' },
+        { id:'coordenacao',   label:'Coordenação / Líder(es)',    tipo:'text' },
+        { id:'equipe',        label:'Equipe envolvida',           tipo:'text' },
+        { id:'publico',       label:'Público-alvo', tipo:'text', placeholder:'ex.: idosos, casais, adolescentes, comunidade externa...' },
+      ]},
+      { id:'estrutura', num:'2', titulo:'Estrutura e Funcionamento', subtitulo:'Atividades Regulares',
+        tabela:{ id:'atividades', colunas:['Atividade','Frequência','Local','Responsável'] }
+      },
+      { id:'participacao', num:'3', titulo:'Participação e Alcance',
+        tabela:{ id:'indicadores', colunas:['Indicador','Quantidade / Observação'], linhas:[
+          ['Participantes ativos',''],
+          ['Participação média por encontro',''],
+          ['Novos participantes no ano',''],
+          ['Alcance online (para ministérios de comunicação)',''],
+          ['Famílias / públicos atendidos',''],
+        ]}
+      },
+      { id:'atividades_proj', num:'4', titulo:'Atividades e Projetos Realizados',
+        desc:'Descreva os eventos, encontros temáticos, campanhas, viagens missionárias, estudos bíblicos, treinamentos, conteúdos produzidos e ações evangelísticas.',
+        campos:[{ id:'descricao', label:'Descrição das atividades', tipo:'textarea', min:160 }]
+      },
+      { id:'indicadores_esp', num:'5', titulo:'Indicadores Específicos',
+        tabela:{ id:'ind_esp', colunas:['Departamento','Indicadores Específicos','Resultado'], linhas:[
+          ['PGs','Nº de grupos',''],['PGs','Nº de líderes',''],['PGs','Nº de encontros',''],['PGs','Novas casas abertas',''],
+          ['Discipulado','Encontros',''],['Discipulado','Pessoas alcançadas',''],
+          ['Evangelismo','Pessoas evangelizadas',''],['Evangelismo','Ações no bairro',''],
+          ['Comunicação','Alcance',''],['Comunicação','Visualizações',''],['Comunicação','Conteúdos produzidos',''],
+        ]}
+      },
+      { id:'desafios', num:'6', titulo:'Desafios e Necessidades',
+        campos:[{ id:'desafios', label:'Desafios enfrentados e necessidades identificadas', tipo:'textarea', min:120 }]
+      },
+      { id:'planejamento', num:'7', titulo:'Planejamento para o Próximo Ano',
+        campos:[{ id:'planejamento', label:'Metas e direções estratégicas para o próximo ano', tipo:'textarea', min:120 }]
+      },
+      { id:'assinaturas', num:'8', titulo:'Assinaturas', campos:[
+        { id:'lider_ass',  label:'Líder / Coordenador', tipo:'text' },
+        { id:'equipe_ass', label:'Equipe responsável',  tipo:'text' },
+        { id:'data_ass',   label:'Data',                tipo:'text', placeholder:'__ / __ / ____' },
+      ]},
+    ]
+  },
+
+  musica: {
+    nome: 'Música e Louvor',
+    secoes: [
+      { id:'id', num:'1', titulo:'Identificação', campos:[
+        { id:'grupo',    label:'Departamento / Grupo', tipo:'text' },
+        { id:'ano',      label:'Ano', tipo:'text' },
+        { id:'regente',  label:'Regente / Líder', tipo:'text' },
+        { id:'equipe',   label:'Equipe de apoio (músicos, técnicos, produção, som, multimídia)', tipo:'text' },
+        { id:'publico',  label:'Público-alvo', tipo:'text', placeholder:'adultos, jovens, infantil, igreja toda, músicos' },
+      ]},
+      { id:'ensaios', num:'2', titulo:'Ensaios e Preparação',
+        tabela:{ id:'ensaios_tab', colunas:['Atividade','Frequência','Local','Responsável'], linhas:[
+          ['Ensaios semanais','','',''],
+          ['Ensaios extras / gerais','','',''],
+          ['Treinamentos musicais','','',''],
+        ]}
+      },
+      { id:'org_interna', num:'2b', titulo:'Organização Interna', campos:[
+        { id:'org', label:'Descreva as reuniões de equipe, planejamento de repertório, apoio técnico e parcerias entre os grupos', tipo:'textarea', min:100 }
+      ]},
+      { id:'participacao', num:'3', titulo:'Participação e Alcance',
+        tabela:{ id:'indicadores', colunas:['Indicador','Quantidade / Observação'], linhas:[
+          ['Nº de integrantes',''],
+          ['Novos integrantes recebidos',''],
+          ['Saída de integrantes',''],
+          ['Participação média nos ensaios',''],
+          ['Participações nos cultos',''],
+          ['Participações em eventos externos',''],
+        ]}
+      },
+      { id:'atividades', num:'4', titulo:'Atividades e Projetos Realizados',
+        desc:'Participações nos cultos dominicais, apresentações especiais (Páscoa, Natal, Cantatas), encontros de integração, treinamentos técnicos, gravações, produções.',
+        campos:[{ id:'descricao', label:'Descrição das atividades', tipo:'textarea', min:160 }]
+      },
+      { id:'resultados', num:'5', titulo:'Resultados e Impacto',
+        campos:[{ id:'resultados', label:'Consolidação do grupo, crescimento musical e espiritual, desenvolvimento de talentos', tipo:'textarea', min:120 }]
+      },
+      { id:'desafios', num:'6', titulo:'Desafios e Necessidades',
+        campos:[{ id:'desafios', label:'Falta de músicos, equipamentos necessários, espaço físico, frequência, formação', tipo:'textarea', min:120 }]
+      },
+      { id:'planejamento', num:'7', titulo:'Planejamento para o Próximo Ano',
+        campos:[{ id:'planejamento', label:'Novos projetos, ampliação do grupo, eventos especiais, treinamentos, renovação de repertório', tipo:'textarea', min:120 }]
+      },
+      { id:'assinaturas', num:'8', titulo:'Assinaturas', campos:[
+        { id:'regente_ass', label:'Regente / Líder', tipo:'text' },
+        { id:'equipe_ass',  label:'Equipe responsável', tipo:'text' },
+        { id:'data_ass',    label:'Data', tipo:'text', placeholder:'__ / __ / ____' },
+      ]},
+    ]
+  },
+
+  acao_social: {
+    nome: 'Ação Social',
+    secoes: [
+      { id:'id', num:'1', titulo:'Identificação', campos:[
+        { id:'servico',       label:'Serviço / Projeto / Programa', tipo:'text' },
+        { id:'ano',           label:'Ano', tipo:'text' },
+        { id:'coordenacao',   label:'Coordenação / Responsável', tipo:'text' },
+        { id:'equipe',        label:'Equipe envolvida', tipo:'text' },
+      ]},
+      { id:'atendimentos', num:'2', titulo:'Tipos de Atendimentos Oferecidos',
+        desc:'Preencha para cada tipo: psicologia, massoterapia, fisioterapia, acupuntura, jurídico, etc.',
+        tabela:{ id:'atend_tab', colunas:['Tipo de Atendimento','Descrição','Frequência / Horário','Responsável'] }
+      },
+      { id:'infra', num:'2b', titulo:'Infraestrutura e Recursos', campos:[
+        { id:'local',       label:'Local / salas utilizadas', tipo:'text' },
+        { id:'materiais',   label:'Materiais / equipamentos necessários', tipo:'text' },
+        { id:'parcerias',   label:'Parcerias internas ou externas', tipo:'text' },
+        { id:'melhorias',   label:'Melhorias estruturais realizadas no ano', tipo:'text' },
+      ]},
+      { id:'quantitativos', num:'3', titulo:'Dados Quantitativos',
+        tabela:{ id:'qtd_tab', colunas:['Indicador','Quantidade'], linhas:[
+          ['Pessoas atendidas no ano',''],
+          ['Famílias acompanhadas',''],
+          ['Novos beneficiários',''],
+          ['Atendimentos continuados',''],
+          ['Atendimentos eventuais',''],
+          ['Oficinas / encontros realizados',''],
+        ]}
+      },
+      { id:'perfil', num:'3b', titulo:'Perfil do Público Atendido', campos:[
+        { id:'faixa',    label:'Faixa etária predominante', tipo:'text' },
+        { id:'demandas', label:'Principais demandas (emocionais, físicas, sociais, jurídicas)', tipo:'text' },
+        { id:'comunidade', label:'Comunidade atingida (igreja / bairro / público externo)', tipo:'text' },
+      ]},
+      { id:'atividades', num:'4', titulo:'Atividades e Projetos Realizados',
+        desc:'Atividades regulares, projetos sociais e missionais (PACA, IDE, Frutificai), ações comunitárias, campanhas, eventos, visitas domiciliares.',
+        campos:[{ id:'descricao', label:'Descrição das atividades', tipo:'textarea', min:160 }]
+      },
+      { id:'indicadores_proj', num:'5', titulo:'Indicadores por Projeto',
+        tabela:{ id:'ind_proj', colunas:['Projeto / Serviço','Qtde Atendidos','Público-Alvo','Faixa Etária','Atendimentos'], linhas:[
+          ['Projeto Esperança','','','',''],
+          ['Acupuntura','','','',''],
+          ['Psicologia','','','',''],
+          ['Fisioterapia','','','',''],
+          ['Massoterapia','','','',''],
+          ['Pilates','','','',''],
+          ['Orientação Jurídica','','','',''],
+          ['Projeto IDE','','','',''],
+          ['Projeto PACA','','','',''],
+          ['Projeto Frutificai','','','',''],
+        ]}
+      },
+      { id:'desafios', num:'6', titulo:'Desafios e Necessidades',
+        campos:[{ id:'desafios', label:'Obstáculos enfrentados e necessidades para o próximo ciclo', tipo:'textarea', min:120 }]
+      },
+      { id:'planejamento', num:'7', titulo:'Planejamento para o Próximo Ano',
+        campos:[{ id:'planejamento', label:'Metas e diretrizes para o próximo ano', tipo:'textarea', min:120 }]
+      },
+      { id:'assinaturas', num:'8', titulo:'Assinaturas', campos:[
+        { id:'coord_ass',  label:'Coordenador(a)', tipo:'text' },
+        { id:'equipe_ass', label:'Equipe responsável', tipo:'text' },
+        { id:'data_ass',   label:'Data', tipo:'text', placeholder:'__ / __ / ____' },
+      ]},
+    ]
+  },
+
+  escola_biblica: {
+    nome: 'Escola Bíblica',
+    secoes: [
+      { id:'id', num:'1', titulo:'Identificação', campos:[
+        { id:'area',        label:'Área / Departamento', tipo:'text' },
+        { id:'ano',         label:'Ano', tipo:'text' },
+        { id:'coord',       label:'Coordenação / Superintendência', tipo:'text' },
+        { id:'equipe',      label:'Equipe envolvida', tipo:'text' },
+      ]},
+      { id:'reunioes', num:'2a', titulo:'Reuniões e Organização Interna', campos:[
+        { id:'qtd_reunioes',   label:'Reuniões de coordenação no ano', tipo:'text' },
+        { id:'qtd_treinos',    label:'Reuniões pedagógicas / treinamentos de professores', tipo:'text' },
+        { id:'planej_curric',  label:'Planejamento curricular anual', tipo:'textarea', min:80 },
+        { id:'melhorias',      label:'Revisões ou melhorias estruturais realizadas', tipo:'text' },
+      ]},
+      { id:'curriculo', num:'2b', titulo:'Estrutura Curricular', campos:[
+        { id:'matriz',    label:'Matriz curricular (breve descrição)', tipo:'textarea', min:80 },
+        { id:'classes',   label:'Disciplinas / classes oferecidas', tipo:'text' },
+        { id:'faixas',    label:'Público-alvo por faixa etária', tipo:'text' },
+        { id:'processos', label:'Processos desenvolvidos (planos de ensino, revisões, materiais, capacitação)', tipo:'text' },
+      ]},
+      { id:'professores', num:'2c', titulo:'Professores e Servidores',
+        tabela:{ id:'prof_tab', colunas:['Classe / Faixa','Professores','Sala','Capacidade'] }
+      },
+      { id:'frequencia', num:'3a', titulo:'Dados de Frequência',
+        tabela:{ id:'freq_tab', colunas:['Indicador','Quantidade / Observação'], linhas:[
+          ['Frequência média geral aos domingos',''],
+          ['Frequência por classes',''],
+          ['Frequência online (quando aplicável)',''],
+          ['Participação em semanas especiais / conferências',''],
+        ]}
+      },
+      { id:'formacao', num:'3b', titulo:'Formação de Novos Professores',
+        tabela:{ id:'form_tab', colunas:['Indicador','Quantidade / Observação'], linhas:[
+          ['Número de novos professores formados no ano',''],
+          ['Cursos de capacitação realizados',''],
+        ]}
+      },
+      { id:'atividades', num:'4', titulo:'Atividades e Projetos Realizados',
+        desc:'Aulas Magnas, Semana Teológica, eventos com pais, integração com Penha Kids, projetos missionais, implementações pedagógicas.',
+        campos:[{ id:'descricao', label:'Descrição das atividades', tipo:'textarea', min:160 }]
+      },
+      { id:'resultados', num:'5', titulo:'Resultados e Conquistas do Ano',
+        campos:[{ id:'resultados', label:'Consolidação pedagógica, crescimento do engajamento, progresso no ensino teológico', tipo:'textarea', min:120 }]
+      },
+      { id:'desafios', num:'6', titulo:'Desafios e Necessidades',
+        campos:[{ id:'desafios', label:'Obstáculos e necessidades identificadas', tipo:'textarea', min:120 }]
+      },
+      { id:'planejamento', num:'7', titulo:'Planejamento para o Próximo Ano',
+        campos:[{ id:'planejamento', label:'Metas, prioridades e estratégias para o próximo ano', tipo:'textarea', min:120 }]
+      },
+      { id:'assinaturas', num:'8', titulo:'Assinaturas', campos:[
+        { id:'coord_ass',  label:'Coordenador(a) / Superintendente', tipo:'text' },
+        { id:'equipe_ass', label:'Equipe responsável', tipo:'text' },
+        { id:'data_ass',   label:'Data', tipo:'text', placeholder:'__ / __ / ____' },
+      ]},
+    ]
+  },
+
+  sociedades: {
+    nome: 'Sociedades Internas',
+    secoes: [
+      { id:'id', num:'1', titulo:'Identificação', campos:[
+        { id:'sociedade',  label:'Nome da Sociedade', tipo:'text', placeholder:'UCP / UPA / UMP / UPH / SAF' },
+        { id:'ano',        label:'Ano', tipo:'text' },
+        { id:'presidente', label:'Presidente', tipo:'text' },
+        { id:'secretaria_est', label:'Secretária de Estatística', tipo:'text' },
+      ]},
+      { id:'estrutura', num:'2a', titulo:'Estrutura e Funcionamento',
+        tabela:{ id:'estruct_tab', colunas:['Item','Total'], linhas:[
+          ['Nº de Departamentos',''],
+          ['Nº de Sócias',''],
+          ['Reuniões Departamentais',''],
+          ['Reuniões Plenárias',''],
+          ['Reuniões de Oração',''],
+          ['Trabalhos de Evangelização / Missões',''],
+          ['Assinaturas da Revista SAF',''],
+          ['Visitas Realizadas',''],
+          ['Outras Reuniões Promovidas',''],
+        ]}
+      },
+      { id:'participacao', num:'2b', titulo:'Participação',
+        tabela:{ id:'part_tab', colunas:['Participação','Quantidade'], linhas:[
+          ['Presenças nas Departamentais',''],
+          ['Presenças na Plenária',''],
+          ['Presenças nas Reuniões de Oração',''],
+        ]}
+      },
+      { id:'materiais', num:'2c', titulo:'Distribuição de Materiais',
+        tabela:{ id:'mat_tab', colunas:['Materiais','Quantidade'], linhas:[
+          ['Bíblias',''],
+          ['NT / Evangelhos',''],
+          ['Literatura Cristã',''],
+          ['Folhetos',''],
+        ]}
+      },
+      { id:'contribuicoes', num:'2d', titulo:'Contribuições',
+        tabela:{ id:'cont_tab', colunas:['Tipo','Valor (R$)'], linhas:[
+          ['Ofertas Missionárias',''],
+          ['Ofertas para Ação Social',''],
+          ['Contribuições Mensais',''],
+          ['Contribuições Anuais',''],
+        ]}
+      },
+      { id:'relatorio_desc', num:'3', titulo:'Relatório Descritivo das Atividades',
+        desc:'Programações espirituais, ações de acolhimento, eventos, ação missionária, visitas, participação na Federação e Sinodal, projetos fixos.',
+        campos:[{ id:'descricao', label:'Resumo das ações ao longo do ano', tipo:'textarea', min:200 }]
+      },
+      { id:'desafios', num:'4', titulo:'Desafios e Necessidades',
+        campos:[{ id:'desafios', label:'Obstáculos e necessidades identificadas', tipo:'textarea', min:120 }]
+      },
+      { id:'planejamento', num:'5', titulo:'Planejamento para o Próximo Ano',
+        campos:[{ id:'planejamento', label:'Metas e diretrizes para o próximo ano', tipo:'textarea', min:120 }]
+      },
+      { id:'assinaturas', num:'6', titulo:'Assinaturas', campos:[
+        { id:'pres_ass',   label:'Presidente', tipo:'text' },
+        { id:'sec_ass',    label:'Secretária de Estatística', tipo:'text' },
+        { id:'data_ass',   label:'Data', tipo:'text', placeholder:'__ / __ / ____' },
+      ]},
+    ]
+  },
+};
+
+/* ── Estado ─────────────────────────────────────────────────── */
+let _relatorio   = null;
+let _ministerio  = null;
+let _template    = null;
+let _conteudo    = {};
+let _secAtual    = 0;
+let _readonly    = false;
+let _saveTimer   = null;
+
+/* ── Init ───────────────────────────────────────────────────── */
+async function init() {
+  const params = new URLSearchParams(location.search);
+  const token  = params.get('token');
+
+  if (!token) { mostrarErro('Link inválido', 'O link não contém um token de acesso.'); return; }
+
+  try {
+    const res = await fetch(
+      `${SB_URL}/rest/v1/relatorio_ministerio?token_acesso=eq.${token}&select=*,ministerios(id,nome,tipo_relatorio)&limit=1`,
+      { headers: HDRS }
+    );
+    const rows = res.ok ? await res.json() : [];
+    if (!rows.length) { mostrarErro('Relatório não encontrado', 'O link pode ter expirado ou ser inválido.'); return; }
+
+    _relatorio  = rows[0];
+    _ministerio = _relatorio.ministerios;
+    _conteudo   = _relatorio.conteudo || {};
+    _readonly   = _relatorio.status === 'aprovado';
+    _template   = TEMPLATES[_ministerio.tipo_relatorio] || TEMPLATES.geral;
+
+    renderApp();
+  } catch(e) {
+    mostrarErro('Erro de conexão', e.message);
+  }
+}
+
+/* ── Render ─────────────────────────────────────────────────── */
+function renderApp() {
+  const app = document.getElementById('app');
+  const statusMap = {
+    rascunho:'badge-rascunho', enviado:'badge-enviado',
+    em_revisao:'badge-revisao', aprovado:'badge-aprovado'
+  };
+  const statusLabel = {
+    rascunho:'Rascunho', enviado:'Aguardando revisão',
+    em_revisao:'Em revisão', aprovado:'Aprovado'
+  };
+
+  const revisaoHtml = (_relatorio.status === 'em_revisao' && _relatorio.revisao_nota)
+    ? `<div class="revisao-box"><div class="r-tit">Nota da secretaria:</div><p>${_esc(_relatorio.revisao_nota)}</p></div>`
+    : '';
+
+  const readonlyBanner = _readonly
+    ? `<div class="readonly-banner">Este relatório foi aprovado e está em modo somente leitura.</div>`
+    : '';
+
+  app.innerHTML = `
+    <div class="hdr">
+      <img src="/Logo IPPenha.png" alt="IPPenha" onerror="this.style.display='none'">
+      <div>
+        <div class="hdr-title">Relatório Anual — ${_esc(_ministerio.nome)}</div>
+        <div class="hdr-sub">${_template.nome} · ${_relatorio.ano} · <span class="badge ${statusMap[_relatorio.status]}">${statusLabel[_relatorio.status]}</span></div>
+      </div>
+    </div>
+    ${revisaoHtml}
+    ${readonlyBanner}
+    <div class="prog-bar"><div class="prog-fill" id="prog" style="width:${Math.round((_secAtual+1)/_template.secoes.length*100)}%"></div></div>
+    <div class="sec-nav" id="sec-nav"></div>
+    <div id="secoes-wrap"></div>
+  `;
+
+  renderNav();
+  renderSecao(_secAtual);
+}
+
+function renderNav() {
+  const nav = document.getElementById('sec-nav');
+  nav.innerHTML = _template.secoes.map((s, i) =>
+    `<button class="sec-btn ${i === _secAtual ? 'ativa' : ''}" onclick="irSecao(${i})">${s.num}. ${s.titulo}</button>`
+  ).join('');
+}
+
+function renderSecao(idx) {
+  const wrap = document.getElementById('secoes-wrap');
+  const s    = _template.secoes[idx];
+  const c    = _conteudo[s.id] || {};
+  const rdo  = _readonly ? 'readonly disabled' : '';
+
+  let html = `<div class="secao visivel"><div class="sec-titulo">${s.num}. ${s.titulo}</div>`;
+  if (s.desc) html += `<div class="sec-desc">${s.desc}</div>`;
+  if (s.subtitulo) html += `<div class="sec-desc" style="font-weight:600;color:var(--tx1)">${s.subtitulo}</div>`;
+
+  // Campos
+  if (s.campos) {
+    for (const f of s.campos) {
+      const val = _esc(c[f.id] || '');
+      if (f.tipo === 'textarea') {
+        html += `<div class="campo"><label>${f.label}</label><textarea id="f-${s.id}-${f.id}" rows="5" ${rdo} onchange="salvarCampo('${s.id}','${f.id}',this.value)">${val}</textarea></div>`;
+      } else {
+        html += `<div class="campo"><label>${f.label}</label><input type="text" id="f-${s.id}-${f.id}" value="${val}" placeholder="${f.placeholder||''}" ${rdo} onchange="salvarCampo('${s.id}','${f.id}',this.value)"></div>`;
+      }
+    }
+  }
+
+  // Tabela dinâmica
+  if (s.tabela) {
+    const tbl  = s.tabela;
+    const rows = c[tbl.id] || tbl.linhas || [Array(tbl.colunas.length).fill('')];
+    html += renderTabela(s.id, tbl, rows, _readonly);
+  }
+
+  // Botões de navegação
+  html += `<div class="nav-sec">`;
+  if (idx > 0) html += `<button class="btn btn-sec" onclick="irSecao(${idx-1})">← Anterior</button>`;
+  else html += `<span></span>`;
+  if (idx < _template.secoes.length - 1) {
+    html += `<button class="btn btn-prim" onclick="irSecao(${idx+1})">Próximo →</button>`;
+  } else if (!_readonly) {
+    html += `<button class="btn btn-suc" onclick="enviarRelatorio()">Enviar Relatório</button>`;
+  }
+  html += `</div></div>`;
+
+  wrap.innerHTML = html;
+}
+
+function renderTabela(secId, tbl, rows, readonly) {
+  const rdo = readonly ? 'readonly' : '';
+  let html = `<div class="tabela-din"><table><thead><tr>`;
+  for (const c of tbl.colunas) html += `<th>${c}</th>`;
+  if (!readonly) html += `<th></th>`;
+  html += `</tr></thead><tbody id="tbl-${secId}-${tbl.id}">`;
+
+  for (let r = 0; r < rows.length; r++) {
+    html += `<tr>`;
+    for (let c = 0; c < tbl.colunas.length; c++) {
+      html += `<td><input type="text" value="${_esc(rows[r][c]||'')}" ${rdo} onchange="salvarCelulaTabela('${secId}','${tbl.id}',${r},${c},this.value)"></td>`;
+    }
+    if (!readonly) html += `<td><button class="del-row" onclick="delLinhaTabela('${secId}','${tbl.id}',${r})">×</button></td>`;
+    html += `</tr>`;
+  }
+
+  html += `</tbody></table></div>`;
+  if (!readonly) {
+    html += `<button class="add-row" onclick="addLinhaTabela('${secId}','${tbl.id}',${tbl.colunas.length})">+ Adicionar linha</button>`;
+  }
+  return html;
+}
+
+/* ── Navegação ──────────────────────────────────────────────── */
+function irSecao(idx) {
+  _secAtual = idx;
+  document.getElementById('prog').style.width = Math.round((idx+1)/_template.secoes.length*100)+'%';
+  renderNav();
+  renderSecao(idx);
+  window.scrollTo(0, 0);
+}
+
+/* ── Salvar campo ───────────────────────────────────────────── */
+function salvarCampo(secId, fieldId, valor) {
+  if (!_conteudo[secId]) _conteudo[secId] = {};
+  _conteudo[secId][fieldId] = valor;
+  agendarSave();
+}
+
+function salvarCelulaTabela(secId, tblId, row, col, valor) {
+  if (!_conteudo[secId]) _conteudo[secId] = {};
+  const s   = _template.secoes.find(x => x.id === secId);
+  const tbl = s?.tabela;
+  if (!tbl) return;
+  const rows = _conteudo[secId][tblId] || tbl.linhas || [Array(tbl.colunas.length).fill('')];
+  if (!_conteudo[secId][tblId]) _conteudo[secId][tblId] = rows.map(r => [...r]);
+  if (!_conteudo[secId][tblId][row]) _conteudo[secId][tblId][row] = Array(tbl.colunas.length).fill('');
+  _conteudo[secId][tblId][row][col] = valor;
+  agendarSave();
+}
+
+function addLinhaTabela(secId, tblId, ncols) {
+  if (!_conteudo[secId]) _conteudo[secId] = {};
+  const s    = _template.secoes.find(x => x.id === secId);
+  const tbl  = s?.tabela;
+  const rows = _conteudo[secId][tblId] || (tbl?.linhas ? tbl.linhas.map(r=>[...r]) : []);
+  rows.push(Array(ncols).fill(''));
+  _conteudo[secId][tblId] = rows;
+  renderSecao(_secAtual);
+  agendarSave();
+}
+
+function delLinhaTabela(secId, tblId, rowIdx) {
+  if (!_conteudo[secId]?.[tblId]) return;
+  _conteudo[secId][tblId].splice(rowIdx, 1);
+  renderSecao(_secAtual);
+  agendarSave();
+}
+
+/* ── Auto-save ──────────────────────────────────────────────── */
+function agendarSave() {
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(salvarRascunho, 1500);
+}
+
+async function salvarRascunho() {
+  if (_readonly) return;
+  const ind = document.getElementById('saving-ind');
+  ind.style.display = 'block';
+  try {
+    await fetch(
+      `${SB_URL}/rest/v1/relatorio_ministerio?token_acesso=eq.${_relatorio.token_acesso}`,
+      { method:'PATCH', headers:HDRS, body:JSON.stringify({ conteudo: _conteudo }) }
+    );
+  } catch(_) {}
+  setTimeout(() => { ind.style.display='none'; }, 1200);
+}
+
+/* ── Enviar ─────────────────────────────────────────────────── */
+async function enviarRelatorio() {
+  const nome    = document.getElementById(`f-assinaturas-lider_ass`)?.value
+                || document.getElementById(`f-assinaturas-regente_ass`)?.value
+                || document.getElementById(`f-assinaturas-coord_ass`)?.value
+                || document.getElementById(`f-assinaturas-pres_ass`)?.value
+                || '';
+  const contato = '';
+
+  if (!confirm('Deseja enviar o relatório para a secretaria? Você não poderá editar após o envio.')) return;
+
+  try {
+    const res = await fetch(
+      `${SB_URL}/rest/v1/relatorio_ministerio?token_acesso=eq.${_relatorio.token_acesso}`,
+      { method:'PATCH', headers: {...HDRS, Prefer:'return=minimal'},
+        body: JSON.stringify({
+          conteudo:    _conteudo,
+          status:      'enviado',
+          lider_nome:  nome,
+          enviado_em:  new Date().toISOString()
+        })
+      }
+    );
+    if (!res.ok) throw new Error(await res.text());
+    mostrarSucesso();
+  } catch(e) {
+    alert('Erro ao enviar: ' + e.message);
+  }
+}
+
+function mostrarSucesso() {
+  document.getElementById('app').innerHTML = `
+    <div class="estado-wrap">
+      <div class="estado-ic">✅</div>
+      <div class="estado-titulo">Relatório enviado!</div>
+      <div class="estado-desc">O relatório foi enviado com sucesso para a secretaria da IPPenha. Em breve você receberá uma confirmação.</div>
+    </div>
+  `;
+}
+
+function mostrarErro(titulo, desc) {
+  document.getElementById('app').innerHTML = `
+    <div class="estado-wrap">
+      <div class="estado-ic">⚠️</div>
+      <div class="estado-titulo">${titulo}</div>
+      <div class="estado-desc">${desc}</div>
+    </div>
+  `;
+}
+
+function _esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+init();
+</script>
+</body>
+</html>

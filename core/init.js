@@ -766,7 +766,9 @@ function sbCollapseInit() {
       .filter(Boolean).join('');
   }
 
-  sb.addEventListener('mouseover', e => {
+  VIEW_AUTOLOAD["rel-ministerios"] = { fn: () => (typeof relMinInit === "function" ? relMinInit() : null) };
+
+sb.addEventListener('mouseover', e => {
     if (!sb.classList.contains('sb-collapsed')) { tip.classList.remove('vis'); return; }
     const hdr = e.target.closest('.mhdr, .l1');
     if (!hdr) { tip.classList.remove('vis'); return; }
