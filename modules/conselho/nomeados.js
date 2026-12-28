@@ -2102,7 +2102,280 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     _renderNomeacoes();
   }
 
-  function nom2EditarOrgao(orgaoNome) {
+  /* ── Página de detalhe do ministério ───────────────────────── */
+
+  let _minDetNome = null;
+  let _minDetId   = null;
+  let _minDetTab  = 'geral';
+
+  async function nom2EditarOrgao(orgaoNome) {
+    _minDetNome = orgaoNome;
+    _minDetTab  = 'geral';
+
+    // Oculta a view de tabela, mostra a área de detalhe
+    const layout  = document.querySelector('#v-conselho-nomeados .nom2-layout');
+    const filters = document.querySelector('#v-conselho-nomeados .nom2-filters');
+    const tabs    = document.querySelector('#v-conselho-nomeados .nom2-tabs-wrap');
+    const hdr     = document.querySelector('#v-conselho-nomeados .nom2-hdr');
+    const acts    = document.querySelector('#v-conselho-nomeados .nom2-actions-row');
+    const kpis    = document.querySelector('#v-conselho-nomeados .nom2-kpi-row');
+    [layout, filters, tabs, hdr, acts, kpis].forEach(el => { if (el) el.style.display = 'none'; });
+
+    let det = _el('nom2-min-det');
+    if (!det) {
+      det = document.createElement('div');
+      det.id = 'nom2-min-det';
+      document.getElementById('v-conselho-nomeados').appendChild(det);
+    }
+    det.style.display = '';
+    det.innerHTML = `<div style="padding:48px 0;text-align:center;color:var(--tx3);font-size:13px">Carregando…</div>`;
+
+    // Busca dados do ministério e nomeados em paralelo
+    const enc = encodeURIComponent(orgaoNome);
+    const [rMin, rNom] = await Promise.all([
+      fetch(`${apiBaseUrl()}/rest/v1/ministerios?nome=ilike.${enc}&select=id,nome,descricao,tipo,ativo&limit=1`, { headers: apiHeaders() }),
+      fetch(`${apiBaseUrl()}/rest/v1/nomeados?orgao=ilike.${enc}&ano=eq.${_anoAtivo}&deleted_at=is.null&order=nivel.asc,nome.asc&select=id,nome,nivel,funcao_lider,cargo,status`, { headers: apiHeaders() }),
+    ]);
+    const mins = rMin.ok ? await rMin.json() : [];
+    const noms = rNom.ok ? await rNom.json() : [];
+    const min = mins[0] || { nome: orgaoNome, descricao: '', ativo: true };
+    _minDetId = min.id || null;
+
+    _nom2RenderMinDet(min, noms);
+  }
+
+  function _nom2RenderMinDet(min, noms) {
+    const det = _el('nom2-min-det');
+    if (!det) return;
+
+    const INP = `width:100%;background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:12px;padding:8px 10px;outline:none;box-sizing:border-box`;
+    const LBL = `display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);margin-bottom:5px;font-weight:600`;
+
+    const FUNC_LABEL = { supervisor:'Supervisor', coordenador:'Coordenador', conselheiro:'Conselheiro', lider_area:'Líder de Área', membro:'Membro' };
+
+    const sup   = noms.find(p => p.nivel === 'supervisor'  || p.funcao_lider === 'supervisor');
+    const coord = noms.find(p => p.nivel === 'coordenador' || p.funcao_lider === 'coordenador');
+
+    // ── Tabs ──
+    const tabBtn = (id, label, count) => {
+      const active = _minDetTab === id;
+      return `<button onclick="nom2MinDetTab('${id}')"
+        style="padding:10px 16px;background:none;border:none;border-bottom:2px solid ${active ? 'var(--gr)' : 'transparent'};
+        color:${active ? 'var(--gr)' : 'var(--tx2)'};font-size:13px;font-weight:${active ? '700':'500'};cursor:pointer;white-space:nowrap">
+        ${label}${count != null ? ` <span style="font-size:11px;background:var(--bd2);padding:1px 6px;border-radius:10px;margin-left:4px">${count}</span>` : ''}
+      </button>`;
+    };
+
+    // ── Integrantes rows ──
+    const intRows = noms.map(p => {
+      const fn = FUNC_LABEL[p.nivel] || FUNC_LABEL[p.funcao_lider] || p.cargo || '—';
+      return `<tr>
+        <td style="padding:9px 12px;font-size:12px;color:var(--tx1)">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--skybg);color:var(--sky);font-size:10px;font-weight:700;margin-right:8px">${_nom2Inicial(p.nome)}</span>
+          ${escapeHtml(nomePropio(p.nome) || p.nome)}
+        </td>
+        <td style="padding:9px 12px">
+          <span style="font-size:11px;background:var(--bd1);color:var(--tx2);padding:2px 8px;border-radius:10px">${escapeHtml(fn)}</span>
+        </td>
+        <td style="padding:9px 12px">
+          <span style="font-size:11px;color:var(--gr);font-weight:600">● Ativo</span>
+        </td>
+        <td style="padding:9px 12px;text-align:right;white-space:nowrap">
+          <button onclick="nomEditarRegistro('${p.id}')"
+            title="Editar" style="background:none;border:none;cursor:pointer;color:var(--tx3);padding:2px 4px;font-size:14px">✎</button>
+          <button onclick="nom2RemoverNomeado('${p.id}',this,'${escapeHtml(_minDetNome || '').replace(/'/g,"\\'")}')"
+            title="Remover" style="background:none;border:none;cursor:pointer;color:var(--rose);padding:2px 4px;font-size:14px">🗑</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    // ── Conteúdo por tab ──
+    const tabGeral = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <label style="${LBL}">Nome do ministério <span style="color:var(--rose)">*</span></label>
+            <input id="nm2-nome" value="${escapeHtml(min.nome || '')}" style="${INP}">
+          </div>
+          <div>
+            <label style="${LBL}">Descrição</label>
+            <textarea id="nm2-desc" style="${INP};min-height:80px;resize:vertical">${escapeHtml(min.descricao || '')}</textarea>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <label style="${LBL}">Situação</label>
+            <select id="nm2-ativo" style="${INP}">
+              <option value="true"  ${min.ativo !== false ? 'selected' : ''}>● Ativo</option>
+              <option value="false" ${min.ativo === false ? 'selected' : ''}>Inativo</option>
+            </select>
+          </div>
+          <div>
+            <label style="${LBL}">Supervisor</label>
+            <div style="padding:8px 10px;background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;font-size:12px;color:var(--tx2)">
+              ${sup ? escapeHtml(nomePropio(sup.nome) || sup.nome) : '—'}
+            </div>
+          </div>
+          <div>
+            <label style="${LBL}">Coordenador</label>
+            <div style="padding:8px 10px;background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;font-size:12px;color:var(--tx2)">
+              ${coord ? escapeHtml(nomePropio(coord.nome) || coord.nome) : '—'}
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    const tabIntegrantes = `
+      <div style="border:1px solid var(--bd1);border-radius:8px;overflow:hidden">
+        <table style="width:100%;border-collapse:collapse">
+          <thead>
+            <tr style="background:var(--bg-surface2)">
+              <th style="padding:9px 12px;text-align:left;font-size:10.5px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Nome</th>
+              <th style="padding:9px 12px;text-align:left;font-size:10.5px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Função</th>
+              <th style="padding:9px 12px;text-align:left;font-size:10.5px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Situação</th>
+              <th style="padding:9px 12px;text-align:right;font-size:10.5px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="nm2-int-body">
+            ${intRows || `<tr><td colspan="4" style="padding:24px;text-align:center;color:var(--tx3);font-size:12px">Nenhum integrante neste exercício</td></tr>`}
+          </tbody>
+        </table>
+      </div>`;
+
+    const tabContent = _minDetTab === 'geral'
+      ? `<div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:8px;padding:20px;margin-bottom:16px">
+           <div style="font-size:13px;font-weight:700;color:var(--tx1);margin-bottom:16px;display:flex;align-items:center;gap:8px">
+             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+             Informações do Ministério
+           </div>
+           ${tabGeral}
+         </div>
+         <div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:8px;padding:20px">
+           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+             <div style="font-size:13px;font-weight:700;color:var(--tx1);display:flex;align-items:center;gap:8px">
+               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+               Integrantes do Ministério
+             </div>
+             <button onclick="nom2MinDetAddMembro()"
+               style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">
+               + Adicionar integrante
+             </button>
+           </div>
+           ${tabIntegrantes}
+         </div>`
+      : `<div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:8px;padding:20px">
+           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+             <div style="font-size:13px;font-weight:700;color:var(--tx1)">Integrantes do Ministério</div>
+             <button onclick="nom2MinDetAddMembro()"
+               style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">
+               + Adicionar integrante
+             </button>
+           </div>
+           ${tabIntegrantes}
+         </div>`;
+
+    det.innerHTML = `
+      <!-- Back button -->
+      <div style="margin-bottom:16px">
+        <button onclick="nom2MinDetVoltar()"
+          style="background:none;border:1px solid var(--bd2);border-radius:6px;padding:6px 12px;font-size:12px;color:var(--tx2);cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+          ← Voltar
+        </button>
+      </div>
+
+      <!-- Header do ministério -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:52px;height:52px;border-radius:10px;background:rgba(48,209,88,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:var(--gr)">
+            ${_nom2Inicial(min.nome)}
+          </div>
+          <div>
+            <div style="font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--tx3);font-weight:600;margin-bottom:2px">Ministério</div>
+            <div style="font-size:20px;font-weight:800;color:var(--tx1)">${escapeHtml(min.nome)}</div>
+            <div style="font-size:11.5px;color:var(--tx3);margin-top:2px">Gerencie as informações, funções e integrantes do ministério.</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="background:rgba(48,209,88,0.12);color:var(--gr);border:1px solid rgba(48,209,88,0.3);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600">
+            ● ${min.ativo !== false ? 'Ativo' : 'Inativo'}
+          </span>
+          <span style="font-size:12px;color:var(--tx2);background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;padding:5px 12px">
+            Exercício: ${_anoAtivo}
+          </span>
+          <button id="nm2-btn-salvar" onclick="nom2MinDetSalvar()"
+            style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Salvar alterações
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div style="display:flex;border-bottom:1px solid var(--bd1);margin-bottom:20px;overflow-x:auto">
+        ${tabBtn('geral','Geral',null)}
+        ${tabBtn('integrantes','Integrantes',noms.length)}
+      </div>
+
+      <!-- Conteúdo -->
+      <div id="nm2-det-content">${tabContent}</div>`;
+
+    // Guarda noms em cache para reuso nos tabs
+    det._noms = noms;
+    det._min  = min;
+  }
+
+  function nom2MinDetTab(tab) {
+    _minDetTab = tab;
+    const det = _el('nom2-min-det');
+    if (!det || !det._min) return;
+    _nom2RenderMinDet(det._min, det._noms);
+  }
+
+  function nom2MinDetVoltar() {
+    const det = _el('nom2-min-det');
+    if (det) det.style.display = 'none';
+    const view = document.getElementById('v-conselho-nomeados');
+    if (view) {
+      view.querySelectorAll('.nom2-layout,.nom2-filters,.nom2-tabs-wrap,.nom2-hdr,.nom2-actions-row,.nom2-kpi-row')
+          .forEach(el => { el.style.display = ''; });
+    }
+    _minDetNome = null;
+    _minDetId   = null;
+  }
+
+  async function nom2MinDetSalvar() {
+    const nome  = (_el('nm2-nome')  || {}).value?.trim();
+    const desc  = (_el('nm2-desc')  || {}).value?.trim() || null;
+    const ativo = (_el('nm2-ativo') || {}).value !== 'false';
+
+    if (!nome) { T('Campo obrigatório', 'Informe o nome do ministério.'); return; }
+
+    const btn = _el('nm2-btn-salvar');
+    if (btn) { btn.disabled = true; btn.textContent = 'Salvando…'; }
+
+    try {
+      if (_minDetId) {
+        const r = await fetch(`${apiBaseUrl()}/rest/v1/ministerios?id=eq.${_minDetId}`, {
+          method:  'PATCH',
+          headers: { ...apiHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+          body:    JSON.stringify({ nome, descricao: desc, ativo }),
+        });
+        if (!r.ok) throw new Error(await r.text());
+      }
+      T('Salvo', `${nome} atualizado com sucesso.`);
+      carregarNomeados();
+    } catch (e) {
+      T('Erro ao salvar', e.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Salvar alterações'; }
+    }
+  }
+
+  function nom2MinDetAddMembro() {
+    const orgaoNome = _minDetNome;
+    if (!orgaoNome) return;
+    const fld = `width:100%;background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:11.5px;padding:8px 10px;outline:none;box-sizing:border-box`;
+
     let modal = document.getElementById('nom2-orgao-modal');
     if (modal) modal.remove();
     modal = document.createElement('div');
@@ -2110,21 +2383,19 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px';
     modal.onclick = e => { if (e.target === modal) modal.remove(); };
 
-    const fld = `width:100%;background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:11.5px;padding:8px 10px;outline:none;box-sizing:border-box`;
-
     modal.innerHTML = `
       <div style="background:var(--bg-card);border-radius:10px;width:100%;max-width:400px;box-shadow:0 8px 32px rgba(0,0,0,.35)">
         <div style="padding:14px 16px;border-bottom:1px solid var(--bd1);display:flex;align-items:center;justify-content:space-between">
-          <div style="font-size:13px;font-weight:700;color:var(--tx1)">Adicionar membro — ${escapeHtml(orgaoNome)}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--tx1)">Adicionar integrante</div>
           <button onclick="document.getElementById('nom2-orgao-modal').remove()" style="background:none;border:none;font-size:18px;color:var(--tx3);cursor:pointer">✕</button>
         </div>
         <div style="padding:16px;display:flex;flex-direction:column;gap:14px">
           <div style="position:relative">
             <label style="display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);margin-bottom:4px">Nome da pessoa <span style="color:var(--rose)">*</span></label>
             <input id="nm2-f-nome" type="text" placeholder="Buscar por nome…" autocomplete="off"
-              oninput="nomBuscarPessoa(this.value,'nm2-f-nome')"
+              oninput="nomBuscarPessoa(this)"
               style="${fld}">
-            <input type="hidden" id="nm2-f-pid">
+            <input type="hidden" id="nm2-f-nome-pid">
             <div id="nm2-f-nome-list" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg-card);border:1px solid var(--bd2);border-radius:6px;z-index:10;max-height:180px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.2)"></div>
           </div>
           <div>
@@ -2144,9 +2415,9 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
             style="background:none;border:1px solid var(--bd2);border-radius:6px;padding:7px 14px;font-size:12px;color:var(--tx2);cursor:pointer">
             Cancelar
           </button>
-          <button id="nm2-btn-salvar" onclick="nom2SalvarMembro('${escapeHtml(orgaoNome).replace(/'/g,"\\'")}')"
+          <button id="nm2-btn-add" onclick="nom2SalvarMembro('${escapeHtml(orgaoNome).replace(/'/g,"\\'")}')"
             style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer">
-            Salvar
+            Adicionar
           </button>
         </div>
       </div>`;
@@ -2156,9 +2427,9 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   }
 
   async function nom2SalvarMembro(orgaoNome) {
-    const nome   = (_el('nm2-f-nome')   || {}).value?.trim();
-    const funcao = (_el('nm2-f-funcao') || {}).value;
-    const pid    = (_el('nm2-f-pid')    || {}).value || null;
+    const nome   = (_el('nm2-f-nome')     || {}).value?.trim();
+    const funcao = (_el('nm2-f-funcao')   || {}).value;
+    const pid    = (_el('nm2-f-nome-pid') || {}).value || null;
 
     if (!nome)   { T('Campo obrigatório', 'Informe o nome da pessoa.');  return; }
     if (!funcao) { T('Campo obrigatório', 'Selecione a função.');        return; }
@@ -2166,7 +2437,6 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const isMembro = funcao === 'membro';
     const payload = {
       nome,
-      pessoa_id:     pid || undefined,
       ano:           _anoAtivo,
       nivel:         funcao,
       tipo_nomeacao: isMembro ? 'membro' : 'lider',
@@ -2177,9 +2447,10 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       area:          orgaoNome,
       status:        'ativo',
     };
+    if (pid) payload.pessoa_id = pid;
     Object.keys(payload).forEach(k => { if (payload[k] === undefined) delete payload[k]; });
 
-    const btn = _el('nm2-btn-salvar');
+    const btn = _el('nm2-btn-add');
     if (btn) { btn.disabled = true; btn.textContent = 'Salvando…'; }
 
     try {
@@ -2191,10 +2462,11 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       if (!r.ok) throw new Error(await r.text());
       document.getElementById('nom2-orgao-modal')?.remove();
       T('Membro adicionado', `${nome} adicionado a ${orgaoNome}.`);
-      carregarNomeados();
+      // Recarrega a view de detalhe
+      await nom2EditarOrgao(orgaoNome);
     } catch (e) {
       T('Erro ao salvar', e.message);
-      if (btn) { btn.disabled = false; btn.textContent = 'Salvar'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Adicionar'; }
     }
   }
 
@@ -2244,14 +2516,18 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     }
   }
 
-  window.nomTab2           = nomTab2;
-  window.nom2Buscar        = nom2Buscar;
-  window.nom2Filtrar       = nom2Filtrar;
-  window.nom2LimparFiltros = nom2LimparFiltros;
-  window.nom2Pag           = nom2Pag;
-  window.nom2AbrirOrgao    = nom2AbrirOrgao;
-  window.nom2EditarOrgao   = nom2EditarOrgao;
-  window.nom2SalvarMembro  = nom2SalvarMembro;
-  window.nom2RemoverNomeado= nom2RemoverNomeado;
+  window.nomTab2            = nomTab2;
+  window.nom2Buscar         = nom2Buscar;
+  window.nom2Filtrar        = nom2Filtrar;
+  window.nom2LimparFiltros  = nom2LimparFiltros;
+  window.nom2Pag            = nom2Pag;
+  window.nom2AbrirOrgao     = nom2AbrirOrgao;
+  window.nom2EditarOrgao    = nom2EditarOrgao;
+  window.nom2MinDetTab      = nom2MinDetTab;
+  window.nom2MinDetVoltar   = nom2MinDetVoltar;
+  window.nom2MinDetSalvar   = nom2MinDetSalvar;
+  window.nom2MinDetAddMembro= nom2MinDetAddMembro;
+  window.nom2SalvarMembro   = nom2SalvarMembro;
+  window.nom2RemoverNomeado = nom2RemoverNomeado;
 
 })();
