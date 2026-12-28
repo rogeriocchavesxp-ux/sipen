@@ -111,10 +111,17 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
   /* ── Carregamento de dados ────────────────────────────────── */
 
+  function _emDetView() {
+    const det = _el('nom2-min-det');
+    return det && det.style.display !== 'none' && det.innerHTML.trim() !== '';
+  }
+
   async function carregarNomeados() {
     const container = _el('nom-main-container');
     if (!container) return;
-    container.innerHTML = `<div style="padding:32px;text-align:center;color:var(--tx3)">${_sp()}Carregando nomeações…</div>`;
+    if (!_emDetView()) {
+      container.innerHTML = `<div style="padding:32px;text-align:center;color:var(--tx3)">${_sp()}Carregando nomeações…</div>`;
+    }
 
     try {
       // Tenta buscar com filtro de ano; fallback sem filtro
@@ -146,11 +153,13 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
         _anuais = rA.ok ? await rA.json() : [];
       } catch { _anuais = []; }
 
-      _popularFiltroAnos();
-      _atualizarKpis();
-      _atualizarKpis2();
-      _renderTabAtiva2();
-      _pubCarregar();
+      if (!_emDetView()) {
+        _popularFiltroAnos();
+        _atualizarKpis();
+        _atualizarKpis2();
+        _renderTabAtiva2();
+        _pubCarregar();
+      }
 
     } catch (e) {
       container.innerHTML = `<div style="padding:24px;color:var(--rose);font-size:12px">Erro ao carregar: ${e.message}</div>`;
@@ -2751,7 +2760,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       if (!r.ok) throw new Error(await r.text());
       document.getElementById('nom2-orgao-modal')?.remove();
       T('Membro adicionado', `${nome} adicionado a ${orgaoNome}.`);
-      // Recarrega a view de detalhe
+      carregarNomeados();
       await nom2EditarOrgao(orgaoNome);
     } catch (e) {
       T('Erro ao salvar', e.message);
