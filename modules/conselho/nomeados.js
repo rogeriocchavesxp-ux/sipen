@@ -179,6 +179,14 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const mins    = membros.filter(r => r.tipo_membro === 'ministerio');
 
     _sv('nom-kpi-total',   rows.length);
+
+    const realRows   = rows.filter(r => r.nome && r.nome !== '_confirmado_');
+    const comId      = new Set(realRows.filter(r => r.pessoa_id).map(r => r.pessoa_id));
+    const semId      = new Set(realRows.filter(r => !r.pessoa_id).map(r => (r.nome || '').trim().toLowerCase()));
+    const totalPess  = comId.size + semId.size;
+    const subEl = _el('nom-kpi-sub-total');
+    if (subEl) subEl.textContent = totalPess ? `em ${totalPess} pessoas` : '';
+
     _sv('nom-kpi-lideres', governo.length + lideres.length);
     _sv('nom-kpi-membros', membros.length);
     _sv('nom-kpi-socs',    [...new Set(socs.map(r => r.orgao))].length);
@@ -570,6 +578,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     if (btn) btn.classList.add('on');
     if (aba === 'historico') {
       ['nom-kpi-total','nom-kpi-lideres','nom-kpi-membros','nom-kpi-socs','nom-kpi-sub-lideres','nom-kpi-sub-membros'].forEach(id => _sv(id, '—'));
+      const subTot = _el('nom-kpi-sub-total'); if (subTot) subTot.textContent = '';
       _renderHistorico();
     } else {
       _atualizarKpis();
