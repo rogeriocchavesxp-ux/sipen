@@ -2601,7 +2601,8 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
       if (nomeou) _minDetNome = nome;
       T('Salvo', `${nome} atualizado com sucesso.`);
-      await nom2EditarOrgao(_minDetNome); // recarrega a view com dados atualizados
+      carregarNomeados(); // atualiza _rows em background
+      await nom2EditarOrgao(_minDetNome); // recarrega a view de detalhe
     } catch (e) {
       T('Erro ao salvar', e.message);
       if (btn) { btn.disabled = false; btn.textContent = 'Salvar alterações'; }
