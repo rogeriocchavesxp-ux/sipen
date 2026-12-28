@@ -581,6 +581,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
   function nomFiltrarAno(ano) {
     _anoAtivo = parseInt(ano);
+    try { sessionStorage.setItem('sipen_nom_ano', String(_anoAtivo)); } catch(_) {}
     const sel = _el('nom-ano-sel');
     if (sel) sel.value = _anoAtivo;
     _nom2AnoCheck();
@@ -1727,8 +1728,17 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
   /* ── Registro no router ───────────────────────────────────── */
 
+  function _anoDefault() {
+    try {
+      const saved = sessionStorage.getItem('sipen_nom_ano');
+      if (saved && !isNaN(+saved)) return parseInt(saved);
+    } catch(_) {}
+    const d = new Date();
+    return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear();
+  }
+
   function _initView() {
-    _anoAtivo = new Date().getFullYear();
+    _anoAtivo = _anoDefault();
     _tabAtiva = 'nomeacoes';
     _tab2     = 'ministerios';
     _nom2Pag  = 1;
@@ -1965,17 +1975,32 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
   function _nom2AnoCheck() {
     const anoAtual = new Date().getFullYear();
+
+    // Atualiza badge no header (sempre visível)
+    const badge = _el('nom2-ano-badge');
+    if (badge) {
+      const isFuturo = _anoAtivo > anoAtual;
+      const isPassado = _anoAtivo < anoAtual;
+      const cor = isFuturo ? 'var(--sky)' : isPassado ? 'var(--amber)' : 'var(--gr)';
+      const bg  = isFuturo ? 'rgba(56,189,248,0.12)' : isPassado ? 'rgba(224,138,42,0.12)' : 'rgba(48,209,88,0.12)';
+      const brd = isFuturo ? 'rgba(56,189,248,0.3)' : isPassado ? 'rgba(224,138,42,0.3)' : 'rgba(48,209,88,0.3)';
+      badge.style.cssText = `font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;background:${bg};color:${cor};border:1px solid ${brd};white-space:nowrap`;
+      badge.textContent = `Exercício ${_anoAtivo}`;
+    }
+
+    // Banner abaixo dos KPIs (só quando não é o ano atual)
     const banId = 'nom2-ano-banner';
     let ban = _el(banId);
     if (_anoAtivo !== anoAtual) {
       if (!ban) {
         ban = document.createElement('div');
         ban.id = banId;
-        ban.style.cssText = 'margin:0 0 0 0;padding:8px 16px;background:rgba(224,138,42,0.12);border-left:3px solid var(--amber);color:var(--amber);font-size:11.5px;font-weight:600';
+        ban.style.cssText = 'margin:0;padding:8px 16px;background:rgba(224,138,42,0.12);border-left:3px solid var(--amber);color:var(--amber);font-size:11.5px;font-weight:600';
         const kpiRow = document.querySelector('#v-conselho-nomeados .nom2-kpi-row');
         if (kpiRow) kpiRow.after(ban);
       }
-      ban.textContent = `Exercício ativo: ${_anoAtivo} — você está visualizando e cadastrando no ano ${_anoAtivo}, não em ${anoAtual}.`;
+      const label = _anoAtivo > anoAtual ? 'planejamento antecipado' : 'exercício encerrado';
+      ban.textContent = `Exercício ${_anoAtivo} ativo — ${label}. Tudo que você cadastrar vai para ${_anoAtivo}.`;
     } else if (ban) {
       ban.remove();
     }
@@ -2459,6 +2484,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
   function nom2MinDetMudarAno(ano) {
     _anoAtivo = parseInt(ano);
+    try { sessionStorage.setItem('sipen_nom_ano', String(_anoAtivo)); } catch(_) {}
     const sel = _el('nom-ano-sel');
     if (sel) sel.value = String(_anoAtivo);
     if (_minDetNome) nom2EditarOrgao(_minDetNome);
