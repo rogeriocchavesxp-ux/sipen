@@ -111,10 +111,8 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
   /* ── Carregamento de dados ────────────────────────────────── */
 
-  function _emDetView() {
-    const det = _el('nom2-min-det');
-    return det && det.style.display !== 'none' && det.innerHTML.trim() !== '';
-  }
+  let _inDetView = false;
+  function _emDetView() { return _inDetView; }
 
   async function carregarNomeados() {
     const container = _el('nom-main-container');
@@ -2110,14 +2108,15 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     try { _revisaoSet = new Set(JSON.parse(sessionStorage.getItem('nom2_revisao') || '[]')); } catch(_) {}
 
     const trs = page.map(g => {
-      const sup   = g.pessoas.find(p => p.funcao_lider === 'supervisor'  || p.nivel === 'supervisor');
-      const coord = g.pessoas.find(p => p.funcao_lider === 'coordenador' || p.nivel === 'coordenador');
+      const topPessoas = g.pessoas.filter(p => !p.suborgao);
+      const sup   = topPessoas.find(p => p.funcao_lider === 'supervisor'  || p.nivel === 'supervisor');
+      const coord = topPessoas.find(p => p.funcao_lider === 'coordenador' || p.nivel === 'coordenador');
       // #7: "Pendente" em vez de "—" quando supervisor/coordenador está vazio
       const supCell   = sup   ? escapeHtml(nomePropio(sup.nome)   || '—')
                               : '<span style="font-size:10px;color:var(--amber);font-weight:600">Pendente</span>';
       const coordCell = coord ? escapeHtml(nomePropio(coord.nome) || '—')
                               : '<span style="font-size:10px;color:var(--amber);font-weight:600">Pendente</span>';
-      const cnt = g.pessoas.length;
+      const cnt = topPessoas.length;
       const orgEsc = escapeHtml(g.nome);
       const orgQ = orgEsc.replace(/'/g,"\\'");
       // #5: badge de revisão para ministérios recém-duplicados
@@ -2259,6 +2258,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       det.id = 'nom2-min-det';
       document.getElementById('v-conselho-nomeados').appendChild(det);
     }
+    _inDetView = true;
     det.style.display = '';
     det.innerHTML = `<div style="padding:48px 0;text-align:center;color:var(--tx3);font-size:13px">Carregando…</div>`;
 
@@ -2531,6 +2531,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       const anoBan = _el('nom2-ano-banner');
       if (anoBan) anoBan.style.display = '';
     }
+    _inDetView  = false;
     _minDetNome = null;
     _minDetId   = null;
   }
@@ -2568,45 +2569,40 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
         );
       }
 
-      // Atualiza supervisor se alterado
-      const supNome = (_el('nm2-sup')  || {}).value?.trim() || null;
-      const supPid  = (_el('nm2-sup-pid')  || {}).value  || null;
-      if (supNome) {
-        const det  = _el('nom2-min-det');
-        const noms = (det?._noms || []).filter(p => !p.suborgao);
-        const existing = noms.find(p => p.nivel === 'supervisor' || p.funcao_lider === 'supervisor');
-        if (existing) {
+      // Helper: salva ou remove supervisor/coordenador
+      const _salvarFuncao = async (nivel, nomeVal, pidVal) => {
+        const det      = _el('nom2-min-det');
+        const noms     = (det?._noms || []).filter(p => !p.suborgao);
+        const existing = noms.find(p => p.nivel === nivel || p.funcao_lider === nivel);
+        if (nomeVal) {
+          if (existing) {
+            await fetch(`${api}/rest/v1/nomeados?id=eq.${existing.id}`, {
+              method: 'PATCH', headers: hdrs,
+              body: JSON.stringify({ nome: nomeVal, pessoa_id: pidVal || null }),
+            });
+          } else {
+            await fetch(`${api}/rest/v1/nomeados`, {
+              method: 'POST', headers: hdrs,
+              body: JSON.stringify({ nome: nomeVal, pessoa_id: pidVal || undefined, ano: _anoAtivo, nivel, funcao_lider: nivel, tipo_nomeacao: 'lider', orgao_tipo: 'ministerio', orgao: _minDetNome, area: _minDetNome, status: 'ativo' }),
+            });
+          }
+        } else if (existing) {
+          // campo limpo pelo usuário — remove o registro
           await fetch(`${api}/rest/v1/nomeados?id=eq.${existing.id}`, {
             method: 'PATCH', headers: hdrs,
-            body: JSON.stringify({ nome: supNome, pessoa_id: supPid || undefined }),
-          });
-        } else {
-          await fetch(`${api}/rest/v1/nomeados`, {
-            method: 'POST', headers: hdrs,
-            body: JSON.stringify({ nome: supNome, pessoa_id: supPid || undefined, ano: _anoAtivo, nivel: 'supervisor', funcao_lider: 'supervisor', tipo_nomeacao: 'lider', orgao_tipo: 'ministerio', orgao: _minDetNome, area: _minDetNome, status: 'ativo' }),
+            body: JSON.stringify({ deleted_at: new Date().toISOString() }),
           });
         }
-      }
+      };
 
-      // Atualiza coordenador se alterado
-      const coordNome = (_el('nm2-coord') || {}).value?.trim() || null;
+      const supNome  = (_el('nm2-sup')   || {}).value?.trim() ?? null;
+      const supPid   = (_el('nm2-sup-pid')   || {}).value || null;
+      const coordNome = (_el('nm2-coord') || {}).value?.trim() ?? null;
       const coordPid  = (_el('nm2-coord-pid') || {}).value || null;
-      if (coordNome) {
-        const det  = _el('nom2-min-det');
-        const noms = (det?._noms || []).filter(p => !p.suborgao);
-        const existing = noms.find(p => p.nivel === 'coordenador' || p.funcao_lider === 'coordenador');
-        if (existing) {
-          await fetch(`${api}/rest/v1/nomeados?id=eq.${existing.id}`, {
-            method: 'PATCH', headers: hdrs,
-            body: JSON.stringify({ nome: coordNome, pessoa_id: coordPid || undefined }),
-          });
-        } else {
-          await fetch(`${api}/rest/v1/nomeados`, {
-            method: 'POST', headers: hdrs,
-            body: JSON.stringify({ nome: coordNome, pessoa_id: coordPid || undefined, ano: _anoAtivo, nivel: 'coordenador', funcao_lider: 'coordenador', tipo_nomeacao: 'lider', orgao_tipo: 'ministerio', orgao: _minDetNome, area: _minDetNome, status: 'ativo' }),
-          });
-        }
-      }
+
+      // Só processa se o campo está presente no DOM (evita reset acidental)
+      if (_el('nm2-sup'))   await _salvarFuncao('supervisor',   supNome,   supPid);
+      if (_el('nm2-coord')) await _salvarFuncao('coordenador', coordNome, coordPid);
 
       if (nomeou) _minDetNome = nome;
       T('Salvo', `${nome} atualizado com sucesso.`);
