@@ -2498,6 +2498,9 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const api  = apiBaseUrl();
     const hdrs = { ...apiHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' };
 
+    const nomeAntigo = _minDetNome;
+    const nomeou     = nome !== nomeAntigo;
+
     try {
       // Salva dados do ministério
       if (_minDetId) {
@@ -2505,6 +2508,14 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
           method: 'PATCH', headers: hdrs, body: JSON.stringify({ nome, descricao: desc, ativo }),
         });
         if (!r.ok) throw new Error(await r.text());
+      }
+
+      // Se o nome mudou, propaga para todos os registros de nomeados deste orgão
+      if (nomeou && nomeAntigo) {
+        await fetch(
+          `${api}/rest/v1/nomeados?orgao=eq.${encodeURIComponent(nomeAntigo)}&ano=eq.${_anoAtivo}`,
+          { method: 'PATCH', headers: hdrs, body: JSON.stringify({ orgao: nome, area: nome }) }
+        );
       }
 
       // Atualiza supervisor se alterado
@@ -2547,6 +2558,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
         }
       }
 
+      if (nomeou) _minDetNome = nome;
       T('Salvo', `${nome} atualizado com sucesso.`);
       await nom2EditarOrgao(_minDetNome); // recarrega a view com dados atualizados
     } catch (e) {
