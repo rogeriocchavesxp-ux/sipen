@@ -2257,7 +2257,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const enc = encodeURIComponent(orgaoNome);
     const [rMin, rNom] = await Promise.all([
       fetch(`${apiBaseUrl()}/rest/v1/ministerios?nome=ilike.${enc}&select=id,nome,descricao,tipo,ativo&limit=1`, { headers: apiHeaders() }),
-      fetch(`${apiBaseUrl()}/rest/v1/nomeados?orgao=ilike.${enc}&ano=eq.${_anoAtivo}&deleted_at=is.null&order=nivel.asc,nome.asc&select=id,nome,nivel,funcao_lider,cargo,status`, { headers: apiHeaders() }),
+      fetch(`${apiBaseUrl()}/rest/v1/nomeados?orgao=ilike.${enc}&ano=eq.${_anoAtivo}&deleted_at=is.null&order=nivel.asc,nome.asc&select=id,nome,nivel,funcao_lider,cargo,status,suborgao`, { headers: apiHeaders() }),
     ]);
     const mins = rMin.ok ? await rMin.json() : [];
     const noms = rNom.ok ? await rNom.json() : [];
@@ -2275,8 +2275,9 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const LBL = `display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);margin-bottom:5px;font-weight:600`;
     const FUNC_LABEL = { supervisor:'Supervisor', coordenador:'Coordenador', conselheiro:'Conselheiro', lider_area:'Líder de Área', membro:'Membro' };
 
-    const sup   = noms.find(p => p.nivel === 'supervisor'  || p.funcao_lider === 'supervisor');
-    const coord = noms.find(p => p.nivel === 'coordenador' || p.funcao_lider === 'coordenador');
+    const topLevel = noms.filter(p => !p.suborgao);
+    const sup   = topLevel.find(p => p.nivel === 'supervisor'  || p.funcao_lider === 'supervisor');
+    const coord = topLevel.find(p => p.nivel === 'coordenador' || p.funcao_lider === 'coordenador');
 
     // ── Tabs ──
     const tabBtn = (id, label, count) => {
@@ -2563,7 +2564,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       const supPid  = (_el('nm2-sup-pid')  || {}).value  || null;
       if (supNome) {
         const det  = _el('nom2-min-det');
-        const noms = det?._noms || [];
+        const noms = (det?._noms || []).filter(p => !p.suborgao);
         const existing = noms.find(p => p.nivel === 'supervisor' || p.funcao_lider === 'supervisor');
         if (existing) {
           await fetch(`${api}/rest/v1/nomeados?id=eq.${existing.id}`, {
@@ -2583,7 +2584,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       const coordPid  = (_el('nm2-coord-pid') || {}).value || null;
       if (coordNome) {
         const det  = _el('nom2-min-det');
-        const noms = det?._noms || [];
+        const noms = (det?._noms || []).filter(p => !p.suborgao);
         const existing = noms.find(p => p.nivel === 'coordenador' || p.funcao_lider === 'coordenador');
         if (existing) {
           await fetch(`${api}/rest/v1/nomeados?id=eq.${existing.id}`, {
