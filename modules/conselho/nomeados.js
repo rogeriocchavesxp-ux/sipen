@@ -1922,8 +1922,6 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   }
 
   function nomTab2(tab, btn) {
-    if (tab === 'oficiais') { go('conselho-ordenados'); return; }
-
     _tab2    = tab;
     _nom2Pag = 1;
 
@@ -1936,8 +1934,34 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     _renderTabAtiva2();
   }
 
+  function _renderTabOficiais() {
+    const ct = _el('nom-main-container');
+    if (!ct) return;
+    ct.innerHTML = `
+      <div class="kpis c4" style="margin-bottom:14px">
+        <div class="kpi"><div class="kpi-ico" style="background:rgba(74,156,245,0.15);color:var(--sky)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="kpi-body"><div class="kpi-lbl">Ordenados ativos</div><div class="kpi-val" id="ord-kpi-total">—</div><div class="kpi-d nu" id="ord-kpi-detalhe">carregando…</div></div></div>
+        <div class="kpi"><div class="kpi-ico" style="background:rgba(139,111,212,0.15);color:var(--violet)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="8" x2="22" y2="8"/></svg></div><div class="kpi-body"><div class="kpi-lbl">Pastores</div><div class="kpi-val" id="ord-kpi-pastores">—</div></div></div>
+        <div class="kpi"><div class="kpi-ico" style="background:rgba(74,156,245,0.15);color:var(--sky)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="kpi-body"><div class="kpi-lbl">Presbíteros</div><div class="kpi-val" id="ord-kpi-presbs">—</div></div></div>
+        <div class="kpi"><div class="kpi-ico" style="background:rgba(224,138,42,0.15);color:var(--amber)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div><div class="kpi-body"><div class="kpi-lbl">Diáconos</div><div class="kpi-val" id="ord-kpi-diac">—</div></div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="ctit">Pastores <span class="csub">— ofício permanente · supervisão e governo</span><span class="cact" onclick="renderOficiaisOrdenados()">↻ Atualizar</span></div>
+        <div id="ord-pastores-list"><div style="color:var(--tx3);font-size:11px">Carregando…</div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="ctit">Presbíteros <span class="csub">— Quadro oficial · AGE 28/04/2024</span></div>
+        <div id="ord-presbs-list"><div style="color:var(--tx3);font-size:11px">Carregando…</div></div>
+      </div>
+      <div class="card">
+        <div class="ctit">Diáconos <span class="csub">— Quadro oficial · AGE 28/04/2024</span></div>
+        <div id="ord-diac-list"><div style="color:var(--tx3);font-size:11px">Carregando…</div></div>
+      </div>`;
+    if (typeof renderOficiaisOrdenados === 'function') renderOficiaisOrdenados();
+  }
+
   function _renderTabAtiva2() {
     switch (_tab2) {
+      case 'oficiais':     _renderTabOficiais(); break;
       case 'ministerios':  _renderTabMinisterios(); break;
       case 'sociedades':   _renderTabOrgaos('sociedade', 'sociedades'); break;
       case 'congregacoes': _renderTabOrgaos('congregacao', 'congregações'); break;
