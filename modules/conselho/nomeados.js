@@ -11,7 +11,8 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
   let _rows      = [];
   let _anuais    = [];
-  let _anoAtivo  = new Date().getFullYear();
+  // Em dezembro, o exercício ativo padrão é o próximo ano (planejamento antecipado)
+  let _anoAtivo  = (() => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); })();
   let _tabAtiva  = 'nomeacoes';
   let _minTipos  = null;
   let _filtro    = '';
@@ -158,13 +159,12 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   function _popularFiltroAnos() {
     const sel = _el('nom-ano-sel');
     if (!sel) return;
-    const anoAtual  = new Date().getFullYear();
+    const anoAtual   = new Date().getFullYear();
     const anosAnuais = _anuais.map(a => a.ano);
     const anosRows   = [...new Set(_rows.map(r => r.ano).filter(Boolean))];
-    // Sempre inclui o ano atual, o próximo e quaisquer anos com dados
     const todos = [...new Set([anoAtual, anoAtual + 1, ...anosAnuais, ...anosRows])].sort((a,b) => b - a);
-
-    sel.innerHTML = todos.map(a => `<option value="${a}" ${a === _anoAtivo ? 'selected' : ''}>${a}</option>`).join('');
+    sel.innerHTML = todos.map(a => `<option value="${a}">${a}</option>`).join('');
+    sel.value = String(_anoAtivo);
   }
 
   function _atualizarKpis() {
@@ -2150,7 +2150,6 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
     const INP = `width:100%;background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:12px;padding:8px 10px;outline:none;box-sizing:border-box`;
     const LBL = `display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);margin-bottom:5px;font-weight:600`;
-
     const FUNC_LABEL = { supervisor:'Supervisor', coordenador:'Coordenador', conselheiro:'Conselheiro', lider_area:'Líder de Área', membro:'Membro' };
 
     const sup   = noms.find(p => p.nivel === 'supervisor'  || p.funcao_lider === 'supervisor');
@@ -2166,12 +2165,44 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       </button>`;
     };
 
+    // ── Busca com autocomplete (helper) ──
+    const autocompleteField = (id, label, currentNome, currentId) => `
+      <div>
+        <label style="${LBL}">${label}</label>
+        <div style="position:relative">
+          <input id="${id}" type="text" value="${escapeHtml(currentNome)}" placeholder="Buscar por nome…" autocomplete="off"
+            oninput="nomBuscarPessoa(this)"
+            style="${INP}">
+          <input type="hidden" id="${id}-pid" value="${currentId || ''}">
+          <div id="${id}-list" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg-card);border:1px solid var(--bd2);border-radius:6px;z-index:20;max-height:160px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.2)"></div>
+        </div>
+      </div>`;
+
+    // ── Funções únicas derivadas dos nomeados ──
+    const funcMap = {};
+    noms.forEach(p => {
+      const fn = p.cargo || FUNC_LABEL[p.nivel] || FUNC_LABEL[p.funcao_lider] || p.nivel || '—';
+      if (!funcMap[fn]) funcMap[fn] = 0;
+      funcMap[fn]++;
+    });
+    const funcRows = Object.entries(funcMap).map(([fn, cnt]) =>
+      `<tr style="border-bottom:1px solid var(--bd1)">
+        <td style="padding:9px 12px;font-size:12px;font-weight:600;color:var(--tx1)">${escapeHtml(fn)}</td>
+        <td style="padding:9px 12px;font-size:11.5px;color:var(--tx3)">${cnt} pessoa${cnt !== 1 ? 's' : ''}</td>
+        <td style="padding:9px 12px;text-align:right">
+          <button onclick="nom2MinDetAddMembro()" title="Adicionar membro com esta função"
+            style="background:none;border:none;cursor:pointer;color:var(--tx3);padding:2px 5px;font-size:13px">+</button>
+        </td>
+      </tr>`
+    ).join('') || `<tr><td colspan="3" style="padding:20px;text-align:center;color:var(--tx3);font-size:12px">Nenhuma função cadastrada</td></tr>`;
+
     // ── Integrantes rows ──
     const intRows = noms.map(p => {
-      const fn = FUNC_LABEL[p.nivel] || FUNC_LABEL[p.funcao_lider] || p.cargo || '—';
-      return `<tr>
+      const fn  = p.cargo || FUNC_LABEL[p.nivel] || FUNC_LABEL[p.funcao_lider] || '—';
+      const org = escapeHtml((_minDetNome || '').replace(/'/g, "\\'"));
+      return `<tr style="border-bottom:1px solid var(--bd1)">
         <td style="padding:9px 12px;font-size:12px;color:var(--tx1)">
-          <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--skybg);color:var(--sky);font-size:10px;font-weight:700;margin-right:8px">${_nom2Inicial(p.nome)}</span>
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--skybg);color:var(--sky);font-size:10px;font-weight:700;margin-right:8px;flex-shrink:0">${_nom2Inicial(p.nome)}</span>
           ${escapeHtml(nomePropio(p.nome) || p.nome)}
         </td>
         <td style="padding:9px 12px">
@@ -2181,112 +2212,127 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
           <span style="font-size:11px;color:var(--gr);font-weight:600">● Ativo</span>
         </td>
         <td style="padding:9px 12px;text-align:right;white-space:nowrap">
-          <button onclick="nomEditarRegistro('${p.id}')"
-            title="Editar" style="background:none;border:none;cursor:pointer;color:var(--tx3);padding:2px 4px;font-size:14px">✎</button>
-          <button onclick="nom2RemoverNomeado('${p.id}',this,'${escapeHtml(_minDetNome || '').replace(/'/g,"\\'")}')"
-            title="Remover" style="background:none;border:none;cursor:pointer;color:var(--rose);padding:2px 4px;font-size:14px">🗑</button>
+          <button onclick="nomEditarRegistro('${p.id}')" title="Editar"
+            style="background:none;border:none;cursor:pointer;color:var(--tx3);padding:3px 6px;border-radius:4px;font-size:13px">✎</button>
+          <button onclick="nom2RemoverNomeado('${p.id}',this,'${org}')" title="Remover"
+            style="background:none;border:none;cursor:pointer;color:var(--rose);padding:3px 6px;border-radius:4px;font-size:13px">🗑</button>
         </td>
       </tr>`;
     }).join('');
 
+    const tblIntegrantes = `
+      <table style="width:100%;border-collapse:collapse">
+        <thead>
+          <tr style="background:var(--bg-surface2)">
+            <th style="padding:8px 12px;text-align:left;font-size:10px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Nome</th>
+            <th style="padding:8px 12px;text-align:left;font-size:10px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Função(ões)</th>
+            <th style="padding:8px 12px;text-align:left;font-size:10px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Situação</th>
+            <th style="padding:8px 12px;text-align:right;font-size:10px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Ações</th>
+          </tr>
+        </thead>
+        <tbody>${intRows || `<tr><td colspan="4" style="padding:24px;text-align:center;color:var(--tx3);font-size:12px">Nenhum integrante neste exercício</td></tr>`}</tbody>
+      </table>`;
+
     // ── Conteúdo por tab ──
-    const tabGeral = `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <div>
-            <label style="${LBL}">Nome do ministério <span style="color:var(--rose)">*</span></label>
-            <input id="nm2-nome" value="${escapeHtml(min.nome || '')}" style="${INP}">
+    const geralContent = `
+      <!-- Informações do Ministério -->
+      <div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:8px;padding:20px;margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;color:var(--tx1);margin-bottom:16px;display:flex;align-items:center;gap:8px">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+          Informações do Ministério
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div>
+              <label style="${LBL}">Nome do ministério <span style="color:var(--rose)">*</span></label>
+              <input id="nm2-nome" value="${escapeHtml(min.nome || '')}" style="${INP}">
+            </div>
+            <div>
+              <label style="${LBL}">Descrição</label>
+              <textarea id="nm2-desc" style="${INP};min-height:88px;resize:vertical">${escapeHtml(min.descricao || '')}</textarea>
+            </div>
           </div>
-          <div>
-            <label style="${LBL}">Descrição</label>
-            <textarea id="nm2-desc" style="${INP};min-height:80px;resize:vertical">${escapeHtml(min.descricao || '')}</textarea>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div>
+              <label style="${LBL}">Situação</label>
+              <select id="nm2-ativo" style="${INP}">
+                <option value="true"  ${min.ativo !== false ? 'selected' : ''}>● Ativo</option>
+                <option value="false" ${min.ativo === false ? 'selected' : ''}>Inativo</option>
+              </select>
+            </div>
+            ${autocompleteField('nm2-sup', 'Supervisor', nomePropio(sup?.nome) || sup?.nome || '', sup?.pessoa_id || '')}
+            ${autocompleteField('nm2-coord', 'Coordenador', nomePropio(coord?.nome) || coord?.nome || '', coord?.pessoa_id || '')}
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <div>
-            <label style="${LBL}">Situação</label>
-            <select id="nm2-ativo" style="${INP}">
-              <option value="true"  ${min.ativo !== false ? 'selected' : ''}>● Ativo</option>
-              <option value="false" ${min.ativo === false ? 'selected' : ''}>Inativo</option>
-            </select>
-          </div>
-          <div>
-            <label style="${LBL}">Supervisor</label>
-            <div style="padding:8px 10px;background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;font-size:12px;color:var(--tx2)">
-              ${sup ? escapeHtml(nomePropio(sup.nome) || sup.nome) : '—'}
+      </div>
+
+      <!-- Dois cards lado a lado -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <!-- Integrantes -->
+        <div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:8px;padding:20px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <div style="font-size:13px;font-weight:700;color:var(--tx1);display:flex;align-items:center;gap:8px">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              Integrantes do Ministério
             </div>
+            <button onclick="nom2MinDetAddMembro()"
+              style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:5px 11px;font-size:11.5px;font-weight:600;cursor:pointer">
+              + Adicionar integrante
+            </button>
           </div>
-          <div>
-            <label style="${LBL}">Coordenador</label>
-            <div style="padding:8px 10px;background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;font-size:12px;color:var(--tx2)">
-              ${coord ? escapeHtml(nomePropio(coord.nome) || coord.nome) : '—'}
+          <div style="border:1px solid var(--bd1);border-radius:6px;overflow:hidden">${tblIntegrantes}</div>
+        </div>
+
+        <!-- Funções -->
+        <div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:8px;padding:20px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <div style="font-size:13px;font-weight:700;color:var(--tx1);display:flex;align-items:center;gap:8px">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Funções do Ministério
             </div>
+            <button onclick="nom2MinDetAddMembro()"
+              style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:5px 11px;font-size:11.5px;font-weight:600;cursor:pointer">
+              + Nova função
+            </button>
+          </div>
+          <div style="border:1px solid var(--bd1);border-radius:6px;overflow:hidden">
+            <table style="width:100%;border-collapse:collapse">
+              <thead>
+                <tr style="background:var(--bg-surface2)">
+                  <th style="padding:8px 12px;text-align:left;font-size:10px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Função</th>
+                  <th style="padding:8px 12px;text-align:left;font-size:10px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Pessoas</th>
+                  <th style="padding:8px 12px;text-align:right;font-size:10px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Ações</th>
+                </tr>
+              </thead>
+              <tbody>${funcRows}</tbody>
+            </table>
           </div>
         </div>
       </div>`;
 
-    const tabIntegrantes = `
-      <div style="border:1px solid var(--bd1);border-radius:8px;overflow:hidden">
-        <table style="width:100%;border-collapse:collapse">
-          <thead>
-            <tr style="background:var(--bg-surface2)">
-              <th style="padding:9px 12px;text-align:left;font-size:10.5px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Nome</th>
-              <th style="padding:9px 12px;text-align:left;font-size:10.5px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Função</th>
-              <th style="padding:9px 12px;text-align:left;font-size:10.5px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Situação</th>
-              <th style="padding:9px 12px;text-align:right;font-size:10.5px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Ações</th>
-            </tr>
-          </thead>
-          <tbody id="nm2-int-body">
-            ${intRows || `<tr><td colspan="4" style="padding:24px;text-align:center;color:var(--tx3);font-size:12px">Nenhum integrante neste exercício</td></tr>`}
-          </tbody>
-        </table>
+    const intContent = `
+      <div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:8px;padding:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div style="font-size:13px;font-weight:700;color:var(--tx1)">Integrantes do Ministério</div>
+          <button onclick="nom2MinDetAddMembro()"
+            style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">
+            + Adicionar integrante
+          </button>
+        </div>
+        <div style="border:1px solid var(--bd1);border-radius:6px;overflow:hidden">${tblIntegrantes}</div>
       </div>`;
-
-    const tabContent = _minDetTab === 'geral'
-      ? `<div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:8px;padding:20px;margin-bottom:16px">
-           <div style="font-size:13px;font-weight:700;color:var(--tx1);margin-bottom:16px;display:flex;align-items:center;gap:8px">
-             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
-             Informações do Ministério
-           </div>
-           ${tabGeral}
-         </div>
-         <div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:8px;padding:20px">
-           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-             <div style="font-size:13px;font-weight:700;color:var(--tx1);display:flex;align-items:center;gap:8px">
-               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-               Integrantes do Ministério
-             </div>
-             <button onclick="nom2MinDetAddMembro()"
-               style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">
-               + Adicionar integrante
-             </button>
-           </div>
-           ${tabIntegrantes}
-         </div>`
-      : `<div style="background:var(--bg-card);border:1px solid var(--bd1);border-radius:8px;padding:20px">
-           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-             <div style="font-size:13px;font-weight:700;color:var(--tx1)">Integrantes do Ministério</div>
-             <button onclick="nom2MinDetAddMembro()"
-               style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">
-               + Adicionar integrante
-             </button>
-           </div>
-           ${tabIntegrantes}
-         </div>`;
 
     det.innerHTML = `
-      <!-- Back button -->
       <div style="margin-bottom:16px">
         <button onclick="nom2MinDetVoltar()"
-          style="background:none;border:1px solid var(--bd2);border-radius:6px;padding:6px 12px;font-size:12px;color:var(--tx2);cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+          style="background:none;border:1px solid var(--bd2);border-radius:6px;padding:6px 12px;font-size:12px;color:var(--tx2);cursor:pointer">
           ← Voltar
         </button>
       </div>
 
-      <!-- Header do ministério -->
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:14px">
-          <div style="width:52px;height:52px;border-radius:10px;background:rgba(48,209,88,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:var(--gr)">
+          <div style="width:52px;height:52px;border-radius:10px;background:rgba(48,209,88,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:var(--gr);flex-shrink:0">
             ${_nom2Inicial(min.nome)}
           </div>
           <div>
@@ -2303,23 +2349,20 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
             Exercício: ${_anoAtivo}
           </span>
           <button id="nm2-btn-salvar" onclick="nom2MinDetSalvar()"
-            style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px">
+            style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
             Salvar alterações
           </button>
         </div>
       </div>
 
-      <!-- Tabs -->
       <div style="display:flex;border-bottom:1px solid var(--bd1);margin-bottom:20px;overflow-x:auto">
         ${tabBtn('geral','Geral',null)}
         ${tabBtn('integrantes','Integrantes',noms.length)}
       </div>
 
-      <!-- Conteúdo -->
-      <div id="nm2-det-content">${tabContent}</div>`;
+      <div id="nm2-det-content">${_minDetTab === 'geral' ? geralContent : intContent}</div>`;
 
-    // Guarda noms em cache para reuso nos tabs
     det._noms = noms;
     det._min  = min;
   }
@@ -2353,20 +2396,62 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const btn = _el('nm2-btn-salvar');
     if (btn) { btn.disabled = true; btn.textContent = 'Salvando…'; }
 
+    const api  = apiBaseUrl();
+    const hdrs = { ...apiHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' };
+
     try {
+      // Salva dados do ministério
       if (_minDetId) {
-        const r = await fetch(`${apiBaseUrl()}/rest/v1/ministerios?id=eq.${_minDetId}`, {
-          method:  'PATCH',
-          headers: { ...apiHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-          body:    JSON.stringify({ nome, descricao: desc, ativo }),
+        const r = await fetch(`${api}/rest/v1/ministerios?id=eq.${_minDetId}`, {
+          method: 'PATCH', headers: hdrs, body: JSON.stringify({ nome, descricao: desc, ativo }),
         });
         if (!r.ok) throw new Error(await r.text());
       }
+
+      // Atualiza supervisor se alterado
+      const supNome = (_el('nm2-sup')  || {}).value?.trim() || null;
+      const supPid  = (_el('nm2-sup-pid')  || {}).value  || null;
+      if (supNome) {
+        const det  = _el('nom2-min-det');
+        const noms = det?._noms || [];
+        const existing = noms.find(p => p.nivel === 'supervisor' || p.funcao_lider === 'supervisor');
+        if (existing) {
+          await fetch(`${api}/rest/v1/nomeados?id=eq.${existing.id}`, {
+            method: 'PATCH', headers: hdrs,
+            body: JSON.stringify({ nome: supNome, pessoa_id: supPid || undefined }),
+          });
+        } else {
+          await fetch(`${api}/rest/v1/nomeados`, {
+            method: 'POST', headers: hdrs,
+            body: JSON.stringify({ nome: supNome, pessoa_id: supPid || undefined, ano: _anoAtivo, nivel: 'supervisor', funcao_lider: 'supervisor', tipo_nomeacao: 'lider', orgao_tipo: 'ministerio', orgao: _minDetNome, area: _minDetNome, status: 'ativo' }),
+          });
+        }
+      }
+
+      // Atualiza coordenador se alterado
+      const coordNome = (_el('nm2-coord') || {}).value?.trim() || null;
+      const coordPid  = (_el('nm2-coord-pid') || {}).value || null;
+      if (coordNome) {
+        const det  = _el('nom2-min-det');
+        const noms = det?._noms || [];
+        const existing = noms.find(p => p.nivel === 'coordenador' || p.funcao_lider === 'coordenador');
+        if (existing) {
+          await fetch(`${api}/rest/v1/nomeados?id=eq.${existing.id}`, {
+            method: 'PATCH', headers: hdrs,
+            body: JSON.stringify({ nome: coordNome, pessoa_id: coordPid || undefined }),
+          });
+        } else {
+          await fetch(`${api}/rest/v1/nomeados`, {
+            method: 'POST', headers: hdrs,
+            body: JSON.stringify({ nome: coordNome, pessoa_id: coordPid || undefined, ano: _anoAtivo, nivel: 'coordenador', funcao_lider: 'coordenador', tipo_nomeacao: 'lider', orgao_tipo: 'ministerio', orgao: _minDetNome, area: _minDetNome, status: 'ativo' }),
+          });
+        }
+      }
+
       T('Salvo', `${nome} atualizado com sucesso.`);
-      carregarNomeados();
+      await nom2EditarOrgao(_minDetNome); // recarrega a view com dados atualizados
     } catch (e) {
       T('Erro ao salvar', e.message);
-    } finally {
       if (btn) { btn.disabled = false; btn.textContent = 'Salvar alterações'; }
     }
   }
