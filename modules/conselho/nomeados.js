@@ -2463,6 +2463,11 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
             style="font-size:12px;color:var(--tx2);background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;padding:5px 10px;outline:none;cursor:pointer">
             ${[_anoAtivo - 1, _anoAtivo, _anoAtivo + 1].map(a => `<option value="${a}" ${a === _anoAtivo ? 'selected' : ''}>Exercício: ${a}</option>`).join('')}
           </select>
+          <button onclick="nom2MinDetExcluir()"
+            style="background:none;border:1px solid var(--red,#ef4444);color:var(--red,#ef4444);border-radius:6px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            Excluir
+          </button>
           <button id="nm2-btn-salvar" onclick="nom2MinDetSalvar()"
             style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
@@ -2591,6 +2596,57 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       T('Erro ao salvar', e.message);
       if (btn) { btn.disabled = false; btn.textContent = 'Salvar alterações'; }
     }
+  }
+
+  async function nom2MinDetExcluir() {
+    const orgaoNome = _minDetNome;
+    if (!orgaoNome) return;
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;display:flex;align-items:center;justify-content:center';
+    wrap.innerHTML = `
+      <div style="background:var(--bg2);border:1px solid var(--bd1);border-radius:12px;padding:28px 28px 24px;max-width:400px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.4)">
+        <div style="font-size:17px;font-weight:700;color:var(--tx1);margin-bottom:8px">Excluir do exercício ${_anoAtivo}?</div>
+        <div style="font-size:13px;color:var(--tx2);margin-bottom:20px;line-height:1.5">
+          Todos os integrantes de <strong>${escapeHtml(orgaoNome)}</strong> serão removidos do exercício <strong>${_anoAtivo}</strong>.<br>
+          O ministério continuará existindo em outros anos.
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button id="nm2-excluir-cancel"
+            style="background:none;border:1px solid var(--bd2);border-radius:6px;padding:8px 16px;font-size:12px;color:var(--tx2);cursor:pointer">
+            Cancelar
+          </button>
+          <button id="nm2-excluir-confirm"
+            style="background:var(--red,#ef4444);color:#fff;border:none;border-radius:6px;padding:8px 18px;font-size:12px;font-weight:600;cursor:pointer">
+            Excluir
+          </button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+
+    _el('nm2-excluir-cancel').onclick = () => wrap.remove();
+    wrap.addEventListener('click', e => { if (e.target === wrap) wrap.remove(); });
+
+    _el('nm2-excluir-confirm').onclick = async () => {
+      const btn = _el('nm2-excluir-confirm');
+      btn.disabled = true; btn.textContent = 'Excluindo…';
+      try {
+        const api = apiBaseUrl();
+        const hdrs = { ...apiHeaders(), 'Prefer': 'return=minimal' };
+        const url = `${api}/rest/v1/nomeados?orgao=eq.${encodeURIComponent(orgaoNome)}&ano=eq.${_anoAtivo}`;
+        const r = await fetch(url, { method: 'DELETE', headers: hdrs });
+        if (!r.ok) {
+          const txt = await r.text();
+          throw new Error(txt || `HTTP ${r.status}`);
+        }
+        wrap.remove();
+        T('Excluído', `${orgaoNome} removido do exercício ${_anoAtivo}.`);
+        nom2MinDetVoltar();
+      } catch (e) {
+        btn.disabled = false; btn.textContent = 'Excluir';
+        T('Erro', e.message);
+      }
+    };
   }
 
   function nom2MinDetAddMembro() {
@@ -2749,6 +2805,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   window.nom2MinDetMudarAno = nom2MinDetMudarAno;
   window.nom2MinDetVoltar   = nom2MinDetVoltar;
   window.nom2MinDetSalvar   = nom2MinDetSalvar;
+  window.nom2MinDetExcluir  = nom2MinDetExcluir;
   window.nom2MinDetAddMembro= nom2MinDetAddMembro;
   window.nom2SalvarMembro   = nom2SalvarMembro;
   window.nom2RemoverNomeado = nom2RemoverNomeado;
