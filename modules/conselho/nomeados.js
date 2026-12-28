@@ -16,6 +16,14 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   let _minTipos  = null;
   let _filtro    = '';
 
+  /* ── Estado da nova UI (Gestão de Nomeações) ─────────────── */
+  let _tab2         = 'ministerios';
+  let _nom2Pag      = 1;
+  let _nom2Busca    = '';
+  let _nom2FiltTipo = '';
+  let _nom2FiltFn   = '';
+  const _NOM2_POR_PAG = 10;
+
   /* ── Helpers ──────────────────────────────────────────────── */
 
   function _sp() {
@@ -139,12 +147,8 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
       _popularFiltroAnos();
       _atualizarKpis();
-
-      if (_tabAtiva === 'historico') {
-        _renderHistorico();
-      } else {
-        _renderNomeacoes();
-      }
+      _atualizarKpis2();
+      _renderTabAtiva2();
 
     } catch (e) {
       container.innerHTML = `<div style="padding:24px;color:var(--rose);font-size:12px">Erro ao carregar: ${e.message}</div>`;
@@ -1718,6 +1722,9 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   function _initView() {
     _anoAtivo = new Date().getFullYear();
     _tabAtiva = 'nomeacoes';
+    _tab2     = 'ministerios';
+    _nom2Pag  = 1;
+    _nom2Busca = ''; _nom2FiltTipo = ''; _nom2FiltFn = '';
     carregarNomeados();
   }
 
@@ -1893,5 +1900,240 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const wrap = document.getElementById('nom-more-wrap');
     if (wrap && !wrap.contains(e.target)) wrap.classList.remove('open');
   });
+
+  /* ══════════════════════════════════════════════════════════════
+     NOVA UI — Gestão de Nomeações (tabs + tabela)
+  ══════════════════════════════════════════════════════════════ */
+
+  function _atualizarKpis2() {
+    const governo = _rows.filter(r => r.tipo_nomeacao === 'governo');
+    const lideres = _rows.filter(r => r.tipo_nomeacao === 'lider');
+    const orgaos  = [...new Set(_rows.map(r => r.orgao).filter(Boolean))];
+    _sv('nom2-kpi-gov',  governo.length + lideres.length);
+    _sv('nom2-kpi-mins', orgaos.length);
+    // nom-kpi-total já é preenchido por _atualizarKpis()
+  }
+
+  function _nom2SetFiltros(visible) {
+    const f = _el('nom2-filters');
+    const g = _el('nom2-busca-geral-wrap');
+    if (f) f.style.display = visible ? '' : 'none';
+    if (g) g.style.display = !visible ? '' : 'none';
+  }
+
+  function nomTab2(tab, btn) {
+    if (tab === 'oficiais') { go('conselho-ordenados'); return; }
+
+    _tab2    = tab;
+    _nom2Pag = 1;
+
+    document.querySelectorAll('.nom2-tab').forEach(t => t.classList.remove('on'));
+    if (btn) btn.classList.add('on');
+
+    const hasTable = ['ministerios','sociedades','congregacoes'].includes(tab);
+    _nom2SetFiltros(hasTable);
+
+    _renderTabAtiva2();
+  }
+
+  function _renderTabAtiva2() {
+    switch (_tab2) {
+      case 'ministerios':  _renderTabMinisterios(); break;
+      case 'sociedades':   _renderTabOrgaos('sociedade', 'sociedades'); break;
+      case 'congregacoes': _renderTabOrgaos('congregacao', 'congregações'); break;
+      case 'historico':
+        _tabAtiva = 'historico';
+        _nom2SetFiltros(false);
+        _renderHistorico();
+        break;
+      default: // 'geral'
+        _tabAtiva = 'nomeacoes';
+        _nom2SetFiltros(false);
+        const gw = _el('nom2-busca-geral-wrap');
+        if (gw) gw.style.display = '';
+        _renderNomeacoes();
+    }
+  }
+
+  function _nom2Inicial(nome) {
+    return (nome || '?').trim()[0].toUpperCase();
+  }
+
+  function _nom2FiltrarGrupos(grupos) {
+    if (_nom2Busca) {
+      const q = _ns(_nom2Busca);
+      grupos = grupos.filter(g =>
+        _ns(g.nome).includes(q) ||
+        g.pessoas.some(p => _ns(p.nome || '').includes(q) || _ns(p.cargo || '').includes(q))
+      );
+    }
+    if (_nom2FiltTipo) {
+      grupos = grupos.filter(g => (g.tipo || 'ministerio') === _nom2FiltTipo);
+    }
+    if (_nom2FiltFn) {
+      grupos = grupos.filter(g =>
+        g.pessoas.some(p => p.funcao_lider === _nom2FiltFn || p.nivel === _nom2FiltFn)
+      );
+    }
+    return grupos;
+  }
+
+  function _nom2RenderTabela(grupos, label) {
+    const container = _el('nom-main-container');
+    if (!container) return;
+
+    grupos = _nom2FiltrarGrupos(grupos);
+    grupos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+    const total = grupos.length;
+    const totalPags = Math.max(1, Math.ceil(total / _NOM2_POR_PAG));
+    if (_nom2Pag > totalPags) _nom2Pag = 1;
+    const start = (_nom2Pag - 1) * _NOM2_POR_PAG;
+    const page  = grupos.slice(start, start + _NOM2_POR_PAG);
+
+    const trs = page.map(g => {
+      const sup   = g.pessoas.find(p => p.funcao_lider === 'supervisor'  || p.nivel === 'supervisor');
+      const coord = g.pessoas.find(p => p.funcao_lider === 'coordenador' || p.nivel === 'coordenador');
+      const supNm   = sup   ? (nomePropio(sup.nome)   || '—') : '—';
+      const coordNm = coord ? (nomePropio(coord.nome) || '—') : '—';
+      const cnt = g.pessoas.length;
+      const orgEsc = escapeHtml(g.nome);
+      return `<tr class="nom2-tr" onclick="nom2AbrirOrgao('${orgEsc.replace(/'/g,"\\'")}')">
+        <td class="nom2-td nom2-td-min">
+          <span class="nom2-org-ic">${_nom2Inicial(g.nome)}</span>
+          <span class="nom2-org-nome">${orgEsc}</span>
+        </td>
+        <td class="nom2-td nom2-td-pessoa">${escapeHtml(supNm)}</td>
+        <td class="nom2-td nom2-td-pessoa">${escapeHtml(coordNm)}</td>
+        <td class="nom2-td">
+          <span class="nom2-count">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            ${cnt}
+          </span>
+        </td>
+        <td class="nom2-td"><span class="nom2-badge-ativo">Ativo</span></td>
+        <td class="nom2-td nom2-td-ac">
+          <button class="nom2-ac-btn" title="Ver nomeados" onclick="event.stopPropagation();nom2AbrirOrgao('${orgEsc.replace(/'/g,"\\'")}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button class="nom2-ac-btn" title="Novo integrante" onclick="event.stopPropagation();nomNovoRegistro()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    // Paginação
+    let pagBtns = '';
+    if (totalPags > 1) {
+      const nums = [];
+      for (let p = 1; p <= totalPags; p++) {
+        if (p === 1 || p === totalPags || Math.abs(p - _nom2Pag) <= 1) nums.push(p);
+      }
+      pagBtns = nums.map((p, i, arr) => {
+        const sep = i > 0 && p - arr[i - 1] > 1 ? `<span class="nom2-pag-sep">…</span>` : '';
+        return `${sep}<button class="nom2-pag-btn${p === _nom2Pag ? ' on' : ''}" onclick="nom2Pag(${p})">${p}</button>`;
+      }).join('');
+    }
+
+    container.innerHTML = `
+      <div class="nom2-tbl-wrap">
+        <table class="nom2-tbl">
+          <thead><tr>
+            <th class="nom2-th">${label.charAt(0).toUpperCase() + label.slice(1)}</th>
+            <th class="nom2-th">Supervisão</th>
+            <th class="nom2-th">Coordenação</th>
+            <th class="nom2-th">Integrantes</th>
+            <th class="nom2-th">Situação</th>
+            <th class="nom2-th"></th>
+          </tr></thead>
+          <tbody>${trs || `<tr><td colspan="6" class="nom2-vazio-td">Nenhum registro encontrado.</td></tr>`}</tbody>
+        </table>
+      </div>
+      <div class="nom2-pag-wrap">
+        <span class="nom2-pag-info">
+          ${total > _NOM2_POR_PAG
+            ? `Exibindo ${start + 1}–${Math.min(start + _NOM2_POR_PAG, total)} de ${total} ${label}`
+            : `${total} ${label}`}
+        </span>
+        ${pagBtns ? `<div class="nom2-pag-btns">
+          <button class="nom2-pag-btn" onclick="nom2Pag(${_nom2Pag - 1})" ${_nom2Pag <= 1 ? 'disabled' : ''}>‹</button>
+          ${pagBtns}
+          <button class="nom2-pag-btn" onclick="nom2Pag(${_nom2Pag + 1})" ${_nom2Pag >= totalPags ? 'disabled' : ''}>›</button>
+        </div>` : ''}
+      </div>`;
+  }
+
+  function _buildGrupos(tipoFiltro) {
+    const grupos = {};
+    _rows.forEach(r => {
+      const orgao = (r.orgao || '').trim();
+      if (!orgao) return;
+      const tipo = r.orgao_tipo || r.tipo_membro || 'ministerio';
+      if (tipoFiltro && tipo !== tipoFiltro) return;
+      if (!grupos[orgao]) grupos[orgao] = { nome: orgao, tipo, pessoas: [] };
+      grupos[orgao].pessoas.push(r);
+    });
+    return Object.values(grupos);
+  }
+
+  function _renderTabMinisterios() {
+    // Exclui governança/sociedade/congregação — mostra só ministérios
+    const EXCLUIR = new Set(['governo','sociedade','congregacao']);
+    const grupos = _buildGrupos(null).filter(g => !EXCLUIR.has(g.tipo));
+    _nom2RenderTabela(grupos, 'ministérios');
+  }
+
+  function _renderTabOrgaos(tipo, labelPlural) {
+    _nom2RenderTabela(_buildGrupos(tipo), labelPlural);
+  }
+
+  function nom2AbrirOrgao(orgao) {
+    const nomBuscaEl = _el('nom-busca');
+    if (nomBuscaEl) { nomBuscaEl.value = orgao; nomBuscarLista(orgao); }
+    const btn = _el('nom2-tab-geral');
+    _tab2 = 'geral';
+    document.querySelectorAll('.nom2-tab').forEach(t => t.classList.remove('on'));
+    if (btn) btn.classList.add('on');
+    _nom2SetFiltros(false);
+    const gw = _el('nom2-busca-geral-wrap');
+    if (gw) gw.style.display = '';
+    _renderNomeacoes();
+  }
+
+  function nom2Buscar(v) {
+    _nom2Busca = (v || '').trim();
+    _nom2Pag   = 1;
+    _renderTabAtiva2();
+  }
+
+  function nom2Filtrar() {
+    _nom2FiltTipo = (_el('nom2-fil-tipo')   || {}).value || '';
+    _nom2FiltFn   = (_el('nom2-fil-funcao') || {}).value || '';
+    _nom2Pag      = 1;
+    _renderTabAtiva2();
+  }
+
+  function nom2LimparFiltros() {
+    _nom2Busca = ''; _nom2FiltTipo = ''; _nom2FiltFn = ''; _nom2Pag = 1;
+    const b = _el('nom2-busca');     if (b) b.value = '';
+    const t = _el('nom2-fil-tipo');  if (t) t.value = '';
+    const f = _el('nom2-fil-funcao');if (f) f.value = '';
+    _renderTabAtiva2();
+  }
+
+  function nom2Pag(p) {
+    _nom2Pag = p;
+    _renderTabAtiva2();
+    const tbl = document.querySelector('.nom2-tbl-wrap');
+    if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  window.nomTab2         = nomTab2;
+  window.nom2Buscar      = nom2Buscar;
+  window.nom2Filtrar     = nom2Filtrar;
+  window.nom2LimparFiltros = nom2LimparFiltros;
+  window.nom2Pag         = nom2Pag;
+  window.nom2AbrirOrgao  = nom2AbrirOrgao;
 
 })();
