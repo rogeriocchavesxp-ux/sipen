@@ -150,6 +150,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       _atualizarKpis();
       _atualizarKpis2();
       _renderTabAtiva2();
+      _pubCarregar();
 
     } catch (e) {
       container.innerHTML = `<div style="padding:24px;color:var(--rose);font-size:12px">Erro ao carregar: ${e.message}</div>`;
@@ -583,6 +584,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const sel = _el('nom-ano-sel');
     if (sel) sel.value = _anoAtivo;
     _nom2AnoCheck();
+    _pubData = null; _pubBadge();
     carregarNomeados();
   }
 
@@ -2712,5 +2714,156 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   window.nom2MinDetAddMembro= nom2MinDetAddMembro;
   window.nom2SalvarMembro   = nom2SalvarMembro;
   window.nom2RemoverNomeado = nom2RemoverNomeado;
+
+  /* ── Publicação de nomeações ──────────────────────────────── */
+
+  let _pubData = null;
+
+  async function _pubCarregar() {
+    try {
+      const url = `${apiBaseUrl()}/rest/v1/publicacoes?tipo=eq.nomeacoes&ano=eq.${_anoAtivo}&limit=1`;
+      const r = await fetch(url, { headers: apiHeaders() });
+      const data = r.ok ? await r.json() : [];
+      _pubData = data[0] || null;
+    } catch { _pubData = null; }
+    _pubBadge();
+  }
+
+  function _pubBadge() {
+    const el = _el('nom2-pub-badge');
+    if (!el) return;
+    if (_pubData && _pubData.status === 'publicado') {
+      el.innerHTML = `<span class="nom2-pub-chip pub-on" onclick="nomVerPublicacao()">● Publicado</span>`;
+    } else {
+      el.innerHTML = `<span class="nom2-pub-chip">◎ Rascunho</span>`;
+    }
+  }
+
+  async function nomPublicar() {
+    const ano = _anoAtivo;
+    const pubUrl = `${location.origin}${location.pathname.replace(/\/[^/]*$/, '')}/pub/`;
+
+    if (_pubData && _pubData.status === 'publicado') {
+      _pubMostrarModal(ano, _pubData.token, pubUrl, true);
+      return;
+    }
+
+    const wrap = document.createElement('div');
+    wrap.id = 'nom-pub-modal-bg';
+    wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center';
+    wrap.innerHTML = `
+      <div style="background:var(--bg2);border:1px solid var(--bd2);border-radius:12px;padding:28px 28px 20px;width:100%;max-width:400px">
+        <div style="font-size:14px;font-weight:700;color:var(--tx1);margin-bottom:6px">Publicar Nomeações ${ano}</div>
+        <div style="font-size:12px;color:var(--tx2);line-height:1.6;margin-bottom:18px">
+          Será gerado um link compartilhável com a lista de nomeações de ${ano}.<br>
+          Qualquer pessoa com o link poderá visualizar a lista, sem precisar de login.
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button onclick="document.getElementById('nom-pub-modal-bg').remove()"
+            style="padding:7px 14px;border-radius:7px;border:1px solid var(--bd2);background:transparent;color:var(--tx2);font-size:12px;cursor:pointer">
+            Cancelar
+          </button>
+          <button onclick="nomConfirmarPublicacao(${ano})"
+            style="padding:7px 14px;border-radius:7px;border:none;background:var(--sky);color:#000;font-size:12px;font-weight:600;cursor:pointer">
+            Publicar
+          </button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', e => { if (e.target === wrap) wrap.remove(); });
+  }
+
+  async function nomConfirmarPublicacao(ano) {
+    document.getElementById('nom-pub-modal-bg')?.remove();
+    const btn = _el('nom2-pub-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Publicando…'; }
+
+    try {
+      const api  = apiBaseUrl();
+      const hdrs = { ...apiHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
+      const token = crypto.randomUUID().replace(/-/g, '');
+
+      let pub;
+      if (_pubData) {
+        // re-publicar: atualiza token e data
+        const r = await fetch(`${api}/rest/v1/publicacoes?id=eq.${_pubData.id}`, {
+          method: 'PATCH', headers: hdrs,
+          body: JSON.stringify({ status: 'publicado', token, publicado_em: new Date().toISOString() }),
+        });
+        pub = r.ok ? (await r.json())[0] : null;
+      } else {
+        const r = await fetch(`${api}/rest/v1/publicacoes`, {
+          method: 'POST', headers: hdrs,
+          body: JSON.stringify({ tipo: 'nomeacoes', ano, token, status: 'publicado', publicado_em: new Date().toISOString() }),
+        });
+        pub = r.ok ? (await r.json())[0] : null;
+      }
+
+      if (!pub) throw new Error('Erro ao salvar publicação.');
+      _pubData = pub;
+      _pubBadge();
+
+      const pubUrl = `${location.origin}${location.pathname.replace(/\/[^/]*$/, '')}/pub/`;
+      _pubMostrarModal(ano, pub.token, pubUrl, false);
+    } catch (e) {
+      T('Erro ao publicar', e.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Publicar'; }
+    }
+  }
+
+  function nomVerPublicacao() {
+    if (!_pubData) return;
+    const pubUrl = `${location.origin}${location.pathname.replace(/\/[^/]*$/, '')}/pub/`;
+    _pubMostrarModal(_anoAtivo, _pubData.token, pubUrl, true);
+  }
+
+  function _pubMostrarModal(ano, token, pubUrl, jaPublicado) {
+    const link = `${pubUrl}?t=${token}`;
+    document.getElementById('nom-pub-modal-bg')?.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'nom-pub-modal-bg';
+    wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center';
+    wrap.innerHTML = `
+      <div style="background:var(--bg2);border:1px solid var(--bd2);border-radius:12px;padding:24px 24px 18px;width:100%;max-width:460px">
+        <div style="font-size:14px;font-weight:700;color:var(--tx1);margin-bottom:4px">
+          ${jaPublicado ? 'Link da publicação' : '✓ Publicado com sucesso'}
+        </div>
+        <div style="font-size:11.5px;color:var(--tx2);margin-bottom:14px">
+          Nomeações ${ano} · compartilhe este link com quem precisar
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;background:var(--bg);border:1px solid var(--bd2);border-radius:8px;padding:8px 10px;margin-bottom:16px">
+          <div style="font-size:11px;color:var(--tx2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="nom-pub-link-txt">${link}</div>
+          <button onclick="nomCopiarLink('${link}')" id="nom-pub-copy-btn"
+            style="padding:5px 10px;border-radius:6px;border:1px solid var(--bd2);background:transparent;color:var(--sky);font-size:11px;cursor:pointer;white-space:nowrap;flex-shrink:0">
+            Copiar
+          </button>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button onclick="document.getElementById('nom-pub-modal-bg').remove()"
+            style="padding:7px 14px;border-radius:7px;border:1px solid var(--bd2);background:transparent;color:var(--tx2);font-size:12px;cursor:pointer">
+            Fechar
+          </button>
+          <button onclick="window.open('${link}','_blank')"
+            style="padding:7px 14px;border-radius:7px;border:none;background:var(--sky);color:#000;font-size:12px;font-weight:600;cursor:pointer">
+            Abrir lista ↗
+          </button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', e => { if (e.target === wrap) wrap.remove(); });
+  }
+
+  function nomCopiarLink(link) {
+    navigator.clipboard.writeText(link).then(() => {
+      const btn = _el('nom-pub-copy-btn');
+      if (btn) { btn.textContent = 'Copiado!'; btn.style.color = 'var(--gr)'; setTimeout(() => { btn.textContent = 'Copiar'; btn.style.color = 'var(--sky)'; }, 2000); }
+    }).catch(() => T('Erro', 'Não foi possível copiar o link.'));
+  }
+
+  window.nomPublicar           = nomPublicar;
+  window.nomConfirmarPublicacao= nomConfirmarPublicacao;
+  window.nomVerPublicacao      = nomVerPublicacao;
+  window.nomCopiarLink         = nomCopiarLink;
 
 })();

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nomeações — IPPenha</title>
+<style>
+  :root {
+    --bg:   #0f1117;
+    --bg2:  #181b24;
+    --bd:   #2a2d3a;
+    --tx1:  #f0f1f5;
+    --tx2:  #8b8fa8;
+    --sky:  #38bdf8;
+    --gr:   #4ade80;
+    --amber:#f59e0b;
+    --rose: #f87171;
+    --violet:#a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--tx1);
+    min-height: 100vh;
+  }
+  .shell {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+  .pub-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--bd);
+  }
+  .pub-logo {
+    width: 48px; height: 48px;
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.25);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .pub-title { font-size: 22px; font-weight: 700; color: var(--tx1); line-height: 1.2; }
+  .pub-sub   { font-size: 12px; color: var(--tx2); margin-top: 3px; }
+  .pub-date  { font-size: 11px; color: var(--tx2); margin-left: auto; white-space: nowrap; }
+
+  .section { margin-bottom: 28px; }
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--tx2);
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--bd);
+    margin-bottom: 10px;
+  }
+  .orgao {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(42,45,58,0.5);
+    display: flex;
+    gap: 12px;
+  }
+  .orgao:last-child { border-bottom: none; }
+  .orgao-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tx1);
+    min-width: 200px;
+    flex-shrink: 0;
+    padding-top: 1px;
+  }
+  .orgao-pessoas {
+    font-size: 12px;
+    color: var(--tx2);
+    line-height: 1.8;
+    flex: 1;
+  }
+  .pessoa-row { display: flex; gap: 6px; align-items: baseline; }
+  .pessoa-nivel {
+    font-size: 10px;
+    color: var(--sky);
+    background: rgba(56,189,248,0.1);
+    border-radius: 4px;
+    padding: 1px 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .pessoa-nivel.sup  { color: var(--violet); background: rgba(167,139,250,0.1); }
+  .pessoa-nivel.cons { color: var(--amber);  background: rgba(245,158,11,0.1); }
+  .pessoa-nivel.gov  { color: var(--gr);     background: rgba(74,222,128,0.1); }
+  .pessoa-nome { color: var(--tx1); font-size: 12px; }
+
+  .state-box {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 50vh; gap: 12px;
+  }
+  .state-icon { font-size: 40px; }
+  .state-title { font-size: 16px; font-weight: 600; color: var(--tx1); }
+  .state-sub   { font-size: 12px; color: var(--tx2); text-align: center; max-width: 320px; }
+  .spinner {
+    width: 32px; height: 32px; border: 3px solid var(--bd);
+    border-top-color: var(--sky); border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 540px) {
+    .orgao { flex-direction: column; gap: 4px; }
+    .orgao-name { min-width: unset; }
+  }
+</style>
+</head>
+<body>
+<div class="shell" id="app">
+  <div class="state-box"><div class="spinner"></div></div>
+</div>
+<script>
+const SB_URL = "https://erhwryfzpycahgsohhbh.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVyaHdyeWZ6cHljYWhnc29oaGJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyNjg2MTUsImV4cCI6MjA5MTg0NDYxNX0.T0hp90Bmufj6a3oUPq1vYcLiGx9YjyMaZiE38S0e3_8";
+const HDR = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` };
+
+const NIVEL_LABEL = {
+  supervisor:      ["Supervisor", "sup"],
+  coordenador:     ["Coordenador", ""],
+  lider_area:      ["Líder", ""],
+  presidente:      ["Presidente", "gov"],
+  vice_presidente: ["Vice-presidente", "gov"],
+  secretario:      ["Secretário", "gov"],
+  tesoureiro:      ["Tesoureiro", "gov"],
+  conselheiro:     ["Conselheiro", "cons"],
+  membro:          ["Membro", ""],
+};
+
+const TIPO_ORDER = ["congregacao", "comissao", "sociedade", "ministerio"];
+const TIPO_LABEL = {
+  ministerio: "Ministérios",
+  sociedade:  "Sociedades",
+  congregacao:"Congregações",
+  comissao:   "Comissões",
+};
+
+function q(path) {
+  return fetch(`${SB_URL}/rest/v1/${path}`, { headers: HDR }).then(r => r.ok ? r.json() : []);
+}
+
+async function main() {
+  const app = document.getElementById("app");
+  const params = new URLSearchParams(location.search);
+  const token = params.get("t");
+
+  if (!token) { renderError("Link inválido", "O link não contém um token de publicação."); return; }
+
+  // Load publication record (anon can read status='publicado')
+  const pubs = await q(`publicacoes?token=eq.${token}&status=eq.publicado&limit=1`);
+  if (!pubs || !pubs.length) {
+    renderError("Lista não disponível", "Este link ainda não foi publicado ou não existe.");
+    return;
+  }
+  const pub = pubs[0];
+  const ano = pub.ano;
+
+  // Load all nomeados for this year
+  const rows = await q(`nomeados?ano=eq.${ano}&status=eq.ativo&order=orgao_tipo,orgao,nivel&limit=2000`);
+  if (!rows || !rows.length) {
+    renderError("Sem dados", `Nenhuma nomeação encontrada para ${ano}.`);
+    return;
+  }
+
+  // Group by tipo → orgão → pessoas
+  const grupos = {};
+  for (const r of rows) {
+    const tipo = r.orgao_tipo || "ministerio";
+    const orgao = r.orgao || "—";
+    if (!grupos[tipo]) grupos[tipo] = {};
+    if (!grupos[tipo][orgao]) grupos[tipo][orgao] = [];
+    if (r.nome) grupos[tipo][orgao].push(r);
+  }
+
+  // Sort people within each orgão: supervisor first, then coordenador, then others
+  const nivelOrder = ["supervisor","coordenador","lider_area","presidente","vice_presidente","secretario","tesoureiro","conselheiro","membro"];
+  for (const tipo of Object.keys(grupos)) {
+    for (const orgao of Object.keys(grupos[tipo])) {
+      grupos[tipo][orgao].sort((a, b) => {
+        const ia = nivelOrder.indexOf(a.nivel || "membro");
+        const ib = nivelOrder.indexOf(b.nivel || "membro");
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+    }
+  }
+
+  const pubDate = pub.publicado_em
+    ? new Date(pub.publicado_em).toLocaleDateString("pt-BR", { day:"2-digit", month:"long", year:"numeric" })
+    : "";
+
+  let html = `
+    <div class="pub-header">
+      <div class="pub-logo">⛪</div>
+      <div>
+        <div class="pub-title">${pub.titulo || `Nomeações ${ano}`}</div>
+        <div class="pub-sub">Igreja Presbiteriana da Penha · Exercício ${ano}</div>
+      </div>
+      ${pubDate ? `<div class="pub-date">Publicado em<br>${pubDate}</div>` : ""}
+    </div>`;
+
+  for (const tipo of TIPO_ORDER) {
+    if (!grupos[tipo]) continue;
+    const orgaos = Object.keys(grupos[tipo]).sort((a,b) => a.localeCompare(b, "pt-BR"));
+    html += `<div class="section"><div class="section-title">${TIPO_LABEL[tipo] || tipo}</div>`;
+    for (const orgao of orgaos) {
+      const pessoas = grupos[tipo][orgao];
+      html += `<div class="orgao">
+        <div class="orgao-name">${escHtml(orgao)}</div>
+        <div class="orgao-pessoas">`;
+      for (const p of pessoas) {
+        const [lbl, cls] = NIVEL_LABEL[p.nivel] || ["Membro", ""];
+        html += `<div class="pessoa-row">
+          <span class="pessoa-nivel ${cls}">${lbl}</span>
+          <span class="pessoa-nome">${escHtml(nomePropio(p.nome))}</span>
+        </div>`;
+      }
+      html += `</div></div>`;
+    }
+    html += `</div>`;
+  }
+
+  // PGs (suborgao-based, dentro de Pequenos Grupos)
+  const pgRows = rows.filter(r => r.orgao === "Pequenos Grupos" && r.suborgao);
+  if (pgRows.length) {
+    const pgsGrupo = {};
+    for (const r of pgRows) {
+      if (!pgsGrupo[r.suborgao]) pgsGrupo[r.suborgao] = [];
+      if (r.nome) pgsGrupo[r.suborgao].push(r);
+    }
+    const pgsNomes = Object.keys(pgsGrupo).sort((a,b) => a.localeCompare(b,"pt-BR"));
+    html += `<div class="section"><div class="section-title">Pequenos Grupos</div>`;
+    for (const pg of pgsNomes) {
+      const pessoas = pgsGrupo[pg].sort((a,b) => {
+        const nivelOrder = ["supervisor","coordenador","lider_area","membro"];
+        return (nivelOrder.indexOf(a.nivel||"membro")||99) - (nivelOrder.indexOf(b.nivel||"membro")||99);
+      });
+      html += `<div class="orgao">
+        <div class="orgao-name">${escHtml(pg)}</div>
+        <div class="orgao-pessoas">`;
+      for (const p of pessoas) {
+        const [lbl, cls] = NIVEL_LABEL[p.nivel] || ["Membro", ""];
+        html += `<div class="pessoa-row">
+          <span class="pessoa-nivel ${cls}">${lbl}</span>
+          <span class="pessoa-nome">${escHtml(nomePropio(p.nome))}</span>
+        </div>`;
+      }
+      html += `</div></div>`;
+    }
+    html += `</div>`;
+  }
+
+  app.innerHTML = html;
+}
+
+function nomePropio(s) {
+  if (!s) return "";
+  const skip = new Set(["de","da","do","dos","das","e","a","o"]);
+  return s.toLowerCase().replace(/\b\w+/g, (w,i) => (!i || !skip.has(w)) ? w[0].toUpperCase()+w.slice(1) : w);
+}
+function escHtml(s) {
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function renderError(title, sub) {
+  document.getElementById("app").innerHTML = `
+    <div class="state-box">
+      <div class="state-icon">🔒</div>
+      <div class="state-title">${title}</div>
+      <div class="state-sub">${sub}</div>
+    </div>`;
+}
+
+main().catch(() => renderError("Erro", "Não foi possível carregar a lista."));
+</script>
+</body>
+</html>
