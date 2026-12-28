@@ -2102,9 +2102,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     _renderNomeacoes();
   }
 
-  function nom2EditarOrgao(orgaoNome, novoMembro) {
-    const pessoas = _rows.filter(r => (r.orgao || '').trim() === orgaoNome.trim());
-
+  function nom2EditarOrgao(orgaoNome) {
     let modal = document.getElementById('nom2-orgao-modal');
     if (modal) modal.remove();
     modal = document.createElement('div');
@@ -2112,45 +2110,92 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px';
     modal.onclick = e => { if (e.target === modal) modal.remove(); };
 
-    const linhas = pessoas.map(p => {
-      const cargo = p.cargo || p.funcao_lider || p.nivel || '—';
-      const nome  = nomePropio(p.nome) || p.nome || '—';
-      return `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--bd1)">
-        <div style="flex:1;min-width:0">
-          <div style="font-size:12px;font-weight:600;color:var(--tx1)">${escapeHtml(nome)}</div>
-          <div style="font-size:10.5px;color:var(--tx3)">${escapeHtml(cargo)}</div>
-        </div>
-        <button onclick="document.getElementById('nom2-orgao-modal').remove();nomEditarRegistro('${p.id}')"
-          style="background:none;border:1px solid var(--bd2);border-radius:5px;padding:4px 8px;font-size:10.5px;color:var(--tx2);cursor:pointer">
-          Editar
-        </button>
-        <button onclick="nom2RemoverNomeado('${p.id}',this,'${escapeHtml(orgaoNome).replace(/'/g,"\\'")}')"
-          style="background:none;border:1px solid rgba(208,104,104,0.4);border-radius:5px;padding:4px 8px;font-size:10.5px;color:var(--rose);cursor:pointer">
-          Remover
-        </button>
-      </div>`;
-    }).join('') || `<div style="padding:20px;text-align:center;color:var(--tx3);font-size:12px">Nenhum membro neste ano</div>`;
+    const fld = `width:100%;background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:11.5px;padding:8px 10px;outline:none;box-sizing:border-box`;
 
     modal.innerHTML = `
-      <div style="background:var(--bg-card);border-radius:10px;width:100%;max-width:540px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.35)">
-        <div style="padding:14px 16px;border-bottom:1px solid var(--bd1);display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
-          <div>
-            <div style="font-size:14px;font-weight:700;color:var(--tx1)">${escapeHtml(orgaoNome)}</div>
-            <div style="font-size:10.5px;color:var(--tx3);margin-top:2px">${pessoas.length} membro${pessoas.length !== 1 ? 's' : ''} — ${_anoAtivo}</div>
-          </div>
+      <div style="background:var(--bg-card);border-radius:10px;width:100%;max-width:400px;box-shadow:0 8px 32px rgba(0,0,0,.35)">
+        <div style="padding:14px 16px;border-bottom:1px solid var(--bd1);display:flex;align-items:center;justify-content:space-between">
+          <div style="font-size:13px;font-weight:700;color:var(--tx1)">Adicionar membro — ${escapeHtml(orgaoNome)}</div>
           <button onclick="document.getElementById('nom2-orgao-modal').remove()" style="background:none;border:none;font-size:18px;color:var(--tx3);cursor:pointer">✕</button>
         </div>
-        <div style="overflow-y:auto;flex:1">${linhas}</div>
-        <div style="padding:12px 16px;border-top:1px solid var(--bd1);display:flex;justify-content:flex-end;flex-shrink:0">
-          <button onclick="document.getElementById('nom2-orgao-modal').remove();nomNovoRegistro()"
-            style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer">
-            + Novo membro
+        <div style="padding:16px;display:flex;flex-direction:column;gap:14px">
+          <div style="position:relative">
+            <label style="display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);margin-bottom:4px">Nome da pessoa <span style="color:var(--rose)">*</span></label>
+            <input id="nm2-f-nome" type="text" placeholder="Buscar por nome…" autocomplete="off"
+              oninput="nomBuscarPessoa(this.value,'nm2-f-nome')"
+              style="${fld}">
+            <input type="hidden" id="nm2-f-pid">
+            <div id="nm2-f-nome-list" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg-card);border:1px solid var(--bd2);border-radius:6px;z-index:10;max-height:180px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.2)"></div>
+          </div>
+          <div>
+            <label style="display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);margin-bottom:4px">Função <span style="color:var(--rose)">*</span></label>
+            <select id="nm2-f-funcao" style="${fld}">
+              <option value="">— Selecione —</option>
+              <option value="supervisor">Supervisor</option>
+              <option value="coordenador">Coordenador</option>
+              <option value="conselheiro">Conselheiro</option>
+              <option value="lider_area">Líder de Área</option>
+              <option value="membro">Membro</option>
+            </select>
+          </div>
+        </div>
+        <div style="padding:12px 16px;border-top:1px solid var(--bd1);display:flex;justify-content:flex-end;gap:8px">
+          <button onclick="document.getElementById('nom2-orgao-modal').remove()"
+            style="background:none;border:1px solid var(--bd2);border-radius:6px;padding:7px 14px;font-size:12px;color:var(--tx2);cursor:pointer">
+            Cancelar
+          </button>
+          <button id="nm2-btn-salvar" onclick="nom2SalvarMembro('${escapeHtml(orgaoNome).replace(/'/g,"\\'")}')"
+            style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer">
+            Salvar
           </button>
         </div>
       </div>`;
 
     document.body.appendChild(modal);
-    if (novoMembro) { modal.remove(); nomNovoRegistro(); }
+    setTimeout(() => _el('nm2-f-nome')?.focus(), 50);
+  }
+
+  async function nom2SalvarMembro(orgaoNome) {
+    const nome   = (_el('nm2-f-nome')   || {}).value?.trim();
+    const funcao = (_el('nm2-f-funcao') || {}).value;
+    const pid    = (_el('nm2-f-pid')    || {}).value || null;
+
+    if (!nome)   { T('Campo obrigatório', 'Informe o nome da pessoa.');  return; }
+    if (!funcao) { T('Campo obrigatório', 'Selecione a função.');        return; }
+
+    const isMembro = funcao === 'membro';
+    const payload = {
+      nome,
+      pessoa_id:     pid || undefined,
+      ano:           _anoAtivo,
+      nivel:         funcao,
+      tipo_nomeacao: isMembro ? 'membro' : 'lider',
+      funcao_lider:  isMembro ? undefined : funcao,
+      tipo_membro:   isMembro ? 'ministerio' : undefined,
+      orgao_tipo:    'ministerio',
+      orgao:         orgaoNome,
+      area:          orgaoNome,
+      status:        'ativo',
+    };
+    Object.keys(payload).forEach(k => { if (payload[k] === undefined) delete payload[k]; });
+
+    const btn = _el('nm2-btn-salvar');
+    if (btn) { btn.disabled = true; btn.textContent = 'Salvando…'; }
+
+    try {
+      const r = await fetch(`${apiBaseUrl()}/rest/v1/nomeados`, {
+        method:  'POST',
+        headers: { ...apiHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+        body:    JSON.stringify(payload),
+      });
+      if (!r.ok) throw new Error(await r.text());
+      document.getElementById('nom2-orgao-modal')?.remove();
+      T('Membro adicionado', `${nome} adicionado a ${orgaoNome}.`);
+      carregarNomeados();
+    } catch (e) {
+      T('Erro ao salvar', e.message);
+      if (btn) { btn.disabled = false; btn.textContent = 'Salvar'; }
+    }
   }
 
   function nom2Buscar(v) {
@@ -2206,6 +2251,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   window.nom2Pag           = nom2Pag;
   window.nom2AbrirOrgao    = nom2AbrirOrgao;
   window.nom2EditarOrgao   = nom2EditarOrgao;
+  window.nom2SalvarMembro  = nom2SalvarMembro;
   window.nom2RemoverNomeado= nom2RemoverNomeado;
 
 })();
