@@ -1998,7 +1998,8 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
       const coordNm = coord ? (nomePropio(coord.nome) || '—') : '—';
       const cnt = g.pessoas.length;
       const orgEsc = escapeHtml(g.nome);
-      return `<tr class="nom2-tr" onclick="nom2AbrirOrgao('${orgEsc.replace(/'/g,"\\'")}')">
+      const orgQ = orgEsc.replace(/'/g,"\\'");
+      return `<tr class="nom2-tr" onclick="nom2EditarOrgao('${orgQ}')">
         <td class="nom2-td nom2-td-min">
           <span class="nom2-org-ic">${_nom2Inicial(g.nome)}</span>
           <span class="nom2-org-nome">${orgEsc}</span>
@@ -2013,10 +2014,10 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
         </td>
         <td class="nom2-td"><span class="nom2-badge-ativo">Ativo</span></td>
         <td class="nom2-td nom2-td-ac">
-          <button class="nom2-ac-btn" title="Ver nomeados" onclick="event.stopPropagation();nom2AbrirOrgao('${orgEsc.replace(/'/g,"\\'")}')">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <button class="nom2-ac-btn" title="Editar membros" onclick="event.stopPropagation();nom2EditarOrgao('${orgQ}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
-          <button class="nom2-ac-btn" title="Novo integrante" onclick="event.stopPropagation();nomNovoRegistro()">
+          <button class="nom2-ac-btn" title="Novo integrante" onclick="event.stopPropagation();nom2EditarOrgao('${orgQ}',true)">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
         </td>
@@ -2101,6 +2102,57 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     _renderNomeacoes();
   }
 
+  function nom2EditarOrgao(orgaoNome, novoMembro) {
+    const pessoas = _rows.filter(r => (r.orgao || '').trim() === orgaoNome.trim());
+
+    let modal = document.getElementById('nom2-orgao-modal');
+    if (modal) modal.remove();
+    modal = document.createElement('div');
+    modal.id = 'nom2-orgao-modal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px';
+    modal.onclick = e => { if (e.target === modal) modal.remove(); };
+
+    const linhas = pessoas.map(p => {
+      const cargo = p.cargo || p.funcao_lider || p.nivel || '—';
+      const nome  = nomePropio(p.nome) || p.nome || '—';
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--bd1)">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12px;font-weight:600;color:var(--tx1)">${escapeHtml(nome)}</div>
+          <div style="font-size:10.5px;color:var(--tx3)">${escapeHtml(cargo)}</div>
+        </div>
+        <button onclick="document.getElementById('nom2-orgao-modal').remove();nomEditarRegistro('${p.id}')"
+          style="background:none;border:1px solid var(--bd2);border-radius:5px;padding:4px 8px;font-size:10.5px;color:var(--tx2);cursor:pointer">
+          Editar
+        </button>
+        <button onclick="nom2RemoverNomeado('${p.id}',this,'${escapeHtml(orgaoNome).replace(/'/g,"\\'")}')"
+          style="background:none;border:1px solid rgba(208,104,104,0.4);border-radius:5px;padding:4px 8px;font-size:10.5px;color:var(--rose);cursor:pointer">
+          Remover
+        </button>
+      </div>`;
+    }).join('') || `<div style="padding:20px;text-align:center;color:var(--tx3);font-size:12px">Nenhum membro neste ano</div>`;
+
+    modal.innerHTML = `
+      <div style="background:var(--bg-card);border-radius:10px;width:100%;max-width:540px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.35)">
+        <div style="padding:14px 16px;border-bottom:1px solid var(--bd1);display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--tx1)">${escapeHtml(orgaoNome)}</div>
+            <div style="font-size:10.5px;color:var(--tx3);margin-top:2px">${pessoas.length} membro${pessoas.length !== 1 ? 's' : ''} — ${_anoAtivo}</div>
+          </div>
+          <button onclick="document.getElementById('nom2-orgao-modal').remove()" style="background:none;border:none;font-size:18px;color:var(--tx3);cursor:pointer">✕</button>
+        </div>
+        <div style="overflow-y:auto;flex:1">${linhas}</div>
+        <div style="padding:12px 16px;border-top:1px solid var(--bd1);display:flex;justify-content:flex-end;flex-shrink:0">
+          <button onclick="document.getElementById('nom2-orgao-modal').remove();nomNovoRegistro()"
+            style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer">
+            + Novo membro
+          </button>
+        </div>
+      </div>`;
+
+    document.body.appendChild(modal);
+    if (novoMembro) { modal.remove(); nomNovoRegistro(); }
+  }
+
   function nom2Buscar(v) {
     _nom2Busca = (v || '').trim();
     _nom2Pag   = 1;
@@ -2129,11 +2181,31 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  window.nomTab2         = nomTab2;
-  window.nom2Buscar      = nom2Buscar;
-  window.nom2Filtrar     = nom2Filtrar;
+  async function nom2RemoverNomeado(id, btn, orgaoNome) {
+    if (!confirm('Remover este membro do ministério?')) return;
+    btn.disabled = true; btn.textContent = '…';
+    const r = await fetch(`${apiBaseUrl()}/rest/v1/nomeados?id=eq.${id}`, {
+      method: 'PATCH',
+      headers: { ...apiHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deleted_at: new Date().toISOString() }),
+    });
+    if (r.ok) {
+      _rows = _rows.filter(x => String(x.id) !== String(id));
+      btn.closest('div[style]').remove();
+      carregarNomeados();
+    } else {
+      btn.disabled = false; btn.textContent = 'Remover';
+      T('Erro', 'Não foi possível remover o registro.');
+    }
+  }
+
+  window.nomTab2           = nomTab2;
+  window.nom2Buscar        = nom2Buscar;
+  window.nom2Filtrar       = nom2Filtrar;
   window.nom2LimparFiltros = nom2LimparFiltros;
-  window.nom2Pag         = nom2Pag;
-  window.nom2AbrirOrgao  = nom2AbrirOrgao;
+  window.nom2Pag           = nom2Pag;
+  window.nom2AbrirOrgao    = nom2AbrirOrgao;
+  window.nom2EditarOrgao   = nom2EditarOrgao;
+  window.nom2RemoverNomeado= nom2RemoverNomeado;
 
 })();
