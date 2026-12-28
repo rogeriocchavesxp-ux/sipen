@@ -384,18 +384,31 @@
   <!-- ════ CONSELHO ORDENADOS ══════════════ -->
 
   <div class="view" id="v-conselho-ordenados">
-    <div class="hero">
-      <div class="hero-ic" style="background:var(--skybg);border-color:rgba(88,152,212,0.25);color:var(--sky)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="8" x2="22" y2="8"/></svg></div>
-      <div><div class="hero-lbl">Liderança</div><div class="hero-ttl">Ordenados</div><div class="hero-dsc">Oficiais ordenados da igreja com tratamento distinto de funções temporárias, histórico de ordenação, situação atual e mandatos.</div></div>
-      <div class="hero-act"><button class="tbt pri" onclick="oficialNovoRegistro()">+ Novo Oficial</button></div>
+
+    <div class="nom2-hdr ct">
+      <div>
+        <div class="nom2-hdr-title">Ordenados</div>
+        <div class="nom2-hdr-sub">Oficiais ordenados com histórico de ordenação, situação atual e mandatos.</div>
+      </div>
     </div>
-    <div class="bnav" style="--mc:var(--sky)">
-      <div class="bni" onclick="go('conselho-relatorio')">Por Ministério</div>
-      <div class="bni" onclick="go('conselho-nomeados')">Nomeados</div>
-      <div class="bni on" onclick="go('conselho-ordenados')">Ordenados</div>
-      <div class="bni" onclick="go('conselho-seminaristas')">Seminaristas</div>
+
+    <div class="nom2-actions-row ct">
+      <button class="nom2-btn-pri" onclick="oficialNovoRegistro()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Novo Oficial
+      </button>
     </div>
-    <div class="ct">
+
+    <div class="nom2-tabs-wrap ct">
+      <div class="nom2-tabs">
+        <div class="nom2-tab"     onclick="go('conselho-relatorio')">Por Ministério</div>
+        <div class="nom2-tab"     onclick="go('conselho-nomeados')">Nomeações</div>
+        <div class="nom2-tab on"  onclick="go('conselho-ordenados')">Ordenados</div>
+        <div class="nom2-tab"     onclick="go('conselho-seminaristas')">Seminaristas</div>
+      </div>
+    </div>
+
+    <div class="ct" style="padding-top:16px">
       <div class="alr alr-w"><div class="alr-i">⚠</div><div><strong>Regra crítica:</strong> Ordenado é ofício permanente. Não se confunde com nomeação temporária. O sistema mantém registros separados para ofício e função designada. Supervisor deve ser sempre um ordenado.</div></div>
       <div class="kpis c4">
         <div class="kpi"><div class="kpi-ico" style="background:rgba(74,156,245,0.15);color:var(--sky)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="kpi-body"><div class="kpi-lbl">Ordenados ativos</div><div class="kpi-val" id="ord-kpi-total">—</div><div class="kpi-d nu" id="ord-kpi-detalhe">carregando…</div></div></div>
@@ -437,18 +450,31 @@
   <!-- ════ CONSELHO SEMINARISTAS ══════════ -->
 
   <div class="view" id="v-conselho-seminaristas">
-    <div class="hero">
-      <div class="hero-ic" style="background:var(--skybg);border-color:rgba(88,152,212,0.25);color:var(--sky)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
-      <div><div class="hero-lbl">Liderança</div><div class="hero-ttl">Seminaristas</div><div class="hero-dsc">Membros em formação teológica vinculados à IPPenha — acompanhamento de estágio, progresso acadêmico e integração ao ministério.</div></div>
-      <div class="hero-act"><button class="tbt pri" onclick="T('Novo seminarista','Registro de membro em formação teológica')">+ Novo Seminarista</button></div>
+
+    <div class="nom2-hdr ct">
+      <div>
+        <div class="nom2-hdr-title">Seminaristas</div>
+        <div class="nom2-hdr-sub">Membros em formação teológica — estágio, progresso acadêmico e integração ao ministério.</div>
+      </div>
     </div>
-    <div class="bnav" style="--mc:var(--sky)">
-      <div class="bni" onclick="go('conselho-relatorio')">Por Ministério</div>
-      <div class="bni" onclick="go('conselho-nomeados')">Nomeados</div>
-      <div class="bni" onclick="go('conselho-ordenados')">Ordenados</div>
-      <div class="bni on" onclick="go('conselho-seminaristas')">Seminaristas</div>
+
+    <div class="nom2-actions-row ct">
+      <button class="nom2-btn-pri" onclick="T('Novo seminarista','Registro de membro em formação teológica')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Novo Seminarista
+      </button>
     </div>
-    <div class="ct">
+
+    <div class="nom2-tabs-wrap ct">
+      <div class="nom2-tabs">
+        <div class="nom2-tab"     onclick="go('conselho-relatorio')">Por Ministério</div>
+        <div class="nom2-tab"     onclick="go('conselho-nomeados')">Nomeações</div>
+        <div class="nom2-tab"     onclick="go('conselho-ordenados')">Ordenados</div>
+        <div class="nom2-tab on"  onclick="go('conselho-seminaristas')">Seminaristas</div>
+      </div>
+    </div>
+
+    <div class="ct" style="padding-top:16px">
       <div class="alr alr-w"><div class="alr-i">ℹ</div><div><strong>Nota:</strong> Seminaristas são membros em formação. Não são ordenados nem nomeados para funções de governo. Sua atuação prática deve ser supervisionada por um pastor ordenado.</div></div>
       <div class="kpis c4">
         <div class="kpi"><div class="kpi-ico" style="background:rgba(74,156,245,0.15);color:var(--sky)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div><div class="kpi-body"><div class="kpi-lbl">Seminaristas ativos</div><div class="kpi-val" id="sem-kpi-total">—</div><div class="kpi-d nu">em formação teológica</div></div></div>
@@ -730,38 +756,54 @@
   <!-- ════ RELATÓRIO DE LIDERANÇA ═════════════ -->
 
   <div class="view" id="v-conselho-relatorio">
-    <div class="hero">
-      <div class="hero-ic" style="background:var(--skybg);border-color:rgba(88,152,212,0.25);color:var(--sky)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+
+    <!-- Cabeçalho -->
+    <div class="nom2-hdr ct">
       <div>
-        <div class="hero-lbl">Liderança</div>
-        <div class="hero-ttl">Por Ministério</div>
-        <div class="hero-dsc">Visão consolidada de ordenados e nomeados, agrupados por ministério e órgão</div>
-      </div>
-      <div class="hero-act">
-        <button class="tbt" onclick="relLidImprimir()">⎙ Imprimir</button>
+        <div class="nom2-hdr-title">Por Ministério</div>
+        <div class="nom2-hdr-sub">Visão consolidada de ordenados e nomeados agrupados por órgão.</div>
       </div>
     </div>
-    <div class="bnav" style="--mc:var(--sky)">
-      <div class="bni on" onclick="go('conselho-relatorio')">Por Ministério</div>
-      <div class="bni" onclick="go('conselho-nomeados')">Nomeados</div>
-      <div class="bni" onclick="go('conselho-ordenados')">Ordenados</div>
-      <div class="bni" onclick="go('conselho-seminaristas')">Seminaristas</div>
+
+    <!-- Ações -->
+    <div class="nom2-actions-row ct">
+      <button class="nom2-btn-sec" onclick="relLidImprimir()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Imprimir
+      </button>
+      <button class="nom2-btn-sec" onclick="relLidExpandirTodos(true)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        Expandir tudo
+      </button>
+      <button class="nom2-btn-sec" onclick="relLidExpandirTodos(false)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+        Recolher tudo
+      </button>
     </div>
-    <div class="ct">
-      <!-- Filtros -->
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px">
-        <select id="rel-lid-ano" onchange="relLidFiltrarAno(this.value)" title="Ano de nomeação (afeta só a seção Nomeados)" style="background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:12px;padding:5px 10px;cursor:pointer;outline:none">
+
+    <!-- Abas (compartilhadas com Nomeados/Ordenados/Seminaristas) -->
+    <div class="nom2-tabs-wrap ct">
+      <div class="nom2-tabs">
+        <div class="nom2-tab on"  onclick="go('conselho-relatorio')">Por Ministério</div>
+        <div class="nom2-tab"     onclick="go('conselho-nomeados')">Nomeações</div>
+        <div class="nom2-tab"     onclick="go('conselho-ordenados')">Ordenados</div>
+        <div class="nom2-tab"     onclick="go('conselho-seminaristas')">Seminaristas</div>
+      </div>
+    </div>
+
+    <!-- Filtros + conteúdo -->
+    <div class="ct" style="padding-top:16px">
+      <div class="nom2-filters" style="margin-bottom:16px">
+        <div class="nom2-fil-search-wrap" style="max-width:260px">
+          <svg class="nom2-fil-search-ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" class="nom2-fil-search" placeholder="Buscar por nome…" oninput="relLidBuscar(this.value)">
+        </div>
+        <select id="rel-lid-ano" onchange="relLidFiltrarAno(this.value)" class="nom2-fil-sel" title="Ano de nomeação">
           <option>2026</option>
         </select>
-        <select id="rel-lid-org" onchange="relLidFiltrarOrg(this.value)" style="background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:12px;padding:5px 10px;cursor:pointer;outline:none;max-width:260px">
+        <select id="rel-lid-org" onchange="relLidFiltrarOrg(this.value)" class="nom2-fil-sel" style="max-width:220px">
           <option value="">Todos os órgãos</option>
         </select>
-        <input type="search" placeholder="Buscar por nome…" oninput="relLidBuscar(this.value)"
-          style="background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;color:var(--tx1);font-size:12px;padding:5px 10px;outline:none;flex:1;min-width:160px;max-width:280px">
-        <div style="display:flex;gap:4px;margin-left:auto">
-          <button class="tbt" onclick="relLidExpandirTodos(true)" title="Expandir todas as seções">↓ Expandir</button>
-          <button class="tbt" onclick="relLidExpandirTodos(false)" title="Recolher todas as seções">↑ Recolher</button>
-        </div>
       </div>
 
       <div id="rel-lid-ct">

@@ -78,7 +78,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     }).join(' ');
   }
 
-  const _STATUS_SKIP = new Set(['confirmado','confirmada','pendente','ativo','ativa','inativo','inativa','indicado','indicada','cancelado','cancelada','aprovado','aprovada']);
+  const _STATUS_SKIP = new Set(['confirmado','confirmada','pendente','ativo','ativa','inativo','inativa','indicado','indicada','cancelado','cancelada','aprovado','aprovada','_confirmado_','_confirmada_','_pendente_','_ativo_','_ativa_','_inativo_','_inativa_']);
   const _PREFIX_RE  = /^\s*(Pb\.?|Pr\.?|Rev\.?|Sem\.?|Dr\.?|Ev\.?)\s+/i;
 
   function _nomePessoa(r) {
