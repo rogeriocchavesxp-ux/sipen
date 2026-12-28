@@ -78,9 +78,13 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     }).join(' ');
   }
 
+  const _STATUS_SKIP = new Set(['confirmado','confirmada','pendente','ativo','ativa','inativo','inativa','indicado','indicada','cancelado','cancelada','aprovado','aprovada']);
+  const _PREFIX_RE  = /^\s*(Pb\.?|Pr\.?|Rev\.?|Sem\.?|Dr\.?|Ev\.?)\s+/i;
+
   function _nomePessoa(r) {
-    const raw = r.pessoas?.nome || r.nome || '—';
-    return _toTitleCase(raw);
+    const raw = (r.pessoas?.nome || r.nome || '—').trim();
+    if (raw === '—' || _STATUS_SKIP.has(raw.toLowerCase())) return '—';
+    return _toTitleCase(raw.replace(_PREFIX_RE, ''));
   }
 
   function _capitalize(s) {
@@ -161,6 +165,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     sel.innerHTML = todos.map(a =>
       `<option value="${a}" ${a === cur ? 'selected' : ''}>${a}</option>`
     ).join('');
+    sel.value = String(cur);
   }
 
   /* ── Filtro de órgãos ─────────────────────────────────────── */
@@ -261,6 +266,11 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
           <span class="rel-secao-chev" style="${_ordOpen ? 'transform:rotate(90deg)' : ''}">›</span>
         </div>
         <div class="rel-sec-body"${_ordOpen ? '' : ' hidden'}>
+          <div class="rel-dot-legend">
+            <span class="rel-dot-legend-item"><i class="rel-dot-legend-dot" style="background:var(--violet)"></i>Pastores</span>
+            <span class="rel-dot-legend-item"><i class="rel-dot-legend-dot" style="background:var(--sky)"></i>Presbíteros</span>
+            <span class="rel-dot-legend-item"><i class="rel-dot-legend-dot" style="background:var(--amber)"></i>Diáconos</span>
+          </div>
           <div class="rel-ordenados-grid">
             ${_cardCargo('pastor',     'Pastores')}
             ${_cardCargo('presbitero', 'Presbíteros')}
@@ -349,27 +359,30 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
             subHtmls.push(`
               <div class="rel-lideranca-blk">
                 ${liderRows}
-                ${membroItems ? `<div class="rel-membros-wrap">${membroItems}</div>` : ''}
+                ${membroItems ? `<div class="rel-membros-wrap"><span class="rel-membros-label">Equipe</span>${membroItems}</div>` : ''}
               </div>`);
           } else {
             subHtmls.push(`
               <div class="rel-sub-blk">
                 <div class="rel-sub-nome">${subNome}</div>
                 ${liderRows}
-                ${membroItems ? `<div class="rel-membros-wrap">${membroItems}</div>` : ''}
+                ${membroItems ? `<div class="rel-membros-wrap"><span class="rel-membros-label">Equipe</span>${membroItems}</div>` : ''}
               </div>`);
           }
         }
 
         const _cid  = _cardSlug(orgNome);
+        // During search: skip cards with no matching results
+        if (_busca && !totalDedup) continue;
         const _open = _busca ? totalDedup > 0 : (_cardExpanded[_cid] !== false);
         const bodyContent = subHtmls.join('') ||
           `<div class="rel-vazio">Sem nomeações</div>`;
+        const _countLabel = totalDedup ? `${totalDedup} nomeado${totalDedup !== 1 ? 's' : ''}` : '';
         blocos.push(`
           <div class="rel-min-card${_open ? ' rel-min-open' : ''}" id="${_cid}" data-orgao="${orgNome.replace(/"/g,'&quot;')}" data-tipo="${tipo}">
             <div class="rel-min-hdr" onclick="relLidToggleCard('${_ea(_cid)}')">
               <span class="rel-min-nome">${orgNome}</span>
-              <span class="rel-min-count">${totalDedup || ''}</span>
+              <span class="rel-min-count">${_countLabel}</span>
               <button class="rel-min-edit-btn" onclick="event.stopPropagation();relLidEditCard('${_ea(_cid)}')" title="Editar">Editar</button>
               <span class="rel-min-chevron">›</span>
             </div>
@@ -378,6 +391,9 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
           </div>`);
         totalSecaoDedup += totalDedup;
       }
+
+      // Skip empty sections (e.g. all cards filtered out during search)
+      if (!blocos.length) continue;
 
       const _sid  = `rel-sec-${tipo}`;
       const _sOpen = _secColState[_sid] !== false;

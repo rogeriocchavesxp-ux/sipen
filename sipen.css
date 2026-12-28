@@ -2946,9 +2946,12 @@ body.modo-mobile .mob-bnav {
   border-radius: 5px;
   flex-shrink: 0;
   line-height: 1;
-  transition: color .15s, background .15s, border-color .15s;
+  opacity: 0;
+  transition: color .15s, background .15s, border-color .15s, opacity .15s;
 }
 
+.rel-min-card:hover .rel-min-edit-btn,
+.rel-min-editing .rel-min-edit-btn { opacity: 1; }
 .rel-min-edit-btn:hover { background: var(--bg-hover); color: var(--sky); border-color: var(--sky); }
 
 .rel-min-body {
@@ -3003,7 +3006,7 @@ body.modo-mobile .mob-bnav {
 .rel-sub-nome {
   font-size: 10px;
   font-weight: 700;
-  color: var(--sky);
+  color: var(--tx3);
   text-transform: uppercase;
   letter-spacing: .06em;
   margin-bottom: 5px;
@@ -3016,6 +3019,40 @@ body.modo-mobile .mob-bnav {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
+}
+
+.rel-membros-label {
+  display: block;
+  width: 100%;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--tx3);
+  margin-bottom: 4px;
+}
+
+.rel-dot-legend {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+
+.rel-dot-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--tx3);
+}
+
+.rel-dot-legend-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .rel-membro-chip {
