@@ -2345,9 +2345,10 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
           <span style="background:rgba(48,209,88,0.12);color:var(--gr);border:1px solid rgba(48,209,88,0.3);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600">
             ● ${min.ativo !== false ? 'Ativo' : 'Inativo'}
           </span>
-          <span style="font-size:12px;color:var(--tx2);background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;padding:5px 12px">
-            Exercício: ${_anoAtivo}
-          </span>
+          <select onchange="nom2MinDetMudarAno(this.value)"
+            style="font-size:12px;color:var(--tx2);background:var(--bg-input);border:1px solid var(--bd2);border-radius:6px;padding:5px 10px;outline:none;cursor:pointer">
+            ${[_anoAtivo - 1, _anoAtivo, _anoAtivo + 1].map(a => `<option value="${a}" ${a === _anoAtivo ? 'selected' : ''}>Exercício: ${a}</option>`).join('')}
+          </select>
           <button id="nm2-btn-salvar" onclick="nom2MinDetSalvar()"
             style="background:var(--gr);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
@@ -2365,6 +2366,13 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 
     det._noms = noms;
     det._min  = min;
+  }
+
+  function nom2MinDetMudarAno(ano) {
+    _anoAtivo = parseInt(ano);
+    const sel = _el('nom-ano-sel');
+    if (sel) sel.value = String(_anoAtivo);
+    if (_minDetNome) nom2EditarOrgao(_minDetNome);
   }
 
   function nom2MinDetTab(tab) {
@@ -2609,6 +2617,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   window.nom2AbrirOrgao     = nom2AbrirOrgao;
   window.nom2EditarOrgao    = nom2EditarOrgao;
   window.nom2MinDetTab      = nom2MinDetTab;
+  window.nom2MinDetMudarAno = nom2MinDetMudarAno;
   window.nom2MinDetVoltar   = nom2MinDetVoltar;
   window.nom2MinDetSalvar   = nom2MinDetSalvar;
   window.nom2MinDetAddMembro= nom2MinDetAddMembro;
