@@ -165,6 +165,8 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const todos = [...new Set([anoAtual, anoAtual + 1, ...anosAnuais, ...anosRows])].sort((a,b) => b - a);
     sel.innerHTML = todos.map(a => `<option value="${a}">${a}</option>`).join('');
     sel.value = String(_anoAtivo);
+    // #3: banner de alerta quando o exercício ativo não é o ano corrente
+    _nom2AnoCheck();
   }
 
   function _atualizarKpis() {
@@ -580,6 +582,7 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     _anoAtivo = parseInt(ano);
     const sel = _el('nom-ano-sel');
     if (sel) sel.value = _anoAtivo;
+    _nom2AnoCheck();
     carregarNomeados();
   }
 
@@ -1453,6 +1456,9 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     _anoAtivo = anoNovo;
     const sel = document.getElementById('nom-ano-sel');
     if (sel) sel.value = anoNovo;
+    // #5: marca orgaos duplicados para revisão (badge "↻ Revisar" na tabela)
+    const orgaosDuplicados = [...new Set(originais.map(r => r.orgao).filter(Boolean))];
+    sessionStorage.setItem('nom2_revisao', JSON.stringify(orgaosDuplicados));
     carregarNomeados();
   }
 
@@ -1924,6 +1930,11 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   function nomTab2(tab, btn) {
     _tab2    = tab;
     _nom2Pag = 1;
+    // #4: limpa filtros ao trocar de aba para evitar mistura de dados entre listas
+    _nom2Busca = ''; _nom2FiltTipo = ''; _nom2FiltFn = '';
+    const b = _el('nom2-busca');     if (b) b.value = '';
+    const t = _el('nom2-fil-tipo');  if (t) t.value = '';
+    const f = _el('nom2-fil-funcao');if (f) f.value = '';
 
     document.querySelectorAll('.nom2-tab').forEach(t => t.classList.remove('on'));
     if (btn) btn.classList.add('on');
@@ -1931,7 +1942,41 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const hasTable = ['ministerios','sociedades','congregacoes'].includes(tab);
     _nom2SetFiltros(hasTable);
 
+    // #2: adapta botão primário ao contexto da aba
+    _nom2AtualizarBotoes(tab);
+
     _renderTabAtiva2();
+  }
+
+  function _nom2AtualizarBotoes(tab) {
+    const btn = document.querySelector('#v-conselho-nomeados .nom2-actions-row .nom2-btn-pri');
+    if (!btn) return;
+    const svgPlus = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+    if (tab === 'oficiais') {
+      btn.innerHTML = `${svgPlus} Novo Oficial`;
+      btn.onclick = () => oficialNovoRegistro();
+    } else {
+      btn.innerHTML = `${svgPlus} Nova nomeação`;
+      btn.onclick = () => nomNovoRegistro();
+    }
+  }
+
+  function _nom2AnoCheck() {
+    const anoAtual = new Date().getFullYear();
+    const banId = 'nom2-ano-banner';
+    let ban = _el(banId);
+    if (_anoAtivo !== anoAtual) {
+      if (!ban) {
+        ban = document.createElement('div');
+        ban.id = banId;
+        ban.style.cssText = 'margin:0 0 0 0;padding:8px 16px;background:rgba(224,138,42,0.12);border-left:3px solid var(--amber);color:var(--amber);font-size:11.5px;font-weight:600';
+        const kpiRow = document.querySelector('#v-conselho-nomeados .nom2-kpi-row');
+        if (kpiRow) kpiRow.after(ban);
+      }
+      ban.textContent = `Exercício ativo: ${_anoAtivo} — você está visualizando e cadastrando no ano ${_anoAtivo}, não em ${anoAtual}.`;
+    } else if (ban) {
+      ban.remove();
+    }
   }
 
   function _renderTabOficiais() {
@@ -2015,21 +2060,32 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const start = (_nom2Pag - 1) * _NOM2_POR_PAG;
     const page  = grupos.slice(start, start + _NOM2_POR_PAG);
 
+    // #5: orgaos recentemente duplicados (marcados para revisão)
+    let _revisaoSet = new Set();
+    try { _revisaoSet = new Set(JSON.parse(sessionStorage.getItem('nom2_revisao') || '[]')); } catch(_) {}
+
     const trs = page.map(g => {
       const sup   = g.pessoas.find(p => p.funcao_lider === 'supervisor'  || p.nivel === 'supervisor');
       const coord = g.pessoas.find(p => p.funcao_lider === 'coordenador' || p.nivel === 'coordenador');
-      const supNm   = sup   ? (nomePropio(sup.nome)   || '—') : '—';
-      const coordNm = coord ? (nomePropio(coord.nome) || '—') : '—';
+      // #7: "Pendente" em vez de "—" quando supervisor/coordenador está vazio
+      const supCell   = sup   ? escapeHtml(nomePropio(sup.nome)   || '—')
+                              : '<span style="font-size:10px;color:var(--amber);font-weight:600">Pendente</span>';
+      const coordCell = coord ? escapeHtml(nomePropio(coord.nome) || '—')
+                              : '<span style="font-size:10px;color:var(--amber);font-weight:600">Pendente</span>';
       const cnt = g.pessoas.length;
       const orgEsc = escapeHtml(g.nome);
       const orgQ = orgEsc.replace(/'/g,"\\'");
+      // #5: badge de revisão para ministérios recém-duplicados
+      const revisaoBadge = _revisaoSet.has(g.nome)
+        ? ' <span title="Copiado do exercício anterior — revise os integrantes" style="font-size:9px;background:rgba(224,138,42,0.15);color:var(--amber);border:1px solid rgba(224,138,42,0.3);border-radius:3px;padding:1px 5px;vertical-align:middle">↻ Revisar</span>'
+        : '';
       return `<tr class="nom2-tr" onclick="nom2EditarOrgao('${orgQ}')">
         <td class="nom2-td nom2-td-min">
           <span class="nom2-org-ic">${_nom2Inicial(g.nome)}</span>
-          <span class="nom2-org-nome">${orgEsc}</span>
+          <span class="nom2-org-nome">${orgEsc}${revisaoBadge}</span>
         </td>
-        <td class="nom2-td nom2-td-pessoa">${escapeHtml(supNm)}</td>
-        <td class="nom2-td nom2-td-pessoa">${escapeHtml(coordNm)}</td>
+        <td class="nom2-td nom2-td-pessoa">${supCell}</td>
+        <td class="nom2-td nom2-td-pessoa">${coordCell}</td>
         <td class="nom2-td">
           <span class="nom2-count">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -2135,6 +2191,12 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
   async function nom2EditarOrgao(orgaoNome) {
     _minDetNome = orgaoNome;
     _minDetTab  = 'geral';
+    // #5: remove orgao da lista de revisão quando o usuário o abre
+    try {
+      const revisao = JSON.parse(sessionStorage.getItem('nom2_revisao') || '[]');
+      const idx = revisao.indexOf(orgaoNome);
+      if (idx !== -1) { revisao.splice(idx, 1); sessionStorage.setItem('nom2_revisao', JSON.stringify(revisao)); }
+    } catch(_) {}
 
     // Oculta a view de tabela, mostra a área de detalhe
     const layout  = document.querySelector('#v-conselho-nomeados .nom2-layout');
@@ -2143,7 +2205,8 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     const hdr     = document.querySelector('#v-conselho-nomeados .nom2-hdr');
     const acts    = document.querySelector('#v-conselho-nomeados .nom2-actions-row');
     const kpis    = document.querySelector('#v-conselho-nomeados .nom2-kpi-row');
-    [layout, filters, tabs, hdr, acts, kpis].forEach(el => { if (el) el.style.display = 'none'; });
+    const anoBan = _el('nom2-ano-banner');
+    [layout, filters, tabs, hdr, acts, kpis, anoBan].forEach(el => { if (el) el.style.display = 'none'; });
 
     let det = _el('nom2-min-det');
     if (!det) {
@@ -2413,6 +2476,8 @@ function _ns(s){return(s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
     if (view) {
       view.querySelectorAll('.nom2-layout,.nom2-filters,.nom2-tabs-wrap,.nom2-hdr,.nom2-actions-row,.nom2-kpi-row')
           .forEach(el => { el.style.display = ''; });
+      const anoBan = _el('nom2-ano-banner');
+      if (anoBan) anoBan.style.display = '';
     }
     _minDetNome = null;
     _minDetId   = null;
