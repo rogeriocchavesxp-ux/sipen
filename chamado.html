@@ -2879,6 +2879,23 @@ async function nomEnviar() {
     btn.textContent = "Confirmar Nomeações 2027";
   }
 }
+
+/* ── Pré-seleção via URL params (?cat=Financeiro&sub=Reembolso) ── */
+(function() {
+  const params = new URLSearchParams(location.search);
+  const pCat   = params.get("cat");
+  const pSub   = params.get("sub");
+  if (!pCat) return;
+  const catEl = document.getElementById("f-cat");
+  if (!catEl) return;
+  catEl.value = pCat;
+  onCatChange();
+  if (!pSub) return;
+  const panel = document.getElementById("f-sub-panel");
+  const opt   = Array.from(panel?.querySelectorAll(".csub-opt") || []).find(o => o.dataset.val === pSub);
+  if (opt) csubSelect(opt);
+  window.scrollTo({ top: 0, behavior: "instant" });
+})();
 </script>
 
 <!-- Menu popup singleton (requisição de espaço) -->
